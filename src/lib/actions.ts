@@ -46,6 +46,7 @@ export function novoOrcamento(clienteId = ''): string {
       objetivos: '',
       frentes: [],
       mostrarEtapas: true,
+      mostrarNotaFormato: true,
       frequencia: 'semanal',
       encontrosHoras: 3,
       encontrosHoras2: 3,

@@ -180,6 +180,8 @@ export const CONFIG_PADRAO: Config = {
   nomeAppKpi: 'App de indicadores',
   catalogo: CATALOGO_PADRAO,
   horasItemPadrao: 4,
+  notaFormato:
+    'As horas indicadas são as de encontro na sua empresa. Entre um encontro e outro há trabalho que você não vê: análise dos números, preparação de materiais e planilhas, e acompanhamento das tarefas combinadas. Esse tempo já está incluído no investimento.',
   valorHora: 0,
   valorMeioPeriodo: 0,
   valorDiaria: 0,
