@@ -1,16 +1,19 @@
 import type { Evento } from '../lib/schedule';
-import { addDays, fromISO, hoje, MESES, startOfWeek, toISO } from '../lib/dates';
+import { addDays, fromISO, hoje, MESES, toISO, weekday } from '../lib/dates';
 import { CORES } from '../lib/catalog';
 import { Button } from './ui';
 
-const DOW = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
+const DOW = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+/** O calendário começa no domingo (o resto do app, como "esta semana" no Painel, segue de segunda a domingo). */
+const inicioDomingo = (s: string) => addDays(s, -weekday(s));
+const fimDeSemana = (s: string) => weekday(s) === 0 || weekday(s) === 6;
 
-/** Intervalo visível do mês (semanas completas, de segunda a domingo). */
+/** Intervalo visível do mês (semanas completas, de domingo a sábado). */
 export function intervaloMes(mes: string) {
   const [y, m] = mes.split('-').map(Number);
-  const ini = startOfWeek(toISO(new Date(y, m - 1, 1)));
+  const ini = inicioDomingo(toISO(new Date(y, m - 1, 1)));
   const ultimo = toISO(new Date(y, m, 0));
-  let fim = addDays(startOfWeek(ultimo), 6);
+  let fim = addDays(inicioDomingo(ultimo), 6);
   if (fim < ultimo) fim = addDays(fim, 7);
   return { ini, fim };
 }
@@ -45,14 +48,14 @@ export function Calendario({ mes, setMes, eventos, onPick, onDia }: { mes: strin
         </div>
       </div>
       <div className="cal-grid">
-        {DOW.map((d) => (
-          <div key={d} className="cal-dow">{d}</div>
+        {DOW.map((d, i) => (
+          <div key={d} className={`cal-dow ${i === 0 || i === 6 ? 'fds' : ''}`}>{d}</div>
         ))}
         {dias.map((d) => {
           const fora = fromISO(d).getMonth() !== m - 1;
           const evs = porDia.get(d) ?? [];
           return (
-            <div key={d} className={`cal-day ${fora ? 'out' : ''} ${d === h ? 'today' : ''}`} onDoubleClick={() => onDia?.(d)}>
+            <div key={d} className={`cal-day ${fora ? 'out' : ''} ${fimDeSemana(d) ? 'fds' : ''} ${d === h ? 'today' : ''}`} onDoubleClick={() => onDia?.(d)}>
               <span className="cal-num">{fromISO(d).getDate()}</span>
               {evs.map((e) => (
                 <button

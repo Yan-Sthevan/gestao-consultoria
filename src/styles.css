@@ -223,13 +223,16 @@ html .janela h2 { font-family: var(--serif); font-weight: 400; font-size: 28px; 
 .cal { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-panel); box-shadow: var(--shadow); overflow: hidden; }
 .cal-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 18px 14px 24px; border-bottom: 1px solid var(--line); }
 .cal-month { font-family: var(--serif); font-size: 28px; font-weight: 400; text-transform: capitalize; }
-.cal-month em { white-space: nowrap; color: var(--muted); font-style: normal; font-family: var(--sans); font-size: 15.5px; margin-left: 8px; }
+.cal-month em { white-space: nowrap; color: var(--muted); font-style: normal; text-transform: none; font-family: var(--sans); font-size: 15.5px; margin-left: 8px; }
 .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
 .cal-dow { padding: 10px 12px; font-size: 11.5px; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); border-bottom: 1px solid var(--line); background: transparent; }
 .cal-day { min-height: 124px; padding: 8px 8px 10px; border-right: 1px solid var(--line-2); border-bottom: 1px solid var(--line-2); display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .cal-day:nth-child(7n) { border-right: 0; }
 .cal-day.out { background: var(--bg); }
 .cal-day.out .cal-num { color: var(--border-strong); }
+/* sábado e domingo: coluna em cinza leve */
+.cal-dow.fds, .cal-day.fds { background: oklch(97.2% 0 0); }
+.cal-day.fds.out { background: oklch(96.4% 0 0); }
 .cal-num { font-size: 14px; font-weight: 500; color: var(--text-2); width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; border-radius: 99px; margin-bottom: 2px; }
 .cal-day.today .cal-num { background: var(--ink); color: var(--paper); }
 .ev { display: flex; flex-direction: column; align-items: flex-start; gap: 0; width: 100%; padding: 5px 8px; position: relative; border-radius: 9px; border: 0; font-size: 12.5px; line-height: 1.35; text-align: left; cursor: pointer; background: color-mix(in srgb, var(--c) 11%, white); color: color-mix(in srgb, var(--c) 78%, black); min-width: 0; }
