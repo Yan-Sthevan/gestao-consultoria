@@ -15,8 +15,9 @@ jobs:
     env:
       # Aceita o valor cadastrado como variable ou como secret.
       FTP_SERVER: ${{ vars.FTP_SERVER || secrets.FTP_SERVER }}
-      FTP_PORT: ${{ vars.FTP_PORT || '21' }}
-      FTP_SERVER_DIR: ${{ vars.FTP_SERVER_DIR || secrets.FTP_SERVER_DIR }}
+      FTP_PORT: ${{ vars.FTP_PORT || secrets.FTP_PORT || '21' }}
+      # Opcional: sem ele, envia para a pasta onde o usuário FTP já entra (a do subdomínio).
+      FTP_SERVER_DIR: ${{ vars.FTP_SERVER_DIR || secrets.FTP_SERVER_DIR || './' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -28,15 +29,10 @@ jobs:
       - run: npm ci
       - run: npm run build
 
-      # A pasta de destino é obrigatória para não sobrescrever outro site no mesmo servidor.
       - name: Conferir configuração
         run: |
           if [ -z "$FTP_SERVER" ]; then
-            echo "::error::Crie a variable FTP_SERVER (ex.: ftp.yan.pro.br)."
-            exit 1
-          fi
-          if [ -z "$FTP_SERVER_DIR" ]; then
-            echo "::error::Crie a variable FTP_SERVER_DIR com a pasta do app no servidor, terminando em / (ex.: /public_html/gestao/). Se o usuário FTP já entra direto na pasta do app, use ./"
+            echo "::error::Crie o secret FTP_SERVER (ex.: ftp.yan.pro.br)."
             exit 1
           fi
 
