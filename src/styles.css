@@ -554,3 +554,11 @@ html .print-bar .print-voltar { background: #1F1F1F; border-color: #333; color: 
 .prazo:disabled { opacity: .4; cursor: not-allowed; }
 .prazo-ritmo { margin: 0 0 10px; }
 .prazo-ritmo b { font-weight: 600; color: var(--ink, inherit); }
+
+/* Sugestão de valor */
+.sugestao-valor { color: var(--copper-ink) !important; font-weight: 500; }
+.valor-sugerido { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; padding: 10px 14px; border: 1px dashed color-mix(in oklch, var(--arc-accent) 45%, var(--line)); border-radius: 14px; }
+.valor-sugerido div { display: flex; flex-direction: column; gap: 2px; }
+.valor-sugerido small { color: var(--muted); font-size: 13px; }
+.valor-sugerido b { font-weight: 600; font-size: 15px; }
+.valor-sugerido-vazio { margin: 12px 0 0; }

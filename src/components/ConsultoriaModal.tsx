@@ -6,7 +6,7 @@ import { normalizarUrl, uid } from '../lib/format';
 import { CORES } from '../lib/catalog';
 import { datasDoContrato, fimDoContrato, textoFrequencia, textoHoras } from '../lib/schedule';
 import { Icon } from './Icon';
-import { Button, Field, Modal, NumberInput } from './ui';
+import { Button, Field, Modal, MoneyInput, NumberInput } from './ui';
 import { EscolhaEscopo } from './EscolhaEscopo';
 
 export function ConsultoriaModal({ consultoria, clienteId, onClose, onSaved }: { consultoria?: Consultoria; clienteId?: string; onClose: () => void; onSaved?: (id: string) => void }) {
@@ -163,7 +163,7 @@ export function ConsultoriaModal({ consultoria, clienteId, onClose, onSaved }: {
       <p className="section-label">Valores</p>
       <div className="form-grid">
         <Field label="Valor mensal (R$)" span={1}>
-          <NumberInput value={f.valorMensal} onChange={(n) => set('valorMensal', n)} step={100} min={0} />
+          <MoneyInput value={f.valorMensal} onChange={(n) => set('valorMensal', n)} />
         </Field>
         <Field label="Dia de vencimento" span={1}>
           <NumberInput value={f.diaVencimento} onChange={(n) => set('diaVencimento', Math.max(1, Math.min(31, n)))} min={1} />

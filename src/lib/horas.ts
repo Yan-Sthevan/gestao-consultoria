@@ -138,6 +138,29 @@ export function descreverFormato(f: Formato) {
 export const horasDoFormato = (f: Formato) =>
   f.frequencia === 'duas' ? (f.horas === f.horas2 ? `${f.horas}h + ${f.horas2}h por semana` : `${Math.max(f.horas, f.horas2)}h + ${Math.min(f.horas, f.horas2)}h por semana`) : `${f.horas}h por encontro`;
 
+/* Valores: sugestão de preço pelas horas de encontro contratadas (não pelas horas do escopo). */
+
+export const temPreco = (cfg: Config) => cfg.valorHora > 0 || cfg.valorMeioPeriodo > 0 || cfg.valorDiaria > 0;
+
+/** Valor da hora; sem ele, sai do meio período ou da diária. */
+const valorDaHora = (cfg: Config) => cfg.valorHora || cfg.valorMeioPeriodo / MEIO_PERIODO || cfg.valorDiaria / DIA_INTEIRO || 0;
+
+/** Preço de um encontro: meio período e diária usam o preço próprio, se houver; o resto vale horas × hora. */
+export function precoEncontro(cfg: Config, h: number) {
+  if (h === MEIO_PERIODO && cfg.valorMeioPeriodo > 0) return cfg.valorMeioPeriodo;
+  if (h === DIA_INTEIRO && cfg.valorDiaria > 0) return cfg.valorDiaria;
+  return h * valorDaHora(cfg);
+}
+
+/** Mensalidade sugerida para um formato, arredondada para dezenas de reais. */
+export function valorPorMes(cfg: Config, f: Formato) {
+  const v =
+    f.frequencia === 'duas'
+      ? (52 / 12) * (precoEncontro(cfg, f.horas) + precoEncontro(cfg, f.horas2))
+      : ENCONTROS_POR_MES[f.frequencia] * precoEncontro(cfg, f.horas);
+  return Math.round(v / 10) * 10;
+}
+
 export const fmtMeses = (m: number) => `${m} ${m === 1 ? 'mês' : 'meses'}`;
 
 /** "2× por semana", "1× por semana", "a cada 15 dias", "1× por mês" */
