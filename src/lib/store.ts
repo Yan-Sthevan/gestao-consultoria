@@ -3,7 +3,7 @@ import type { DB } from './types';
 import { CONFIG_PADRAO, CATALOGO_PADRAO, categoriaNova } from './catalog';
 import type { OrcFrente } from './types';
 import { dadosExemplo } from './seed';
-import { fimDoContrato, mesesEntre } from './schedule';
+import { fimDoContrato, fimEmVigor, mesesEntre } from './schedule';
 import { supabase } from './supabase';
 
 /* ────────────────────────────────────────────────────────────────
@@ -62,6 +62,8 @@ function migrar(d: Partial<DB>): DB {
     duracaoH2: c.duracaoH2 ?? c.duracaoH,
     escopo: c.escopo.map((i) => ({ ...i, frente: categoriaNova(i.frente, i.texto) })),
   }));
+  // O término acompanha a regra do contrato (4 semanas por mês): recalculado a cada carga
+  out.consultorias = out.consultorias.map((c) => ({ ...c, fim: fimEmVigor(c) }));
   out.orcamentos = out.orcamentos.map((o) => ({
     ...o,
     porte: o.porte ?? -1,
@@ -114,7 +116,7 @@ interface Meta {
   erro: string;
 }
 
-let db: DB = supabase ? vazio() : ler(CHAVE_LOCAL) ?? dadosExemplo();
+let db: DB = supabase ? vazio() : ler(CHAVE_LOCAL) ?? migrar(dadosExemplo());
 let meta: Meta = { sinc: supabase ? 'carregando' : 'local', sessao: supabase ? 'verificando' : 'dentro', email: '', erro: '' };
 const ouvintes = new Set<() => void>();
 const avisar = () => ouvintes.forEach((f) => f());
@@ -336,7 +338,7 @@ function sairLocal() {
 /** Primeiro acesso: o banco está vazio e a pessoa escolhe como começar. */
 export function comecar(como: 'zero' | 'exemplo' | 'navegador') {
   const doNavegador = ler(CHAVE_LOCAL);
-  db = como === 'exemplo' ? dadosExemplo() : como === 'navegador' && doNavegador ? doNavegador : vazio();
+  db = como === 'exemplo' ? migrar(dadosExemplo()) : como === 'navegador' && doNavegador ? doNavegador : vazio();
   instantaneo = vazio();
   salvarLocal();
   setMeta({ sinc: 'salvando' });
@@ -415,7 +417,7 @@ export function limparTudo() {
 }
 
 export function restaurarExemplo() {
-  db = dadosExemplo();
+  db = migrar(dadosExemplo());
   salvarLocal();
   avisar();
   agendarEnvio(0);

@@ -10,7 +10,7 @@ import { Badge, Button, Card, confirmar, Empty, Field, fmtMoeda, MoneyInput, Num
 import { ClienteModal } from '../components/ClienteModal';
 import { OrcamentoDoc } from '../components/OrcamentoDoc';
 import { EscolhaEscopo } from '../components/EscolhaEscopo';
-import { capacidade, descreverFormato, fmtFator, fmtHoras, fmtMeses, horasDoFormato, horasEscopo, mesmoFormato, nomeFaixa, porteDoOrcamento, PRAZOS, prazoInicial, sugestoesNoPrazo, temPreco, valorPorMes, type Formato } from '../lib/horas';
+import { capacidade, descreverFormato, fmtFator, fmtHoras, fmtMeses, horasDoFormato, horasEscopo, mesmoFormato, nomeFaixa, porteDoOrcamento, encontrosNoContrato, PRAZOS, prazoInicial, SEMANAS_POR_MES, sugestoesNoPrazo, temPreco, valorPorMes, type Formato } from '../lib/horas';
 
 export default function OrcamentoEditor({ id }: { id: string }) {
   const db = useDB();
@@ -235,7 +235,7 @@ function PreviaHoras({ db, o, cli }: { db: DB; o: Orcamento; cli?: Cliente }) {
   const prazos = [...new Set([...PRAZOS, o.duracaoMeses])].filter((m) => m > 0).sort((a, b) => a - b);
   const prazo = escolhido ?? prazoInicial(total, o.duracaoMeses);
   const sugestoes = sugestoesNoPrazo(total, prazo, formato);
-  const porSemana = total / ((prazo * 52) / 12);
+  const porSemana = total / (prazo * SEMANAS_POR_MES);
   const comPreco = temPreco(cfg);
   const mudar = (fn: (x: Orcamento) => void) =>
     update((d) => {
@@ -272,7 +272,7 @@ function PreviaHoras({ db, o, cli }: { db: DB; o: Orcamento; cli?: Cliente }) {
 
           <div className={`horas-atual ${dif >= 0 ? 'ok' : 'falta'}`}>
             <span>
-              Formato atual: {descreverFormato(formato)}, {fmtMeses(o.duracaoMeses)} = <b>{fmtHoras(cap)}</b>
+              Formato atual: {descreverFormato(formato)}, {fmtMeses(o.duracaoMeses)} ({encontrosNoContrato(o.frequencia, o.duracaoMeses)} encontros) = <b>{fmtHoras(cap)}</b>
             </span>
             <Badge tom={dif >= 0 ? 'green' : 'amber'}>{Math.round(dif) === 0 ? 'Na medida' : dif > 0 ? `Sobram ${fmtHoras(dif)}` : `Faltam ${fmtHoras(-dif)}`}</Badge>
           </div>
@@ -344,7 +344,7 @@ function PreviaHoras({ db, o, cli }: { db: DB; o: Orcamento; cli?: Cliente }) {
           ) : (
             <p className="muted">Nenhum formato cobre o escopo nesse prazo. Escolha um prazo maior.</p>
           )}
-          <p className="field-hint" style={{ marginTop: 12 }}>Conta com 52 semanas no ano (4,3 por mês). As horas de cada item ficam em Configurações.</p>
+          <p className="field-hint" style={{ marginTop: 12 }}>Conta 4 semanas por mês (as semanas que sobram no ano ficam para férias e feriados). As horas de cada item ficam em Configurações.</p>
         </>
       )}
     </Card>

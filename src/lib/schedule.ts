@@ -1,6 +1,6 @@
 import type { Cliente, Consultoria, DB, Encontro, Pagamento } from './types';
 import { addDays, addMonths, diasNoMes, diffDays, DIAS, fromISO, hoje, mesKey, pad, toISO, weekday } from './dates';
-import { ENCONTROS_POR_MES } from './horas';
+import { encontrosNoContrato } from './horas';
 
 /** n-ésimo dia da semana do mês (n = 5 → último). */
 export function nthWeekday(ano: number, mes0: number, dia: number, n: number): string {
@@ -65,8 +65,8 @@ export function ocorrencias(c: Consultoria, de: string, ate: string): string[] {
 
 type Programacao = Pick<Consultoria, 'inicio' | 'frequencia' | 'diaSemana' | 'diaSemana2' | 'semanaDoMes' | 'meses'>;
 
-/** Nº de encontros do contrato: frequência × meses (52 semanas no ano), como no cálculo de horas do orçamento. */
-export const totalEncontros = (c: Programacao) => Math.max(1, Math.round(ENCONTROS_POR_MES[c.frequencia] * (c.meses || 1)));
+/** Nº de encontros do contrato: 4 semanas por mês × meses, como no cálculo de horas e valores do orçamento. */
+export const totalEncontros = (c: Programacao) => encontrosNoContrato(c.frequencia, c.meses);
 
 /** Datas de todos os encontros do contrato, a partir do início. */
 export function datasDoContrato(c: Programacao): string[] {
@@ -77,6 +77,9 @@ export function datasDoContrato(c: Programacao): string[] {
 
 /** Término = dia do último encontro do contrato. */
 export const fimDoContrato = (c: Programacao) => datasDoContrato(c).at(-1) ?? (c.inicio ? addMonths(c.inicio, c.meses || 1) : '');
+
+/** Término em vigor: calculado pelo contrato; numa consultoria concluída vale a data gravada. */
+export const fimEmVigor = (c: Consultoria) => (c.status === 'concluida' && c.fim ? c.fim : c.meses && c.inicio ? fimDoContrato(c) : c.fim);
 
 /** Meses entre duas datas (para contratos antigos, que tinham só o término). */
 export const mesesEntre = (a: string, b: string) => Math.max(1, Math.round(diffDays(a, b) / 30.44));
