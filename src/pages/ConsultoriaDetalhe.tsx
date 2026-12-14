@@ -173,7 +173,8 @@ export default function ConsultoriaDetalhe({ id }: { id: string }) {
                     <span className="mono muted" style={{ width: 84, flexShrink: 0, paddingTop: 2 }}>{fmtData(ev.data)}</span>
                     <span className="grow">
                       {ev.encontro?.pauta && <span className="cell-main" style={{ display: 'block' }}>{ev.encontro.pauta}</span>}
-                      {ev.encontro?.notas ? <span style={{ display: 'block', color: 'var(--text-2)' }}>{ev.encontro.notas}</span> : !ev.encontro?.pauta && <span className="muted">Sem anotações</span>}
+                      {ev.encontro?.status === 'cancelado' && ev.encontro.motivo && <span style={{ display: 'block', color: 'var(--text-2)' }}>Motivo: {ev.encontro.motivo}</span>}
+                      {ev.encontro?.notas ? <span style={{ display: 'block', color: 'var(--text-2)' }}>{ev.encontro.notas}</span> : !ev.encontro?.pauta && !ev.encontro?.motivo && <span className="muted">Sem anotações</span>}
                       {ev.encontro?.proximosPassos && <span className="cell-sub" style={{ display: 'block', marginTop: 3 }}>→ {ev.encontro.proximosPassos}</span>}
                     </span>
                     <Badge tom={SITUACAO_EVENTO[ev.situacao].tom}>{SITUACAO_EVENTO[ev.situacao].label}</Badge>

@@ -73,7 +73,9 @@ export interface Encontro {
   horario: string;
   status: StatusEncontro;
   pauta: string;
-  notas: string;
+  notas: string; // resumo do dia: obrigatório para marcar como realizado
+  /** Motivo do cancelamento: obrigatório para cancelar */
+  motivo?: string;
   proximosPassos: string;
 }
 
