@@ -7,7 +7,7 @@ import { CORES } from '../lib/catalog';
 import { progresso, textoFrequencia } from '../lib/schedule';
 import { novoOrcamento, valorFinal } from '../lib/actions';
 import { ir } from '../lib/router';
-import { Badge, Button, Card, confirmar, Empty, PageHeader, Progress } from '../components/ui';
+import { Badge, Button, Card, confirmar, Empty, PageHeader, Progress, btn } from '../components/ui';
 import { ClienteModal } from '../components/ClienteModal';
 import { ConsultoriaModal } from '../components/ConsultoriaModal';
 import { Icon } from '../components/Icon';
@@ -19,7 +19,7 @@ export default function ClienteDetalhe({ id }: { id: string }) {
   const [editar, setEditar] = useState(false);
   const [novaCons, setNovaCons] = useState(false);
   const c = db.clientes.find((x) => x.id === id);
-  if (!c) return <Empty title="Cliente não encontrado" action={<a className="btn btn-secondary" href="#/clientes">Voltar</a>} />;
+  if (!c) return <Empty title="Cliente não encontrado" action={<a className={btn('secondary', 'md')} href="#/clientes">Voltar</a>} />;
 
   const consultorias = db.consultorias.filter((x) => x.clienteId === id);
   const orcamentos = db.orcamentos.filter((x) => x.clienteId === id);
@@ -140,12 +140,12 @@ export default function ClienteDetalhe({ id }: { id: string }) {
                       {ct.cargo && <span className="cell-sub" style={{ display: 'block' }}>{ct.cargo}</span>}
                       <span className="row" style={{ marginTop: 6, flexWrap: 'wrap' }}>
                         {ct.telefone && (
-                          <a className="btn btn-secondary btn-sm" href={`https://wa.me/55${soDigitos(ct.telefone)}`} target="_blank" rel="noreferrer">
+                          <a className={btn('secondary', 'sm')} href={`https://wa.me/55${soDigitos(ct.telefone)}`} target="_blank" rel="noreferrer">
                             <Icon name="phone" size={13} /> {ct.telefone}
                           </a>
                         )}
                         {ct.email && (
-                          <a className="btn btn-secondary btn-sm" href={`mailto:${ct.email}`}>
+                          <a className={btn('secondary', 'sm')} href={`mailto:${ct.email}`}>
                             <Icon name="mail" size={13} /> E-mail
                           </a>
                         )}

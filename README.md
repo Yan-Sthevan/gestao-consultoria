@@ -52,6 +52,21 @@ npm run build:fn                                   # empacota em supabase/functi
 npx supabase functions deploy agenda-ics           # publica (precisa de login no Supabase CLI)
 ```
 
+## Design: Arc Library
+
+Os componentes são os mesmos do Aprova e do Eixo: a [Arc Library](https://github.com/kuratlielia/arc-library) (MIT, `src/arc/LICENSE-arc.txt`), com o cobre do site como acento e a **DM Serif Display** nos títulos e números.
+
+| Onde | O quê |
+| --- | --- |
+| `src/arc/arc-tokens.css` | tokens da Arc (cores, cantos, alturas, sombras, movimento); o acento cobre está no fim do arquivo |
+| `src/registry/` | componentes da Arc usados aqui: botão, etiqueta, segmentos, progresso, estado vazio, janela e contador animado |
+| `src/components/ui.tsx` | a API que as telas usam (`Button`, `Badge`, `Modal`, `Segmented`, `Progress`, `Empty`, `Stat`…), por dentro a Arc |
+| `src/styles.css` | o restante do visual (menu, cartões, tabelas, calendário, orçamento A4) nos tokens da Arc |
+
+## Buscar dados da Receita
+
+No cadastro de cliente, **Buscar na Receita** (ao lado do CNPJ) consulta a [BrasilAPI](https://brasilapi.com.br/docs#tag/CNPJ), gratuita e sem chave. Preenche a razão social e, se estiverem vazios, o nome, o segmento (atividade principal), a cidade e o primeiro contato (sócio, telefone e e-mail). Código em `src/lib/receita.ts`.
+
 ## Rodar no computador
 
 Precisa do [Node.js](https://nodejs.org) 20 ou mais novo.

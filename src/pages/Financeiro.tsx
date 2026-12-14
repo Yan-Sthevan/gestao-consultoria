@@ -56,9 +56,9 @@ export default function Financeiro() {
       )}
 
       <div className="grid cols-3" style={{ marginBottom: 16 }}>
-        <Stat label="Previsto no mês" value={fmtBRL0(previsto)} sub={`${lista.length} mensalidades`} />
-        <Stat label="Recebido" value={fmtBRL0(recebido)} sub={previsto ? `${Math.round((recebido / previsto) * 100)}% do previsto` : '—'} />
-        <Stat label="A receber" value={fmtBRL0(previsto - recebido)} sub={`${lista.filter((c) => c.situacao === 'atrasado').length} em atraso`} />
+        <Stat label="Previsto no mês" value={previsto} moeda sub={`${lista.length} mensalidades`} />
+        <Stat label="Recebido" value={recebido} moeda sub={previsto ? `${Math.round((recebido / previsto) * 100)}% do previsto` : '—'} />
+        <Stat label="A receber" value={previsto - recebido} moeda sub={`${lista.filter((c) => c.situacao === 'atrasado').length} em atraso`} />
       </div>
 
       <div className="split">
