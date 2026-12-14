@@ -144,10 +144,11 @@ var MODALIDADE_LABEL = {
 };
 
 // src/lib/horas.ts
+var SEMANAS_POR_MES = 4;
 var ENCONTROS_POR_MES = {
-  duas: 104 / 12,
-  semanal: 52 / 12,
-  quinzenal: 26 / 12,
+  duas: 2 * SEMANAS_POR_MES,
+  semanal: SEMANAS_POR_MES,
+  quinzenal: SEMANAS_POR_MES / 2,
   mensal: 1
 };
 
@@ -205,6 +206,14 @@ function ocorrencias(c, de, ate) {
   }
   return out;
 }
+var totalEncontros = (c) => Math.max(1, Math.round(ENCONTROS_POR_MES[c.frequencia] * (c.meses || 1)));
+function datasDoContrato(c) {
+  if (!c.inicio) return [];
+  const base = { ...c, status: "andamento", fim: "" };
+  return ocorrencias(base, c.inicio, addMonths(c.inicio, (c.meses || 1) + 3)).slice(0, totalEncontros(c));
+}
+var fimDoContrato = (c) => datasDoContrato(c).at(-1) ?? (c.inicio ? addMonths(c.inicio, c.meses || 1) : "");
+var fimEmVigor = (c) => c.status === "concluida" && c.fim ? c.fim : c.meses && c.inicio ? fimDoContrato(c) : c.fim;
 function textoFrequencia(c) {
   const dia = DIAS[c.diaSemana];
   const masc = c.diaSemana === 0 || c.diaSemana === 6;
@@ -298,7 +307,8 @@ function gerarICS(db, consultoriaId) {
     ...VTIMEZONE
   ];
   const lista = db.consultorias.filter((c) => !consultoriaId || c.id === consultoriaId);
-  for (const orig of lista) {
+  for (const gravada of lista) {
+    const orig = { ...gravada, fim: fimEmVigor(gravada) };
     const h2 = orig.duracaoH2 ?? orig.duracaoH;
     const dividir = orig.frequencia === "duas" && orig.diaSemana !== orig.diaSemana2 && h2 !== orig.duracaoH;
     const series = dividir ? [

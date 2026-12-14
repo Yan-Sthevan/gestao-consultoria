@@ -3,11 +3,13 @@ import { categoria } from './catalog';
 
 /* Horas estimadas do escopo: só para você, nunca saem no orçamento impresso. */
 
-/** Encontros por mês em cada frequência (52 semanas ÷ 12 meses). */
+/** Encontros por mês em cada frequência. A base é sempre 4 semanas por mês: as semanas que sobram no ano
+ *  ficam para férias e feriados (um pacote de 6 meses semanal = 24 encontros, mesmo que termine antes). */
+export const SEMANAS_POR_MES = 4;
 export const ENCONTROS_POR_MES: Record<Frequencia, number> = {
-  duas: 104 / 12,
-  semanal: 52 / 12,
-  quinzenal: 26 / 12,
+  duas: 2 * SEMANAS_POR_MES,
+  semanal: SEMANAS_POR_MES,
+  quinzenal: SEMANAS_POR_MES / 2,
   mensal: 1,
 };
 
@@ -62,9 +64,9 @@ export interface Sugestao extends Formato {
   total: number;
 }
 
-/** Horas por mês de um formato (52 semanas ÷ 12 meses). */
+/** Horas por mês de um formato (4 semanas por mês). */
 export const horasPorMes = (f: Formato) =>
-  f.frequencia === 'duas' ? (52 / 12) * (f.horas + f.horas2) : ENCONTROS_POR_MES[f.frequencia] * f.horas;
+  f.frequencia === 'duas' ? SEMANAS_POR_MES * (f.horas + f.horas2) : ENCONTROS_POR_MES[f.frequencia] * f.horas;
 
 export const capacidade = (f: Formato, meses: number) => horasPorMes(f) * meses;
 
@@ -152,13 +154,13 @@ export function precoEncontro(cfg: Config, h: number) {
   return h * valorDaHora(cfg);
 }
 
-/** Mensalidade sugerida para um formato, arredondada para dezenas de reais. */
+/** Mensalidade sugerida para um formato: encontros do mês × preço de cada encontro. */
 export function valorPorMes(cfg: Config, f: Formato) {
   const v =
     f.frequencia === 'duas'
-      ? (52 / 12) * (precoEncontro(cfg, f.horas) + precoEncontro(cfg, f.horas2))
+      ? SEMANAS_POR_MES * (precoEncontro(cfg, f.horas) + precoEncontro(cfg, f.horas2))
       : ENCONTROS_POR_MES[f.frequencia] * precoEncontro(cfg, f.horas);
-  return Math.round(v / 10) * 10;
+  return Math.round(v * 100) / 100;
 }
 
 export const fmtMeses = (m: number) => `${m} ${m === 1 ? 'mês' : 'meses'}`;

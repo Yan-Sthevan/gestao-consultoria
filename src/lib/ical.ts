@@ -1,6 +1,6 @@
 import type { Consultoria, DB, Encontro } from './types';
 import { addDays, addMonths, fromISO, hoje, pad, weekday } from './dates';
-import { horasNoDia, ocorrencias, textoFrequencia, textoHoras } from './schedule';
+import { fimEmVigor, horasNoDia, ocorrencias, textoFrequencia, textoHoras } from './schedule';
 import { MODALIDADE_LABEL } from './catalog';
 
 // iCalendar (RFC 5545), servido como agenda por assinatura pela função
@@ -100,7 +100,9 @@ export function gerarICS(db: DB, consultoriaId?: string): string {
   ];
 
   const lista = db.consultorias.filter((c) => !consultoriaId || c.id === consultoriaId);
-  for (const orig of lista) {
+  for (const gravada of lista) {
+    // o término segue a regra do contrato (o banco pode ter um término calculado antes)
+    const orig = { ...gravada, fim: fimEmVigor(gravada) };
     // 2× por semana com dias de tamanhos diferentes (6h + 3h): uma série semanal para cada dia,
     // cada uma com a sua duração. Encontros extras ficam com a primeira série.
     // (o agenda-ics lê os dados direto do banco: duracaoH2 pode faltar em consultorias antigas)
