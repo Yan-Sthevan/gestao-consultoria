@@ -1,5 +1,5 @@
-export type Frente = 'estrategia' | 'gestao' | 'comercial' | 'operacional' | 'tecnologia';
-export const FRENTES: Frente[] = ['estrategia', 'gestao', 'comercial', 'operacional', 'tecnologia'];
+/** Id de uma categoria do catálogo (ex.: 'financeiro'). As categorias são editáveis em Configurações. */
+export type Frente = string;
 
 export interface Contato {
   id: string;
@@ -114,7 +114,8 @@ export interface Orcamento {
   atualizadoEm: string;
 }
 
-export interface FrenteCatalogo {
+export interface Categoria {
+  id: string;
   nome: string;
   resumo: string;
   itens: string[];
@@ -134,7 +135,8 @@ export interface Config {
   condicoesPadrao: string;
   proximoNumero: number;
   nomeAppKpi: string;
-  catalogo: Record<Frente, FrenteCatalogo>;
+  /** Categorias de serviço, na ordem em que aparecem */
+  catalogo: Categoria[];
 }
 
 export interface DB {

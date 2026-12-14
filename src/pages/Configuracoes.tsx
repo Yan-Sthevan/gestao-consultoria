@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react';
 import { getDB, limparTudo, restaurarExemplo, substituir, update, useDB, useMeta } from '../lib/store';
-import { FRENTES, type Config, type DB } from '../lib/types';
-import { linhas } from '../lib/format';
+import type { Config, DB } from '../lib/types';
+import { CATALOGO_PADRAO } from '../lib/catalog';
+import { linhas, uid } from '../lib/format';
 import { hoje } from '../lib/dates';
 import { Badge, Button, Card, confirmar, Field, NumberInput, PageHeader } from '../components/ui';
 
@@ -75,33 +76,7 @@ export default function Configuracoes() {
             </div>
           </Card>
 
-          <Card title="Catálogo de serviços">
-            <p className="muted" style={{ marginBottom: 14 }}>As cinco frentes do site. Os itens viram opções ao montar orçamentos e o escopo das consultorias.</p>
-            <div className="stack">
-              {FRENTES.map((f) => {
-                const c = cfg.catalogo[f];
-                const mexer = (k: 'nome' | 'resumo' | 'itens', v: string) =>
-                  update((d) => {
-                    const x = d.config.catalogo[f];
-                    if (k === 'itens') x.itens = linhas(v);
-                    else x[k] = v;
-                  });
-                return (
-                  <div key={f} className="form-grid" style={{ paddingBottom: 16, borderBottom: '1px solid var(--line-2)' }}>
-                    <Field label="Frente" span={1}>
-                      <input value={c.nome} onChange={(e) => mexer('nome', e.target.value)} />
-                    </Field>
-                    <Field label="Frase de apresentação" span={3}>
-                      <input value={c.resumo} onChange={(e) => mexer('resumo', e.target.value)} />
-                    </Field>
-                    <Field label="Entregáveis (um por linha)" span={4}>
-                      <textarea rows={4} defaultValue={c.itens.join('\n')} onBlur={(e) => mexer('itens', e.target.value)} />
-                    </Field>
-                  </div>
-                );
-              })}
-            </div>
-          </Card>
+          <CatalogoEditor db={db} />
         </div>
 
         <div className="stack">
@@ -145,5 +120,72 @@ export default function Configuracoes() {
         </div>
       </div>
     </>
+  );
+}
+
+/** Categorias de serviço: os itens viram opções ao montar orçamentos e o escopo das consultorias. */
+function CatalogoEditor({ db }: { db: DB }) {
+  const cfg = db.config;
+  // muda quando a lista é restaurada, para os campos de itens (não controlados) recarregarem
+  const [versao, setVersao] = useState(0);
+  const mexer = (fn: (cat: Config['catalogo']) => void) =>
+    update((d) => {
+      fn(d.config.catalogo);
+    });
+  const usos = (id: string) =>
+    db.orcamentos.filter((o) => o.frentes.some((f) => f.frente === id)).length +
+    db.consultorias.filter((c) => c.escopo.some((i) => i.frente === id)).length;
+
+  const mover = (i: number, passo: number) =>
+    mexer((cat) => {
+      const j = i + passo;
+      if (j < 0 || j >= cat.length) return;
+      [cat[i], cat[j]] = [cat[j], cat[i]];
+    });
+  const apagar = (i: number) => {
+    const c = cfg.catalogo[i];
+    const n = usos(c.id);
+    const aviso = n
+      ? `Apagar a categoria "${c.nome}"? Ela está em ${n} orçamento(s) ou consultoria(s): os itens continuam lá, mas passam a aparecer como "Outros".`
+      : `Apagar a categoria "${c.nome}"?`;
+    if (confirmar(aviso)) mexer((cat) => void cat.splice(i, 1));
+  };
+  const nova = () => mexer((cat) => void cat.push({ id: uid(), nome: 'Nova categoria', resumo: '', itens: [] }));
+  const restaurar = () => {
+    if (!confirmar('Trocar suas categorias e itens pela lista padrão? Orçamentos e consultorias já criados não mudam.')) return;
+    mexer((cat) => void cat.splice(0, cat.length, ...structuredClone(CATALOGO_PADRAO)));
+    setVersao((v) => v + 1);
+  };
+
+  return (
+    <Card title="Categorias de serviço" action={<Button size="sm" variant="ghost" onClick={restaurar}>Restaurar lista padrão</Button>}>
+      <p className="muted" style={{ marginBottom: 16 }}>
+        Os itens viram opções ao montar orçamentos e o escopo das consultorias. A frase aparece no orçamento, embaixo do nome da categoria.
+      </p>
+      <div className="cat-lista">
+        {cfg.catalogo.map((c, i) => (
+          <div key={`${c.id}-${versao}`} className="cat-edit">
+            <div className="cat-edit-topo">
+              <input className="cat-nome" value={c.nome} onChange={(e) => mexer((cat) => void (cat[i].nome = e.target.value))} aria-label="Nome da categoria" />
+              <span className="muted cat-qtd">{c.itens.length} {c.itens.length === 1 ? 'item' : 'itens'}</span>
+              <Button size="sm" variant="ghost" icon="up" aria-label={`Subir ${c.nome}`} disabled={i === 0} onClick={() => mover(i, -1)} />
+              <Button size="sm" variant="ghost" icon="down" aria-label={`Descer ${c.nome}`} disabled={i === cfg.catalogo.length - 1} onClick={() => mover(i, 1)} />
+              <Button size="sm" variant="ghost" icon="trash" aria-label={`Apagar ${c.nome}`} onClick={() => apagar(i)} />
+            </div>
+            <div className="form-grid">
+              <Field label="Frase de apresentação" span={4}>
+                <input value={c.resumo} onChange={(e) => mexer((cat) => void (cat[i].resumo = e.target.value))} placeholder="Ex.: Vender mais com previsibilidade." />
+              </Field>
+              <Field label="Itens (um por linha)" span={4}>
+                <textarea rows={Math.min(12, Math.max(4, c.itens.length + 1))} defaultValue={c.itens.join('\n')} onBlur={(e) => mexer((cat) => void (cat[i].itens = linhas(e.target.value)))} />
+              </Field>
+            </div>
+          </div>
+        ))}
+      </div>
+      <div style={{ marginTop: 14 }}>
+        <Button icon="plus" onClick={nova}>Nova categoria</Button>
+      </div>
+    </Card>
   );
 }

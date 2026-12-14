@@ -1,7 +1,7 @@
 import type { DB, Orcamento } from '../lib/types';
 import { addDays, fmtExtenso } from '../lib/dates';
 import { fmtBRL, linhas } from '../lib/format';
-import { ETAPAS, FREQUENCIA_LABEL, MODALIDADE_LABEL } from '../lib/catalog';
+import { ETAPAS, FREQUENCIA_LABEL, MODALIDADE_LABEL, categoria } from '../lib/catalog';
 import { valorFinal, valorTotal } from '../lib/actions';
 
 const n2 = (n: number) => String(n).padStart(2, '0');
@@ -86,9 +86,9 @@ export function OrcamentoDoc({ o, db }: { o: Orcamento; db: DB }) {
                 <div className="doc-frente" key={f.frente}>
                   <h3>
                     <span>{n2(i + 1)}</span>
-                    {cfg.catalogo[f.frente].nome}
+                    {categoria(cfg, f.frente).nome}
                   </h3>
-                  <p>{cfg.catalogo[f.frente].resumo}</p>
+                  {categoria(cfg, f.frente).resumo && <p>{categoria(cfg, f.frente).resumo}</p>}
                   <ul className="doc-list">
                     {f.itens.map((x, j) => (
                       <li key={j}>{x}</li>

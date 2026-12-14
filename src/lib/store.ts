@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import type { DB } from './types';
-import { CONFIG_PADRAO, CATALOGO_PADRAO } from './catalog';
+import { CONFIG_PADRAO, CATALOGO_PADRAO, categoriaNova } from './catalog';
+import type { OrcFrente } from './types';
 import { dadosExemplo } from './seed';
 import { supabase } from './supabase';
 
@@ -36,8 +37,28 @@ export function vazio(): DB {
 function migrar(d: Partial<DB>): DB {
   const base = vazio();
   const out: DB = { ...base, ...d, config: { ...base.config, ...(d.config ?? {}) } } as DB;
-  out.config.catalogo = { ...CATALOGO_PADRAO, ...(out.config.catalogo ?? {}) };
-  out.consultorias = out.consultorias.map((c) => ({ ...c, linkKpi: c.linkKpi ?? '' }));
+  // Catálogo antigo (as 5 frentes do site, num objeto) → a lista nova de categorias
+  if (!Array.isArray(out.config.catalogo)) out.config.catalogo = structuredClone(CATALOGO_PADRAO);
+  // Itens gravados com as frentes antigas ('gestao', 'operacional') passam para as categorias novas
+  out.consultorias = out.consultorias.map((c) => ({
+    ...c,
+    linkKpi: c.linkKpi ?? '',
+    escopo: c.escopo.map((i) => ({ ...i, frente: categoriaNova(i.frente, i.texto) })),
+  }));
+  out.orcamentos = out.orcamentos.map((o) => {
+    if (!o.frentes.some((f) => f.frente === 'gestao' || f.frente === 'operacional')) return o;
+    const grupos: OrcFrente[] = [];
+    for (const f of o.frentes) {
+      const itens = f.itens.length ? f.itens : [''];
+      for (const t of itens) {
+        const id = categoriaNova(f.frente, t);
+        let g = grupos.find((x) => x.frente === id);
+        if (!g) grupos.push((g = { frente: id, itens: [] }));
+        if (t) g.itens.push(t);
+      }
+    }
+    return { ...o, frentes: grupos };
+  });
   return out;
 }
 

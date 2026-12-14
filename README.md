@@ -10,12 +10,12 @@ O visual junta a estrutura dos apps V3 (menu lateral, neutros pedra, cartões fi
 | --- | --- |
 | **Painel** | Encontros da semana, encontros que passaram sem registro, andamento do escopo de cada cliente, orçamentos aguardando resposta e mensalidades do mês. |
 | **Consultorias** | Calendário mensal gerado pela frequência de cada consultoria (semanal, quinzenal ou mensal, ex.: "1ª quarta do mês"). Clique num encontro para marcar como realizado, cancelar, remarcar e registrar pauta, anotações e próximos passos. |
-| **Consultoria (detalhe)** | Escopo fechado em checklist por frente, com percentual entregue; próximos encontros e histórico com as anotações; formato e valores; botão para o app de indicadores e plano de ação liberado para a empresa. |
+| **Consultoria (detalhe)** | Escopo fechado em checklist por categoria (com sugestões do catálogo ao adicionar um entregável), com percentual entregue; próximos encontros e histórico com as anotações; formato e valores; botão para o app de indicadores e plano de ação liberado para a empresa. |
 | **Clientes** | Base de clientes com vários contatos por empresa (atalho para WhatsApp e e-mail), situação (ativo, prospect, inativo), consultorias e orçamentos de cada um. |
-| **Orçamentos** | Editor com prévia ao vivo. O escopo sai do catálogo das cinco frentes do site (Estratégia, Gestão, Comercial, Operacional, Tecnologia), com itens extras por cliente. Imprime em A4 no padrão do site (capa preta, títulos em serifa com destaque cobre, rodapé "Vamos começar?"). Aprovado, vira consultoria com escopo, frequência e valor. |
+| **Orçamentos** | Editor com prévia ao vivo. O escopo sai do catálogo de categorias (Estratégia, Financeiro, Pessoas, Comercial, Marketing, Operações, Compras e estoque, Tecnologia, Governança): você marca a categoria e escolhe item por item (ou "Marcar todos"), e ainda pode digitar itens só daquele cliente. Imprime em A4 no padrão do site (capa preta, títulos em serifa com destaque cobre, rodapé "Vamos começar?"). Aprovado, vira consultoria com escopo, frequência e valor. |
 | **Assinar na agenda** | Link iCal pessoal para o Google Agenda, Apple Calendário ou Outlook. Cada consultoria vira um evento recorrente, com cancelamentos, remarcações e anotações, e a agenda se atualiza sozinha. |
 | **Financeiro** | Mensalidades geradas pelo valor de cada consultoria, com vencimento, baixa de pagamento, atrasos e os últimos seis meses. |
-| **Configurações** | Seus dados (saem no orçamento), padrões de validade, pagamento e condições, numeração, catálogo de serviços e backup. |
+| **Configurações** | Seus dados (saem no orçamento), padrões de validade, pagamento e condições, numeração, categorias de serviço (criar, renomear, reordenar, apagar e restaurar a lista padrão) e backup. |
 
 ## No ar
 
@@ -98,7 +98,7 @@ src/
     store.ts              dados: cópia local + sincronização com o Supabase
     supabase.ts           cliente do Supabase
     schedule.ts           agenda gerada pela frequência e mensalidades
-    catalog.ts            frentes e entregáveis do site, textos padrão
+    catalog.ts            categorias e itens padrão, textos padrão
     actions.ts            orçamento → consultoria, duplicar, encontros
     ical.ts               gerador iCal da agenda por assinatura
     seed.ts               dados de exemplo

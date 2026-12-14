@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { update, useDB } from '../lib/store';
-import { FRENTES, type Frente, type Orcamento, type StatusOrcamento } from '../lib/types';
+import type { Orcamento, StatusOrcamento } from '../lib/types';
 import { hoje } from '../lib/dates';
 import { fmtBRL } from '../lib/format';
 import { STATUS_ORCAMENTO } from '../lib/labels';
@@ -9,11 +9,11 @@ import { ir } from '../lib/router';
 import { Badge, Button, Card, confirmar, Empty, Field, NumberInput, PageHeader, btn } from '../components/ui';
 import { ClienteModal } from '../components/ClienteModal';
 import { OrcamentoDoc } from '../components/OrcamentoDoc';
+import { EscolhaEscopo } from '../components/EscolhaEscopo';
 
 export default function OrcamentoEditor({ id }: { id: string }) {
   const db = useDB();
   const [novoCli, setNovoCli] = useState(false);
-  const [extras, setExtras] = useState<Record<string, string>>({});
   const o = db.orcamentos.find((x) => x.id === id);
   if (!o) return <Empty title="Orçamento não encontrado" action={<a className={btn('secondary', 'md')} href="#/orcamentos">Voltar</a>} />;
 
@@ -26,27 +26,6 @@ export default function OrcamentoEditor({ id }: { id: string }) {
         x.atualizadoEm = hoje();
       }
     });
-
-  const frente = (f: Frente) => o.frentes.find((x) => x.frente === f);
-  const setFrenteItens = (f: Frente, itens: string[] | null) => {
-    const outras = o.frentes.filter((x) => x.frente !== f);
-    const nova = itens === null ? outras : [...outras, { frente: f, itens }];
-    set('frentes', FRENTES.flatMap((k) => nova.filter((x) => x.frente === k)));
-  };
-  const toggleItem = (f: Frente, item: string) => {
-    const atual = frente(f)?.itens ?? [];
-    const cat = db.config.catalogo[f].itens;
-    const novo = atual.includes(item) ? atual.filter((x) => x !== item) : [...atual, item];
-    // mantém a ordem do catálogo, extras no fim
-    novo.sort((a, b) => (cat.indexOf(a) + 1 || 99) - (cat.indexOf(b) + 1 || 99));
-    setFrenteItens(f, novo);
-  };
-  const addExtra = (f: Frente) => {
-    const t = (extras[f] ?? '').trim();
-    if (!t) return;
-    setFrenteItens(f, [...(frente(f)?.itens ?? []), t]);
-    setExtras((p) => ({ ...p, [f]: '' }));
-  };
 
   const converter = () => {
     if (!o.clienteId) return alert('Escolha o cliente antes de converter.');
@@ -145,34 +124,7 @@ export default function OrcamentoEditor({ id }: { id: string }) {
           </Card>
 
           <Card title="Escopo">
-            {FRENTES.map((f) => {
-              const cat = db.config.catalogo[f];
-              const sel = frente(f);
-              const custom = (sel?.itens ?? []).filter((x) => !cat.itens.includes(x));
-              return (
-                <div key={f} className="frente-pick">
-                  <label className="frente-pick-head">
-                    <input type="checkbox" checked={!!sel} onChange={() => setFrenteItens(f, sel ? null : [...cat.itens])} />
-                    <b>{cat.nome}</b>
-                    <small>{sel ? `${sel.itens.length} itens` : cat.resumo.slice(0, 48) + '…'}</small>
-                  </label>
-                  {sel && (
-                    <div className="frente-pick-body">
-                      {[...cat.itens, ...custom].map((it) => (
-                        <label key={it} className="check-item">
-                          <input type="checkbox" checked={sel.itens.includes(it)} onChange={() => toggleItem(f, it)} />
-                          <span>{it}</span>
-                        </label>
-                      ))}
-                      <div className="add-row">
-                        <input value={extras[f] ?? ''} onChange={(e) => setExtras((p) => ({ ...p, [f]: e.target.value }))} onKeyDown={(e) => e.key === 'Enter' && addExtra(f)} placeholder="Item específico deste cliente" aria-label={`Novo item de ${cat.nome}`} />
-                        <Button size="sm" icon="plus" onClick={() => addExtra(f)}>Incluir</Button>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              );
-            })}
+            <EscolhaEscopo cfg={db.config} valor={o.frentes} onChange={(v) => set('frentes', v)} />
             <label className="check-item" style={{ marginTop: 12 }}>
               <input type="checkbox" checked={o.mostrarEtapas} onChange={(e) => set('mostrarEtapas', e.target.checked)} />
               <span>Mostrar as quatro etapas (Diagnóstico, Plano, Execução, Acompanhamento)</span>
