@@ -175,13 +175,13 @@ export default function OrcamentoEditor({ id }: { id: string }) {
 
           <Card title="Investimento">
             <div className="form-grid">
-              <Field label="Cobrança" span={1}>
+              <Field label="Cobrança" span={2}>
                 <select value={o.tipoInvestimento} onChange={(e) => set('tipoInvestimento', e.target.value as Orcamento['tipoInvestimento'])}>
                   <option value="mensal">Mensalidade</option>
                   <option value="fechado">Projeto fechado</option>
                 </select>
               </Field>
-              <Field label={o.tipoInvestimento === 'mensal' ? 'Valor mensal (R$)' : 'Valor do projeto (R$)'} span={2}>
+              <Field label={o.tipoInvestimento === 'mensal' ? 'Valor mensal (R$)' : 'Valor do projeto (R$)'} span={1}>
                 <NumberInput value={o.valor} onChange={(n) => set('valor', n)} step={100} min={0} />
               </Field>
               <Field label="Desconto (%)" span={1}>

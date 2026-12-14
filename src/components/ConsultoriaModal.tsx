@@ -16,7 +16,7 @@ export function ConsultoriaModal({ consultoria, clienteId, onClose, onSaved }: {
       structuredClone(consultoria) ?? {
         id: uid(), clienteId: clienteId ?? db.clientes[0]?.id ?? '', titulo: '', status: 'andamento',
         inicio: hoje(), fim: '', meses: 6, frequencia: 'semanal', diaSemana: 2, diaSemana2: 4, semanaDoMes: 1,
-        horario: '09:00', duracaoH: 4, duracaoH2: 4, modalidade: 'presencial', escopo: [], valorMensal: 0, diaVencimento: 10,
+        horario: '09:00', duracaoH: 3, duracaoH2: 3, modalidade: 'presencial', escopo: [], valorMensal: 0, diaVencimento: 10,
         orcamentoId: '', notas: '', cor: db.consultorias.length % CORES.length, linkKpi: '',
       },
   );

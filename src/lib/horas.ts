@@ -90,8 +90,8 @@ export function formatosPossiveis(atual?: Formato): Formato[] {
   return out;
 }
 
-/** Quanto um formato "foge" do comum: dia inteiro e meio período são o padrão; 2h e 6h pesam mais. */
-const estranheza = (h: number) => (h === 8 || h === 4 ? 0 : h === 3 ? 0.1 : 0.25);
+/** Quanto um formato "foge" do comum: dia inteiro, meio período e o encontro padrão de 3h não pesam; 2h e 6h pesam. */
+const estranheza = (h: number) => (h === 8 || h === 4 || h === 3 ? 0 : 0.25);
 
 /** Formatos que cobrem as horas no prazo dado, do que sobra menos para o que sobra mais.
  *  Mostra até `n`; formatos que sobram mais de metade só entram se faltar opção. */
