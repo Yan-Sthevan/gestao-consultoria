@@ -52,6 +52,8 @@ export interface Consultoria {
   semanaDoMes: number; // 1..4, 5 = última (só mensal)
   horario: string; // HH:MM
   duracaoH: number;
+  /** Horas do encontro no 2º dia (só na frequência 'duas'); ex.: 8h na terça + 4h na quinta */
+  duracaoH2: number;
   modalidade: Modalidade;
   escopo: ItemEscopo[];
   valorMensal: number;
@@ -110,6 +112,8 @@ export interface Orcamento {
   mostrarEtapas: boolean;
   frequencia: Frequencia;
   encontrosHoras: number;
+  /** Horas do 2º encontro da semana (só na frequência 'duas') */
+  encontrosHoras2: number;
   /** Faixa de porte usada no cálculo de horas: índice em Config.faixasPorte, -1 = pelo nº de funcionários do cliente */
   porte: number;
   modalidade: Modalidade;

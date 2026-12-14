@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useDB } from '../lib/store';
-import { agenda, cobrancas, progresso, type Evento } from '../lib/schedule';
+import { agenda, cobrancas, horasNoDia, progresso, type Evento } from '../lib/schedule';
 import { addDays, DIAS_CURTOS, DIAS_LONGOS, MESES, fmtExtenso, fromISO, hoje, mesKey, relativo, startOfWeek, weekday } from '../lib/dates';
 import { cap, fmtBRL0, plural } from '../lib/format';
 import { CORES, MODALIDADE_LABEL } from '../lib/catalog';
@@ -22,7 +22,7 @@ export function LinhaEvento({ ev, onClick, semCliente }: { ev: Evento; onClick: 
       <span className="grow">
         <span className="row" style={{ gap: 7 }}>
           <span className="dot" style={{ background: CORES[ev.consultoria.cor % CORES.length] }} />
-          <span className="cell-main">{semCliente ? `${ev.horario} · ${ev.consultoria.duracaoH}h` : ev.cliente?.nome}</span>
+          <span className="cell-main">{semCliente ? `${ev.horario} · ${horasNoDia(ev.consultoria, ev.origem || ev.data)}h` : ev.cliente?.nome}</span>
           {ev.remarcado && <span className="badge badge-amber">Remarcado</span>}
         </span>
         <span className="cell-sub" style={{ display: 'block' }}>
@@ -73,7 +73,7 @@ export default function Painel() {
       <div className="grid cols-4" style={{ marginBottom: 16 }}>
         <Stat label="Consultorias em andamento" value={ativas.length} sub={plural(db.clientes.filter((c) => c.status === 'ativo').length, 'cliente ativo', 'clientes ativos')} />
         <Stat label="Receita mensal recorrente" value={mrr} moeda sub="Soma das mensalidades ativas" />
-        <Stat label="Encontros nesta semana" value={semana.length} sub={`${semana.reduce((s, e) => s + e.consultoria.duracaoH, 0)}h de agenda`} />
+        <Stat label="Encontros nesta semana" value={semana.length} sub={`${semana.reduce((s, e) => s + horasNoDia(e.consultoria, e.origem || e.data), 0)}h de agenda`} />
         <Stat label="Recebido no mês" value={recebido} moeda sub={`de ${fmtBRL0(previsto)} previstos`} />
       </div>
 

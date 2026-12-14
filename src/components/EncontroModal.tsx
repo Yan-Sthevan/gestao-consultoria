@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { StatusEncontro } from '../lib/types';
-import type { Evento } from '../lib/schedule';
+import { horasNoDia, type Evento } from '../lib/schedule';
 import { removerEncontro, salvarEncontro } from '../lib/actions';
 import { fmtExtenso, DIAS_LONGOS, weekday } from '../lib/dates';
 import { CORES, MODALIDADE_LABEL } from '../lib/catalog';
@@ -65,7 +65,7 @@ export function EncontroModal({ ev, onClose }: { ev: EventoBase; onClose: () => 
         <div className="grow" style={{ flex: 1 }}>
           <div className="cell-main">{ev.cliente?.nome ?? 'Cliente removido'}</div>
           <div className="cell-sub">
-            {c.titulo} · {MODALIDADE_LABEL[c.modalidade]} · {c.duracaoH}h
+            {c.titulo} · {MODALIDADE_LABEL[c.modalidade]} · {horasNoDia(c, ev.origem || ev.data)}h
           </div>
         </div>
         {/* na própria página da consultoria o botão não faz sentido */}

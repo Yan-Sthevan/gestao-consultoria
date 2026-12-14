@@ -59,9 +59,10 @@ function migrar(d: Partial<DB>): DB {
     ...c,
     linkKpi: c.linkKpi ?? '',
     diaSemana2: c.diaSemana2 ?? (c.diaSemana + 2) % 7,
+    duracaoH2: c.duracaoH2 ?? c.duracaoH,
     escopo: c.escopo.map((i) => ({ ...i, frente: categoriaNova(i.frente, i.texto) })),
   }));
-  out.orcamentos = out.orcamentos.map((o) => (o.porte === undefined ? { ...o, porte: -1 } : o));
+  out.orcamentos = out.orcamentos.map((o) => ({ ...o, porte: o.porte ?? -1, encontrosHoras2: o.encontrosHoras2 ?? o.encontrosHoras }));
   out.orcamentos = out.orcamentos.map((o) => {
     if (!o.frentes.some((f) => f.frente === 'gestao' || f.frente === 'operacional')) return o;
     const grupos: OrcFrente[] = [];

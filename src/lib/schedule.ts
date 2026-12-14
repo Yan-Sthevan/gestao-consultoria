@@ -219,3 +219,15 @@ export function atrasadas(db: DB): Cobranca[] {
   }
   return out;
 }
+
+/** Horas do encontro programado para aquela data: no 2º dia da semana (frequência 'duas') vale a duração do 2º dia. */
+export function horasNoDia(c: Pick<Consultoria, 'frequencia' | 'diaSemana' | 'diaSemana2' | 'duracaoH' | 'duracaoH2'>, data: string) {
+  const segundo = c.frequencia === 'duas' && c.diaSemana2 !== c.diaSemana && !!data && weekday(data) === c.diaSemana2;
+  return segundo ? c.duracaoH2 ?? c.duracaoH : c.duracaoH;
+}
+
+/** "4h cada" ou, com dias de tamanhos diferentes, "8h na terça e 4h na quinta" */
+export function textoHoras(c: Pick<Consultoria, 'frequencia' | 'diaSemana' | 'diaSemana2' | 'duracaoH' | 'duracaoH2'>) {
+  if (c.frequencia !== 'duas' || c.diaSemana === c.diaSemana2 || (c.duracaoH2 ?? c.duracaoH) === c.duracaoH) return `${c.duracaoH}h cada`;
+  return `${c.duracaoH}h ${c.diaSemana === 0 || c.diaSemana === 6 ? 'no' : 'na'} ${DIAS[c.diaSemana]} e ${c.duracaoH2}h ${c.diaSemana2 === 0 || c.diaSemana2 === 6 ? 'no' : 'na'} ${DIAS[c.diaSemana2]}`;
+}

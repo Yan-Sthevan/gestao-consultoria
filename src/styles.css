@@ -531,3 +531,17 @@ html .print-bar .print-voltar { background: #1F1F1F; border-color: #333; color: 
 .sair { margin-left: auto; display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--muted); cursor: pointer; transition: background-color .16s, color .16s; }
 .sair:hover { background: var(--surface-muted); color: var(--text); }
 .link-btn { background: none; border: 0; padding: 0; color: var(--copper-ink); text-decoration: underline; cursor: pointer; font: inherit; }
+
+/* Sugestões de formato por prazo */
+.prazos { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.prazos-rot { display: block; color: var(--muted); font-size: 13.5px; margin-bottom: 6px; }
+.prazo {
+  min-width: 42px; height: 32px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--line);
+  background: var(--surface, #fff); color: var(--ink, inherit); font: inherit; font-size: 13.5px; cursor: pointer;
+  font-variant-numeric: tabular-nums;
+}
+.prazo:hover:not(:disabled) { border-color: color-mix(in oklch, var(--arc-accent) 45%, var(--line)); }
+.prazo.on { background: var(--arc-accent); border-color: var(--arc-accent); color: #fff; }
+.prazo:disabled { opacity: .4; cursor: not-allowed; }
+.prazo-ritmo { margin: 0 0 10px; }
+.prazo-ritmo b { font-weight: 600; color: var(--ink, inherit); }
