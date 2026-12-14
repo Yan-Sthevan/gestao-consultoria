@@ -11,13 +11,17 @@ export const ENCONTROS_POR_MES: Record<Frequencia, number> = {
   mensal: 1,
 };
 
-/** Horas de um item: as do catálogo; se foi digitado só para o cliente, as anotadas no orçamento. */
-export const horasItem = (cfg: Config, f: OrcFrente, texto: string) =>
-  categoria(cfg, f.frente).horas[texto] ?? f.horas?.[texto] ?? cfg.horasItemPadrao;
+/** Horas de um item para este cliente: as do catálogo × o fator do porte; um item digitado só para o cliente
+ *  vale as horas anotadas no orçamento, sem fator (você já pensa nelas para aquele cliente). */
+export function horasItem(cfg: Config, f: OrcFrente, texto: string, fator = 1) {
+  const cat = categoria(cfg, f.frente);
+  if (cat.itens.includes(texto)) return (cat.horas[texto] ?? cfg.horasItemPadrao) * fator;
+  return f.horas?.[texto] ?? cfg.horasItemPadrao;
+}
 
-export const horasFrente = (cfg: Config, f: OrcFrente) => f.itens.reduce((s, t) => s + horasItem(cfg, f, t), 0);
+export const horasFrente = (cfg: Config, f: OrcFrente, fator = 1) => f.itens.reduce((s, t) => s + horasItem(cfg, f, t, fator), 0);
 
-export const horasEscopo = (cfg: Config, frentes: OrcFrente[]) => frentes.reduce((s, f) => s + horasFrente(cfg, f), 0);
+export const horasEscopo = (cfg: Config, frentes: OrcFrente[], fator = 1) => frentes.reduce((s, f) => s + horasFrente(cfg, f, fator), 0);
 
 /** Primeiro número do campo "Funcionários" do cliente ("45", "40 a 50" → 40). */
 export const numFuncionarios = (c?: Cliente): number | null => {
@@ -87,3 +91,6 @@ export const RITMO: Record<Frequencia, string> = {
 };
 
 export const fmtHoras = (h: number) => `${Math.round(h).toLocaleString('pt-BR')}h`;
+/** Horas de um item: até uma casa decimal (8h × 1,3 = 10,4h). */
+export const fmtHorasItem = (h: number) => `${(Math.round(h * 10) / 10).toLocaleString('pt-BR')}h`;
+export const fmtFator = (f: number) => `×${f.toLocaleString('pt-BR', { maximumFractionDigits: 2 })}`;

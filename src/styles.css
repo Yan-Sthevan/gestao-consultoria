@@ -300,7 +300,8 @@ html .janela h2 { font-family: var(--serif); font-weight: 400; font-size: 28px; 
 .horas-conta b { font-family: var(--arc-font-display); font-weight: 400; font-size: 30px; line-height: 1.1; }
 .horas-conta b.horas-total { color: var(--copper-ink); }
 .horas-op { color: var(--muted); font-size: 15px; padding-bottom: 8px; }
-.horas-porte { flex: 1; min-width: 200px; }
+.horas-conta { gap: 28px; }
+.horas-porte { flex: 1; min-width: 200px; max-width: 360px; }
 .horas-porte select { height: var(--control-height-sm) !important; font-size: 14px !important; }
 .horas-porte .field-hint { margin: 0; }
 .horas-atual { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; padding: 12px 14px; border-radius: 14px; background: var(--bg); font-size: 14.5px; }
@@ -311,6 +312,7 @@ html .janela h2 { font-family: var(--serif); font-weight: 400; font-size: 28px; 
 .horas-sugestao div { display: flex; flex-direction: column; gap: 2px; }
 .horas-sugestao b { font-weight: 600; font-size: 14.5px; }
 .horas-sugestao small { color: var(--muted); font-size: 13px; }
+.escopo-porte { margin: 0 0 10px; }
 .check-linha { display: flex; align-items: flex-start; gap: 8px; }
 .check-linha .check-item { flex: 1; min-width: 0; }
 .item-h { color: var(--muted); font-size: 12.5px; padding-top: 6px; white-space: nowrap; font-variant-numeric: tabular-nums; }

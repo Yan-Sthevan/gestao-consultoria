@@ -10,7 +10,7 @@ import { Badge, Button, Card, confirmar, Empty, Field, NumberInput, PageHeader, 
 import { ClienteModal } from '../components/ClienteModal';
 import { OrcamentoDoc } from '../components/OrcamentoDoc';
 import { EscolhaEscopo } from '../components/EscolhaEscopo';
-import { capacidade, fmtHoras, horasEscopo, nomeFaixa, porteDoOrcamento, RITMO, sugerirFormatos } from '../lib/horas';
+import { capacidade, fmtFator, fmtHoras, horasEscopo, nomeFaixa, porteDoOrcamento, RITMO, sugerirFormatos } from '../lib/horas';
 
 export default function OrcamentoEditor({ id }: { id: string }) {
   const db = useDB();
@@ -19,6 +19,7 @@ export default function OrcamentoEditor({ id }: { id: string }) {
   if (!o) return <Empty title="Orçamento não encontrado" action={<a className={btn('secondary', 'md')} href="#/orcamentos">Voltar</a>} />;
 
   const cli = db.clientes.find((c) => c.id === o.clienteId);
+  const porte = porteDoOrcamento(db.config, o, cli);
   const set = <K extends keyof Orcamento>(k: K, v: Orcamento[K]) =>
     update((d) => {
       const x = d.orcamentos.find((y) => y.id === id);
@@ -125,7 +126,14 @@ export default function OrcamentoEditor({ id }: { id: string }) {
           </Card>
 
           <Card title="Escopo">
-            <EscolhaEscopo cfg={db.config} valor={o.frentes} onChange={(v) => set('frentes', v)} comHoras />
+            <EscolhaEscopo
+              cfg={db.config}
+              valor={o.frentes}
+              onChange={(v) => set('frentes', v)}
+              comHoras
+              fator={porte.fator}
+              porte={`${nomeFaixa(db.config.faixasPorte, porte.indice)} (${fmtFator(porte.fator)})`}
+            />
             <label className="check-item" style={{ marginTop: 12 }}>
               <input type="checkbox" checked={o.mostrarEtapas} onChange={(e) => set('mostrarEtapas', e.target.checked)} />
               <span>Mostrar as quatro etapas (Diagnóstico, Plano, Execução, Acompanhamento)</span>
@@ -204,14 +212,12 @@ export default function OrcamentoEditor({ id }: { id: string }) {
   );
 }
 
-const fmtFator = (f: number) => `×${f.toLocaleString('pt-BR', { maximumFractionDigits: 2 })}`;
 
 /** Horas estimadas do escopo e formatos que as cobrem. Só aparece aqui: nunca vai para o orçamento impresso. */
 function PreviaHoras({ db, o, cli }: { db: DB; o: Orcamento; cli?: Cliente }) {
   const cfg = db.config;
-  const base = horasEscopo(cfg, o.frentes);
   const porte = porteDoOrcamento(cfg, o, cli);
-  const total = base * porte.fator;
+  const total = horasEscopo(cfg, o.frentes, porte.fator);
   const cap = capacidade(o.frequencia, o.encontrosHoras, o.duracaoMeses);
   const dif = cap - total;
   const sugestoes = sugerirFormatos(total, o.encontrosHoras);
@@ -227,16 +233,15 @@ function PreviaHoras({ db, o, cli }: { db: DB; o: Orcamento; cli?: Cliente }) {
 
   return (
     <Card title="Horas estimadas" action={<Badge tom="neutral">Só para você</Badge>}>
-      {base === 0 ? (
+      {total === 0 ? (
         <p className="muted">Marque os itens do escopo para ver quantas horas ele pede e sugestões de formato.</p>
       ) : (
         <>
           <div className="horas-conta">
             <div>
-              <small>Escopo</small>
-              <b>{fmtHoras(base)}</b>
+              <small>Total do escopo</small>
+              <b className="horas-total">{fmtHoras(total)}</b>
             </div>
-            <span className="horas-op">{fmtFator(porte.fator)}</span>
             <div className="horas-porte">
               <small>Porte</small>
               <select value={porte.manual ? o.porte : -1} onChange={(e) => mudar((x) => void (x.porte = Number(e.target.value)))} aria-label="Porte da empresa">
@@ -245,12 +250,7 @@ function PreviaHoras({ db, o, cli }: { db: DB; o: Orcamento; cli?: Cliente }) {
                   <option key={i} value={i}>{nomeFaixa(cfg.faixasPorte, i)} ({fmtFator(f.fator)})</option>
                 ))}
               </select>
-              {!porte.manual && porte.funcionarios !== null && <span className="field-hint">{nomeFaixa(cfg.faixasPorte, porte.indice)}</span>}
-            </div>
-            <span className="horas-op">=</span>
-            <div>
-              <small>Total</small>
-              <b className="horas-total">{fmtHoras(total)}</b>
+              {!porte.manual && porte.funcionarios !== null && <span className="field-hint">{nomeFaixa(cfg.faixasPorte, porte.indice)} ({fmtFator(porte.fator)})</span>}
             </div>
           </div>
 
