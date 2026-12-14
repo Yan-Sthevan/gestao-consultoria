@@ -101,7 +101,7 @@ export function gerarICS(db: DB, consultoriaId?: string): string {
 
   const lista = db.consultorias.filter((c) => !consultoriaId || c.id === consultoriaId);
   for (const orig of lista) {
-    // 2× por semana com dias de tamanhos diferentes (8h + 4h): uma série semanal para cada dia,
+    // 2× por semana com dias de tamanhos diferentes (6h + 3h): uma série semanal para cada dia,
     // cada uma com a sua duração. Encontros extras ficam com a primeira série.
     // (o agenda-ics lê os dados direto do banco: duracaoH2 pode faltar em consultorias antigas)
     const h2 = orig.duracaoH2 ?? orig.duracaoH;

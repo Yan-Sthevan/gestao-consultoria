@@ -77,11 +77,15 @@ export const mesmoFormato = (a: Formato, b: Formato) =>
 /** Durações em que as sugestões podem ser vistas. */
 export const PRAZOS = [2, 3, 4, 5, 6, 8, 9, 10, 12];
 
-/** Tamanhos de encontro considerados: dia inteiro (8h), meio período (4h) e encontros curtos. */
-const TAMANHOS = [8, 6, 4, 3, 2];
+/** Os turnos de trabalho: o meio período tem 3h e o dia inteiro, 6h. */
+export const MEIO_PERIODO = 3;
+export const DIA_INTEIRO = 6;
+
+/** Tamanhos de encontro considerados: os dois turnos e, como alternativa, encontros de 4h e 2h. */
+const TAMANHOS = [DIA_INTEIRO, 4, MEIO_PERIODO, 2];
 
 /** Todos os formatos possíveis: 1 encontro (semanal, quinzenal, mensal) ou 2 por semana, inclusive
- *  com dias de tamanhos diferentes (8h + 4h). Entram também as horas que o orçamento já usa. */
+ *  com dias de tamanhos diferentes (6h + 3h). Entram também as horas que o orçamento já usa. */
 export function formatosPossiveis(atual?: Formato): Formato[] {
   const hs = [...new Set([...TAMANHOS, atual?.horas ?? 0, atual?.horas2 ?? 0])].filter((h) => h > 0 && h <= 12).sort((x, y) => y - x);
   const out: Formato[] = [];
@@ -90,8 +94,8 @@ export function formatosPossiveis(atual?: Formato): Formato[] {
   return out;
 }
 
-/** Quanto um formato "foge" do comum: dia inteiro, meio período e o encontro padrão de 3h não pesam; 2h e 6h pesam. */
-const estranheza = (h: number) => (h === 8 || h === 4 || h === 3 ? 0 : 0.25);
+/** Quanto um formato "foge" do comum: dia inteiro e meio período não pesam; outros tamanhos pesam. */
+const estranheza = (h: number) => (h === DIA_INTEIRO || h === MEIO_PERIODO ? 0 : 0.25);
 
 /** Formatos que cobrem as horas no prazo dado, do que sobra menos para o que sobra mais.
  *  Mostra até `n`; formatos que sobram mais de metade só entram se faltar opção. */
@@ -117,7 +121,7 @@ export function prazoInicial(total: number, meses: number) {
 }
 
 const turno = (h: number, plural = false) =>
-  h === 8 ? (plural ? 'dias inteiros' : 'dia inteiro') : h === 4 ? (plural ? 'meios períodos' : 'meio período') : `${plural ? 'encontros' : 'encontro'} de ${h}h`;
+  h === DIA_INTEIRO ? (plural ? 'dias inteiros' : 'dia inteiro') : h === MEIO_PERIODO ? (plural ? 'meios períodos' : 'meio período') : `${plural ? 'encontros' : 'encontro'} de ${h}h`;
 
 /** "1 dia inteiro + 1 meio período por semana", "2 meios períodos por semana", "1 dia inteiro a cada 15 dias"… */
 export function descreverFormato(f: Formato) {
@@ -130,7 +134,7 @@ export function descreverFormato(f: Formato) {
   return `1 ${turno(f.horas)} ${quando}`;
 }
 
-/** "8h + 4h por semana", "4h por encontro" */
+/** "6h + 3h por semana", "3h por encontro" */
 export const horasDoFormato = (f: Formato) =>
   f.frequencia === 'duas' ? (f.horas === f.horas2 ? `${f.horas}h + ${f.horas2}h por semana` : `${Math.max(f.horas, f.horas2)}h + ${Math.min(f.horas, f.horas2)}h por semana`) : `${f.horas}h por encontro`;
 
