@@ -4,7 +4,7 @@ import { update, useDB } from '../lib/store';
 import { DIAS_LONGOS, fmtData, hoje } from '../lib/dates';
 import { normalizarUrl, uid } from '../lib/format';
 import { CORES } from '../lib/catalog';
-import { datasDoContrato, fimDoContrato, textoFrequencia } from '../lib/schedule';
+import { datasDoContrato, fimDoContrato, textoFrequencia, textoHoras } from '../lib/schedule';
 import { Icon } from './Icon';
 import { Button, Field, Modal, NumberInput } from './ui';
 import { EscolhaEscopo } from './EscolhaEscopo';
@@ -16,7 +16,7 @@ export function ConsultoriaModal({ consultoria, clienteId, onClose, onSaved }: {
       structuredClone(consultoria) ?? {
         id: uid(), clienteId: clienteId ?? db.clientes[0]?.id ?? '', titulo: '', status: 'andamento',
         inicio: hoje(), fim: '', meses: 6, frequencia: 'semanal', diaSemana: 2, diaSemana2: 4, semanaDoMes: 1,
-        horario: '09:00', duracaoH: 4, modalidade: 'presencial', escopo: [], valorMensal: 0, diaVencimento: 10,
+        horario: '09:00', duracaoH: 3, duracaoH2: 3, modalidade: 'presencial', escopo: [], valorMensal: 0, diaVencimento: 10,
         orcamentoId: '', notas: '', cor: db.consultorias.length % CORES.length, linkKpi: '',
       },
   );
@@ -149,11 +149,16 @@ export function ConsultoriaModal({ consultoria, clienteId, onClose, onSaved }: {
         <Field label="Horário" span={1}>
           <input type="time" value={f.horario} onChange={(e) => set('horario', e.target.value)} />
         </Field>
-        <Field label="Duração (h)" span={1}>
+        <Field label={f.frequencia === 'duas' ? 'Horas no 1º dia' : 'Duração (h)'} span={1}>
           <NumberInput value={f.duracaoH} onChange={(n) => set('duracaoH', n)} step={0.5} min={0} />
         </Field>
+        {f.frequencia === 'duas' && (
+          <Field label="Horas no 2º dia" span={1}>
+            <NumberInput value={f.duracaoH2 ?? f.duracaoH} onChange={(n) => set('duracaoH2', n)} step={0.5} min={0} />
+          </Field>
+        )}
       </div>
-      <p className="field-hint" style={{ marginTop: -6 }}>{textoFrequencia(f)}. As datas aparecem sozinhas no calendário.</p>
+      <p className="field-hint" style={{ marginTop: -6 }}>{textoFrequencia(f)} · {textoHoras(f)}. As datas aparecem sozinhas no calendário.</p>
 
       <p className="section-label">Valores</p>
       <div className="form-grid">

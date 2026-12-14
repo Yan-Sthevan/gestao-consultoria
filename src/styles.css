@@ -300,7 +300,8 @@ html .janela h2 { font-family: var(--serif); font-weight: 400; font-size: 28px; 
 .horas-conta b { font-family: var(--arc-font-display); font-weight: 400; font-size: 30px; line-height: 1.1; }
 .horas-conta b.horas-total { color: var(--copper-ink); }
 .horas-op { color: var(--muted); font-size: 15px; padding-bottom: 8px; }
-.horas-porte { flex: 1; min-width: 200px; }
+.horas-conta { gap: 28px; }
+.horas-porte { flex: 1; min-width: 200px; max-width: 360px; }
 .horas-porte select { height: var(--control-height-sm) !important; font-size: 14px !important; }
 .horas-porte .field-hint { margin: 0; }
 .horas-atual { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; padding: 12px 14px; border-radius: 14px; background: var(--bg); font-size: 14.5px; }
@@ -311,6 +312,7 @@ html .janela h2 { font-family: var(--serif); font-weight: 400; font-size: 28px; 
 .horas-sugestao div { display: flex; flex-direction: column; gap: 2px; }
 .horas-sugestao b { font-weight: 600; font-size: 14.5px; }
 .horas-sugestao small { color: var(--muted); font-size: 13px; }
+.escopo-porte { margin: 0 0 10px; }
 .check-linha { display: flex; align-items: flex-start; gap: 8px; }
 .check-linha .check-item { flex: 1; min-width: 0; }
 .item-h { color: var(--muted); font-size: 12.5px; padding-top: 6px; white-space: nowrap; font-variant-numeric: tabular-nums; }
@@ -345,7 +347,8 @@ html .itens-tabela-linha input[type=number] { text-align: right; }
 .itens-tabela-linha.nova { margin-top: 4px; }
 
 /* ── Editor de orçamento ─────────────────────── */
-.editor { display: grid; grid-template-columns: minmax(400px, 560px) minmax(0, 1fr); gap: 20px; align-items: start; }
+/* a prévia só precisa da largura da folha (A4 × .62 ≈ 492px); o resto vai para o formulário */
+.editor { display: grid; grid-template-columns: minmax(460px, 1fr) 536px; gap: 20px; align-items: start; }
 .editor-form { display: flex; flex-direction: column; gap: 16px; }
 .editor-preview { position: sticky; top: 20px; background: var(--surface-muted); border: 1px solid var(--line); border-radius: var(--radius-panel); padding: 20px; max-height: calc(100vh - 40px); overflow: auto; }
 .editor-preview .doc-page { zoom: .62; margin: 0 auto 14px; box-shadow: 0 6px 24px rgba(0, 0, 0, .12); }
@@ -445,9 +448,17 @@ html .print-bar .print-voltar { background: #1F1F1F; border-color: #333; color: 
 }
 
 /* ── Responsivo ──────────────────────────────── */
-@media (max-width: 1180px) {
+@media (max-width: 1640px) {
+  /* telas médias: prévia menor para o formulário respirar */
+  .editor { grid-template-columns: minmax(460px, 1fr) 440px; }
+  .editor-preview .doc-page { zoom: .5; }
+}
+@media (max-width: 1340px) {
   .editor { grid-template-columns: 1fr; }
+  .editor-preview .doc-page { zoom: .62; }
   .editor-preview { position: static; max-height: none; }
+}
+@media (max-width: 1180px) {
   .cols-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 980px) {
@@ -529,3 +540,17 @@ html .print-bar .print-voltar { background: #1F1F1F; border-color: #333; color: 
 .sair { margin-left: auto; display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--muted); cursor: pointer; transition: background-color .16s, color .16s; }
 .sair:hover { background: var(--surface-muted); color: var(--text); }
 .link-btn { background: none; border: 0; padding: 0; color: var(--copper-ink); text-decoration: underline; cursor: pointer; font: inherit; }
+
+/* Sugestões de formato por prazo */
+.prazos { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.prazos-rot { display: block; color: var(--muted); font-size: 13.5px; margin-bottom: 6px; }
+.prazo {
+  min-width: 42px; height: 32px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--line);
+  background: var(--surface, #fff); color: var(--ink, inherit); font: inherit; font-size: 13.5px; cursor: pointer;
+  font-variant-numeric: tabular-nums;
+}
+.prazo:hover:not(:disabled) { border-color: color-mix(in oklch, var(--arc-accent) 45%, var(--line)); }
+.prazo.on { background: var(--arc-accent); border-color: var(--arc-accent); color: #fff; }
+.prazo:disabled { opacity: .4; cursor: not-allowed; }
+.prazo-ritmo { margin: 0 0 10px; }
+.prazo-ritmo b { font-weight: 600; color: var(--ink, inherit); }

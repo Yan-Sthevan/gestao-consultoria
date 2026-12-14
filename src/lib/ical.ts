@@ -1,6 +1,6 @@
 import type { Consultoria, DB, Encontro } from './types';
-import { addDays, addMonths, fromISO, hoje, pad } from './dates';
-import { ocorrencias, textoFrequencia } from './schedule';
+import { addDays, addMonths, fromISO, hoje, pad, weekday } from './dates';
+import { horasNoDia, ocorrencias, textoFrequencia, textoHoras } from './schedule';
 import { MODALIDADE_LABEL } from './catalog';
 
 // iCalendar (RFC 5545), servido como agenda por assinatura pela função
@@ -100,62 +100,77 @@ export function gerarICS(db: DB, consultoriaId?: string): string {
   ];
 
   const lista = db.consultorias.filter((c) => !consultoriaId || c.id === consultoriaId);
-  for (const c of lista) {
-    const cli = db.clientes.find((x) => x.id === c.clienteId);
-    const resumo = `${cli?.nome ?? 'Cliente'} · ${c.titulo}`;
-    const lugar = c.modalidade === 'online' ? 'Online' : cli?.cidade ?? '';
-    const base = [c.titulo, `${MODALIDADE_LABEL[c.modalidade]} · ${c.duracaoH}h`, textoFrequencia(c)].join('\n');
-    const uid = `consultoria-${c.id}@${DOMINIO}`;
-    const encontros = db.encontros.filter((e) => e.consultoriaId === c.id);
+  for (const orig of lista) {
+    // 2× por semana com dias de tamanhos diferentes (8h + 4h): uma série semanal para cada dia,
+    // cada uma com a sua duração. Encontros extras ficam com a primeira série.
+    // (o agenda-ics lê os dados direto do banco: duracaoH2 pode faltar em consultorias antigas)
+    const h2 = orig.duracaoH2 ?? orig.duracaoH;
+    const dividir = orig.frequencia === 'duas' && orig.diaSemana !== orig.diaSemana2 && h2 !== orig.duracaoH;
+    const series = dividir
+      ? [
+          { c: { ...orig, frequencia: 'semanal' as const }, sufixo: '', extras: true },
+          { c: { ...orig, frequencia: 'semanal' as const, diaSemana: orig.diaSemana2, duracaoH: h2 }, sufixo: '-2', extras: false },
+        ]
+      : [{ c: orig, sufixo: '', extras: true }];
+    for (const { c, sufixo, extras } of series) {
+      const cli = db.clientes.find((x) => x.id === c.clienteId);
+      const resumo = `${cli?.nome ?? 'Cliente'} · ${c.titulo}`;
+      const lugar = c.modalidade === 'online' ? 'Online' : cli?.cidade ?? '';
+      const base = [c.titulo, `${MODALIDADE_LABEL[c.modalidade]} · ${textoHoras(orig)}`, textoFrequencia(orig)].join('\n');
+      const uid = `consultoria-${c.id}${sufixo}@${DOMINIO}`;
+      const encontros = db.encontros.filter(
+        (e) => e.consultoriaId === c.id && (dividir ? (e.origem ? weekday(e.origem) === c.diaSemana : extras) : true),
+      );
 
-    const ultimo = ultimoDia(c);
-    const semSerie = (c.status === 'concluida' && !c.fim) || (ultimo && ultimo < c.inicio);
-    // primeira ocorrência real (DTSTART precisa cair na regra)
-    const janela = c.frequencia === 'mensal' ? addMonths(c.inicio, 2) : addDays(c.inicio, 21);
-    const primeira = semSerie ? '' : ocorrencias({ ...c, status: 'andamento', fim: ultimo }, c.inicio, janela)[0] ?? '';
-    const validas = new Set(primeira ? ocorrencias({ ...c, status: 'andamento', fim: ultimo }, c.inicio, ultimo || addMonths(hoje(), 60)) : []);
+      const ultimo = ultimoDia(c);
+      const semSerie = (c.status === 'concluida' && !c.fim) || (ultimo && ultimo < c.inicio);
+      // primeira ocorrência real (DTSTART precisa cair na regra)
+      const janela = c.frequencia === 'mensal' ? addMonths(c.inicio, 2) : addDays(c.inicio, 21);
+      const primeira = semSerie ? '' : ocorrencias({ ...c, status: 'andamento', fim: ultimo }, c.inicio, janela)[0] ?? '';
+      const validas = new Set(primeira ? ocorrencias({ ...c, status: 'andamento', fim: ultimo }, c.inicio, ultimo || addMonths(hoje(), 60)) : []);
 
-    const evento = (props: string[]) => L.push('BEGIN:VEVENT', ...props, 'END:VEVENT');
-    const comum = (data: string, hora: string, desc: string) => [
-      `DTSTAMP:${stamp}`,
-      `DTSTART;TZID=${TZ}:${local(data, hora)}`,
-      `DTEND;TZID=${TZ}:${fimLocal(data, hora, c.duracaoH)}`,
-      `SUMMARY:${texto(resumo)}`,
-      ...(lugar ? [`LOCATION:${texto(lugar)}`] : []),
-      `DESCRIPTION:${texto(desc)}`,
-      'CATEGORIES:Consultoria',
-      'TRANSP:OPAQUE',
-    ];
-    const descEncontro = (e: Encontro) =>
-      [
-        base,
-        e.status === 'realizado' ? '\nRealizado' : e.status === 'cancelado' ? `\nCancelado${e.motivo ? `: ${e.motivo}` : ''}` : '',
-        e.pauta && `\nPauta: ${e.pauta}`,
-        e.notas && `\n${e.status === 'realizado' ? 'Resumo do dia' : 'Anotações'}: ${e.notas}`,
-        e.proximosPassos && `\nPróximos passos: ${e.proximosPassos}`,
-      ]
-        .filter(Boolean)
-        .join('\n');
+      const evento = (props: string[]) => L.push('BEGIN:VEVENT', ...props, 'END:VEVENT');
+      const comum = (data: string, hora: string, desc: string, horas = c.duracaoH) => [
+        `DTSTAMP:${stamp}`,
+        `DTSTART;TZID=${TZ}:${local(data, hora)}`,
+        `DTEND;TZID=${TZ}:${fimLocal(data, hora, horas)}`,
+        `SUMMARY:${texto(resumo)}`,
+        ...(lugar ? [`LOCATION:${texto(lugar)}`] : []),
+        `DESCRIPTION:${texto(desc)}`,
+        'CATEGORIES:Consultoria',
+        'TRANSP:OPAQUE',
+      ];
+      const descEncontro = (e: Encontro) =>
+        [
+          base,
+          e.status === 'realizado' ? '\nRealizado' : e.status === 'cancelado' ? `\nCancelado${e.motivo ? `: ${e.motivo}` : ''}` : '',
+          e.pauta && `\nPauta: ${e.pauta}`,
+          e.notas && `\n${e.status === 'realizado' ? 'Resumo do dia' : 'Anotações'}: ${e.notas}`,
+          e.proximosPassos && `\nPróximos passos: ${e.proximosPassos}`,
+        ]
+          .filter(Boolean)
+          .join('\n');
 
-    if (primeira) {
-      const exdates = encontros.filter((e) => e.origem && validas.has(e.origem) && e.status === 'cancelado').map((e) => local(e.origem, c.horario));
-      evento([
-        `UID:${uid}`,
-        ...comum(primeira, c.horario, base),
-        `RRULE:${regra(c, ultimo)}`,
-        ...(exdates.length ? [`EXDATE;TZID=${TZ}:${exdates.join(',')}`] : []),
-      ]);
-    }
+      if (primeira) {
+        const exdates = encontros.filter((e) => e.origem && validas.has(e.origem) && e.status === 'cancelado').map((e) => local(e.origem, c.horario));
+        evento([
+          `UID:${uid}`,
+          ...comum(primeira, c.horario, base),
+          `RRULE:${regra(c, ultimo)}`,
+          ...(exdates.length ? [`EXDATE;TZID=${TZ}:${exdates.join(',')}`] : []),
+        ]);
+      }
 
-    for (const e of encontros) {
-      const daSerie = primeira && e.origem && validas.has(e.origem);
-      if (daSerie && e.status === 'cancelado') continue; // já está no EXDATE
-      if (!daSerie && e.status === 'cancelado') continue;
-      if (daSerie) {
-        evento([`UID:${uid}`, `RECURRENCE-ID;TZID=${TZ}:${local(e.origem, c.horario)}`, ...comum(e.data, e.horario || c.horario, descEncontro(e))]);
-      } else {
-        // encontro extra (ou de uma regra antiga): evento avulso
-        evento([`UID:encontro-${e.id}@${DOMINIO}`, ...comum(e.data, e.horario || c.horario, descEncontro(e))]);
+      for (const e of encontros) {
+        const daSerie = primeira && e.origem && validas.has(e.origem);
+        if (daSerie && e.status === 'cancelado') continue; // já está no EXDATE
+        if (!daSerie && e.status === 'cancelado') continue;
+        if (daSerie) {
+          evento([`UID:${uid}`, `RECURRENCE-ID;TZID=${TZ}:${local(e.origem, c.horario)}`, ...comum(e.data, e.horario || c.horario, descEncontro(e))]);
+        } else {
+          // encontro extra (ou de uma regra antiga): evento avulso
+          evento([`UID:encontro-${e.id}@${DOMINIO}`, ...comum(e.data, e.horario || c.horario, descEncontro(e), horasNoDia(orig, e.origem || e.data))]);
+        }
       }
     }
   }

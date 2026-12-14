@@ -2,12 +2,13 @@ import { useState } from 'react';
 import type { Config, OrcFrente } from '../lib/types';
 import { categoria, ordenarCategorias } from '../lib/catalog';
 import { Button, NumberInput } from './ui';
-import { fmtHoras, horasFrente, horasItem } from '../lib/horas';
+import { fmtHoras, fmtHorasItem, horasFrente, horasItem } from '../lib/horas';
 
 /** Escolha do escopo por categoria: marcar a categoria abre a lista do catálogo desmarcada,
  *  e você escolhe item por item (ou "Marcar todos"). Itens digitados valem só para este cliente.
- *  Com `comHoras`, mostra as horas estimadas de cada item (só no editor; não saem no orçamento). */
-export function EscolhaEscopo({ cfg, valor, onChange, comHoras = false }: { cfg: Config; valor: OrcFrente[]; onChange: (v: OrcFrente[]) => void; comHoras?: boolean }) {
+ *  Com `comHoras`, mostra as horas estimadas de cada item (só no editor; não saem no orçamento),
+ *  já multiplicadas pelo `fator` do porte do cliente. */
+export function EscolhaEscopo({ cfg, valor, onChange, comHoras = false, fator = 1, porte }: { cfg: Config; valor: OrcFrente[]; onChange: (v: OrcFrente[]) => void; comHoras?: boolean; fator?: number; porte?: string }) {
   const [extras, setExtras] = useState<Record<string, string>>({});
   const doValor = (id: string) => valor.find((x) => x.frente === id);
 
@@ -41,6 +42,7 @@ export function EscolhaEscopo({ cfg, valor, onChange, comHoras = false }: { cfg:
 
   return (
     <div className="escolha-escopo">
+      {comHoras && porte && <p className="field-hint escopo-porte">Horas já ajustadas ao porte do cliente: {porte}. Itens digitados para o cliente valem as horas que você anotar.</p>}
       {ids.map((id) => {
         const cat = categoria(cfg, id);
         const sel = doValor(id);
@@ -51,7 +53,7 @@ export function EscolhaEscopo({ cfg, valor, onChange, comHoras = false }: { cfg:
             <label className="frente-pick-head">
               <input type="checkbox" checked={!!sel} onChange={() => setItens(id, sel ? null : [])} />
               <b>{cat.nome}</b>
-              <small>{sel ? `${sel.itens.length} de ${cat.itens.length + proprios.length} marcados${comHoras ? ` · ${fmtHoras(horasFrente(cfg, sel))}` : ''}` : cat.resumo}</small>
+              <small>{sel ? `${sel.itens.length} de ${cat.itens.length + proprios.length} marcados${comHoras ? ` · ${fmtHoras(horasFrente(cfg, sel, fator))}` : ''}` : cat.resumo}</small>
             </label>
             {sel && (
               <div className="frente-pick-body">
@@ -75,7 +77,7 @@ export function EscolhaEscopo({ cfg, valor, onChange, comHoras = false }: { cfg:
                               <NumberInput value={horasItem(cfg, sel, it)} min={0} onChange={(h) => setItens(id, sel.itens, { [it]: Math.max(0, h) })} aria-label={`Horas de ${it}`} />h
                             </span>
                           ) : (
-                            <span className="item-h">{fmtHoras(cat.horas[it] ?? cfg.horasItemPadrao)}</span>
+                            <span className="item-h">{fmtHorasItem(horasItem(cfg, sel, it, fator))}</span>
                           ))}
                       </div>
                     );

@@ -131,7 +131,7 @@ export function OrcamentoDoc({ o, db }: { o: Orcamento; db: DB }) {
               </div>
               <div>
                 <span>Encontros</span>
-                <b>{o.encontrosHoras}h cada</b>
+                <b>{o.frequencia === 'duas' && (o.encontrosHoras2 ?? o.encontrosHoras) !== o.encontrosHoras ? `${o.encontrosHoras}h + ${o.encontrosHoras2}h por semana` : `${o.encontrosHoras}h cada`}</b>
               </div>
               <div>
                 <span>Modalidade</span>

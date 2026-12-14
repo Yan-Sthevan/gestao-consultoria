@@ -10,7 +10,7 @@ import { Badge, Button, Card, confirmar, Empty, Field, NumberInput, PageHeader, 
 import { ClienteModal } from '../components/ClienteModal';
 import { OrcamentoDoc } from '../components/OrcamentoDoc';
 import { EscolhaEscopo } from '../components/EscolhaEscopo';
-import { capacidade, fmtHoras, horasEscopo, nomeFaixa, porteDoOrcamento, RITMO, sugerirFormatos } from '../lib/horas';
+import { capacidade, descreverFormato, fmtFator, fmtHoras, fmtMeses, horasDoFormato, horasEscopo, mesmoFormato, nomeFaixa, porteDoOrcamento, PRAZOS, prazoInicial, sugestoesNoPrazo, type Formato } from '../lib/horas';
 
 export default function OrcamentoEditor({ id }: { id: string }) {
   const db = useDB();
@@ -19,6 +19,7 @@ export default function OrcamentoEditor({ id }: { id: string }) {
   if (!o) return <Empty title="Orçamento não encontrado" action={<a className={btn('secondary', 'md')} href="#/orcamentos">Voltar</a>} />;
 
   const cli = db.clientes.find((c) => c.id === o.clienteId);
+  const porte = porteDoOrcamento(db.config, o, cli);
   const set = <K extends keyof Orcamento>(k: K, v: Orcamento[K]) =>
     update((d) => {
       const x = d.orcamentos.find((y) => y.id === id);
@@ -125,7 +126,14 @@ export default function OrcamentoEditor({ id }: { id: string }) {
           </Card>
 
           <Card title="Escopo">
-            <EscolhaEscopo cfg={db.config} valor={o.frentes} onChange={(v) => set('frentes', v)} comHoras />
+            <EscolhaEscopo
+              cfg={db.config}
+              valor={o.frentes}
+              onChange={(v) => set('frentes', v)}
+              comHoras
+              fator={porte.fator}
+              porte={`${nomeFaixa(db.config.faixasPorte, porte.indice)} (${fmtFator(porte.fator)})`}
+            />
             <label className="check-item" style={{ marginTop: 12 }}>
               <input type="checkbox" checked={o.mostrarEtapas} onChange={(e) => set('mostrarEtapas', e.target.checked)} />
               <span>Mostrar as quatro etapas (Diagnóstico, Plano, Execução, Acompanhamento)</span>
@@ -136,7 +144,7 @@ export default function OrcamentoEditor({ id }: { id: string }) {
 
           <Card title="Formato">
             <div className="form-grid">
-              <Field label="Frequência" span={1}>
+              <Field label="Frequência" span={2}>
                 <select value={o.frequencia} onChange={(e) => set('frequencia', e.target.value as Orcamento['frequencia'])}>
                   <option value="duas">2× por semana</option>
                   <option value="semanal">Semanal</option>
@@ -144,31 +152,36 @@ export default function OrcamentoEditor({ id }: { id: string }) {
                   <option value="mensal">Mensal</option>
                 </select>
               </Field>
-              <Field label="Horas/encontro" span={1}>
+              <Field label={o.frequencia === 'duas' ? '1º encontro (h)' : 'Horas/encontro'} span={1}>
                 <NumberInput value={o.encontrosHoras} onChange={(n) => set('encontrosHoras', n)} step={0.5} min={0} />
               </Field>
-              <Field label="Modalidade" span={1}>
+              {o.frequencia === 'duas' && (
+                <Field label="2º encontro (h)" span={1}>
+                  <NumberInput value={o.encontrosHoras2 ?? o.encontrosHoras} onChange={(n) => set('encontrosHoras2', n)} step={0.5} min={0} />
+                </Field>
+              )}
+              <Field label="Duração (meses)" span={1}>
+                <NumberInput value={o.duracaoMeses} onChange={(n) => set('duracaoMeses', n)} min={1} />
+              </Field>
+              <Field label="Modalidade" span={2}>
                 <select value={o.modalidade} onChange={(e) => set('modalidade', e.target.value as Orcamento['modalidade'])}>
                   <option value="presencial">Presencial</option>
                   <option value="online">Online</option>
                   <option value="hibrido">Híbrido</option>
                 </select>
               </Field>
-              <Field label="Duração (meses)" span={1}>
-                <NumberInput value={o.duracaoMeses} onChange={(n) => set('duracaoMeses', n)} min={1} />
-              </Field>
             </div>
           </Card>
 
           <Card title="Investimento">
             <div className="form-grid">
-              <Field label="Cobrança" span={1}>
+              <Field label="Cobrança" span={2}>
                 <select value={o.tipoInvestimento} onChange={(e) => set('tipoInvestimento', e.target.value as Orcamento['tipoInvestimento'])}>
                   <option value="mensal">Mensalidade</option>
                   <option value="fechado">Projeto fechado</option>
                 </select>
               </Field>
-              <Field label={o.tipoInvestimento === 'mensal' ? 'Valor mensal (R$)' : 'Valor do projeto (R$)'} span={2}>
+              <Field label={o.tipoInvestimento === 'mensal' ? 'Valor mensal (R$)' : 'Valor do projeto (R$)'} span={1}>
                 <NumberInput value={o.valor} onChange={(n) => set('valor', n)} step={100} min={0} />
               </Field>
               <Field label="Desconto (%)" span={1}>
@@ -204,17 +217,20 @@ export default function OrcamentoEditor({ id }: { id: string }) {
   );
 }
 
-const fmtFator = (f: number) => `×${f.toLocaleString('pt-BR', { maximumFractionDigits: 2 })}`;
 
 /** Horas estimadas do escopo e formatos que as cobrem. Só aparece aqui: nunca vai para o orçamento impresso. */
 function PreviaHoras({ db, o, cli }: { db: DB; o: Orcamento; cli?: Cliente }) {
   const cfg = db.config;
-  const base = horasEscopo(cfg, o.frentes);
   const porte = porteDoOrcamento(cfg, o, cli);
-  const total = base * porte.fator;
-  const cap = capacidade(o.frequencia, o.encontrosHoras, o.duracaoMeses);
+  const total = horasEscopo(cfg, o.frentes, porte.fator);
+  const formato: Formato = { frequencia: o.frequencia, horas: o.encontrosHoras, horas2: o.encontrosHoras2 ?? o.encontrosHoras };
+  const cap = capacidade(formato, o.duracaoMeses);
   const dif = cap - total;
-  const sugestoes = sugerirFormatos(total, o.encontrosHoras);
+  const [escolhido, setEscolhido] = useState<number | null>(null);
+  const prazos = [...new Set([...PRAZOS, o.duracaoMeses])].filter((m) => m > 0).sort((a, b) => a - b);
+  const prazo = escolhido ?? prazoInicial(total, o.duracaoMeses);
+  const sugestoes = sugestoesNoPrazo(total, prazo, formato);
+  const porSemana = total / ((prazo * 52) / 12);
   const mudar = (fn: (x: Orcamento) => void) =>
     update((d) => {
       const x = d.orcamentos.find((y) => y.id === o.id);
@@ -227,16 +243,15 @@ function PreviaHoras({ db, o, cli }: { db: DB; o: Orcamento; cli?: Cliente }) {
 
   return (
     <Card title="Horas estimadas" action={<Badge tom="neutral">Só para você</Badge>}>
-      {base === 0 ? (
+      {total === 0 ? (
         <p className="muted">Marque os itens do escopo para ver quantas horas ele pede e sugestões de formato.</p>
       ) : (
         <>
           <div className="horas-conta">
             <div>
-              <small>Escopo</small>
-              <b>{fmtHoras(base)}</b>
+              <small>Total do escopo</small>
+              <b className="horas-total">{fmtHoras(total)}</b>
             </div>
-            <span className="horas-op">{fmtFator(porte.fator)}</span>
             <div className="horas-porte">
               <small>Porte</small>
               <select value={porte.manual ? o.porte : -1} onChange={(e) => mudar((x) => void (x.porte = Number(e.target.value)))} aria-label="Porte da empresa">
@@ -245,44 +260,78 @@ function PreviaHoras({ db, o, cli }: { db: DB; o: Orcamento; cli?: Cliente }) {
                   <option key={i} value={i}>{nomeFaixa(cfg.faixasPorte, i)} ({fmtFator(f.fator)})</option>
                 ))}
               </select>
-              {!porte.manual && porte.funcionarios !== null && <span className="field-hint">{nomeFaixa(cfg.faixasPorte, porte.indice)}</span>}
-            </div>
-            <span className="horas-op">=</span>
-            <div>
-              <small>Total</small>
-              <b className="horas-total">{fmtHoras(total)}</b>
+              {!porte.manual && porte.funcionarios !== null && <span className="field-hint">{nomeFaixa(cfg.faixasPorte, porte.indice)} ({fmtFator(porte.fator)})</span>}
             </div>
           </div>
 
           <div className={`horas-atual ${dif >= 0 ? 'ok' : 'falta'}`}>
             <span>
-              Formato atual: {RITMO[o.frequencia].toLowerCase()}, {o.encontrosHoras}h por encontro, {o.duracaoMeses} {o.duracaoMeses === 1 ? 'mês' : 'meses'} = <b>{fmtHoras(cap)}</b>
+              Formato atual: {descreverFormato(formato)}, {fmtMeses(o.duracaoMeses)} = <b>{fmtHoras(cap)}</b>
             </span>
             <Badge tom={dif >= 0 ? 'green' : 'amber'}>{Math.round(dif) === 0 ? 'Na medida' : dif > 0 ? `Sobram ${fmtHoras(dif)}` : `Faltam ${fmtHoras(-dif)}`}</Badge>
           </div>
 
-          {sugestoes.length > 0 && (
-            <>
-              <p className="section-label" style={{ margin: '18px 0 8px' }}>Sugestões</p>
-              <div className="horas-sugestoes">
-                {sugestoes.map((g) => {
-                  const atual = g.frequencia === o.frequencia && g.horas === o.encontrosHoras && g.meses === o.duracaoMeses;
-                  return (
-                    <div key={`${g.frequencia}-${g.horas}`} className={`horas-sugestao ${atual ? 'atual' : ''}`}>
-                      <div>
-                        <b>{RITMO[g.frequencia]}, {g.horas}h por encontro, {g.meses} {g.meses === 1 ? 'mês' : 'meses'}</b>
-                        <small>{fmtHoras(g.total)} no total · sobram {fmtHoras(g.total - total)}</small>
-                      </div>
-                      {atual ? (
-                        <span className="muted" style={{ fontSize: 13 }}>Em uso</span>
-                      ) : (
-                        <Button size="sm" onClick={() => mudar((x) => Object.assign(x, { frequencia: g.frequencia, encontrosHoras: g.horas, duracaoMeses: g.meses }))}>Usar esta</Button>
-                      )}
+          <p className="section-label" style={{ margin: '18px 0 8px' }}>Sugestões</p>
+          <span className="prazos-rot">Em quanto tempo?</span>
+          <div className="prazos" role="radiogroup" aria-label="Em quanto tempo?">
+            {prazos.map((m) => {
+              const da = sugestoesNoPrazo(total, m).length > 0;
+              return (
+                <button
+                  key={m}
+                  type="button"
+                  role="radio"
+                  aria-checked={m === prazo}
+                  className={`prazo ${m === prazo ? 'on' : ''}`}
+                  disabled={!da}
+                  title={da ? undefined : 'Não cabe neste prazo nem com 2 dias inteiros por semana'}
+                  onClick={() => setEscolhido(m)}
+                >
+                  {m}m
+                </button>
+              );
+            })}
+          </div>
+          <p className="field-hint prazo-ritmo">
+            Em {fmtMeses(prazo)}, o escopo pede cerca de <b>{porSemana.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}h por semana</b>.
+          </p>
+          {sugestoes.length > 0 ? (
+            <div className="horas-sugestoes">
+              {sugestoes.map((g) => {
+                const atual = mesmoFormato(g, formato) && g.meses === o.duracaoMeses;
+                return (
+                  <div key={`${g.frequencia}-${g.horas}-${g.horas2}`} className={`horas-sugestao ${atual ? 'atual' : ''}`}>
+                    <div>
+                      <b>{descreverFormato(g)}</b>
+                      <small>
+                        {horasDoFormato(g)} · {fmtHoras(g.total)} em {fmtMeses(g.meses)} · {Math.round(g.total - total) === 0 ? 'na medida' : `sobram ${fmtHoras(g.total - total)}`}
+                      </small>
                     </div>
-                  );
-                })}
-              </div>
-            </>
+                    {atual ? (
+                      <span className="muted" style={{ fontSize: 13 }}>Em uso</span>
+                    ) : (
+                      <Button
+                        size="sm"
+                        onClick={() =>
+                          mudar((x) =>
+                            Object.assign(x, {
+                              frequencia: g.frequencia,
+                              encontrosHoras: Math.max(g.horas, g.horas2),
+                              encontrosHoras2: Math.min(g.horas, g.horas2),
+                              duracaoMeses: g.meses,
+                            }),
+                          )
+                        }
+                      >
+                        Usar esta
+                      </Button>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            <p className="muted">Nenhum formato cobre o escopo nesse prazo. Escolha um prazo maior.</p>
           )}
           <p className="field-hint" style={{ marginTop: 12 }}>Conta com 52 semanas no ano (4,3 por mês). As horas de cada item ficam em Configurações.</p>
         </>
