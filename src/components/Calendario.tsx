@@ -8,7 +8,10 @@ const DOW = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
 const inicioDomingo = (s: string) => addDays(s, -weekday(s));
 const fimDeSemana = (s: string) => weekday(s) === 0 || weekday(s) === 6;
 /** Cada dia é dividido em manhã (antes do meio-dia) e tarde. */
-const PERIODOS = [{ nome: 'manha' }, { nome: 'tarde' }] as const;
+const PERIODOS = [
+  { nome: 'manha', rotulo: 'Manhã' },
+  { nome: 'tarde', rotulo: 'Tarde' },
+] as const;
 const periodo = (horario: string) => (horario && horario >= '12:00' ? 'tarde' : 'manha');
 
 /** Intervalo visível do mês (semanas completas, de domingo a sábado). */
@@ -62,6 +65,8 @@ export function Calendario({ mes, setMes, eventos, onPick, onDia }: { mes: strin
               <span className="cal-num">{fromISO(d).getDate()}</span>
               {PERIODOS.map((per) => (
                 <div key={per.nome} className={`cal-per cal-${per.nome}`}>
+                  {/* os nomes das metades aparecem só no domingo, como legenda da semana */}
+                  {weekday(d) === 0 && <span className="cal-per-nome">{per.rotulo}</span>}
                   {evs.filter((e) => periodo(e.horario) === per.nome).map((e) => (
                     <button
                       key={e.chave}
@@ -86,7 +91,6 @@ export function Calendario({ mes, setMes, eventos, onPick, onDia }: { mes: strin
         <span><i className="dot" style={{ background: 'var(--copper)' }} /> Realizado</span>
         <span><i className="dot" style={{ background: '#fff', boxShadow: 'inset 0 0 0 1px var(--copper)' }} /> Passou sem registro</span>
         <span style={{ textDecoration: 'line-through' }}>Cancelado</span>
-        <span className="cal-legend-per"><i /> Em cada dia: manhã em cima, tarde embaixo</span>
       </div>
     </div>
   );
