@@ -1,7 +1,7 @@
 import type { Consultoria, Encontro, Orcamento } from './types';
-import type { Evento } from './schedule';
+import { fimDoContrato, type Evento } from './schedule';
 import { getDB, update } from './store';
-import { addMonths, hoje } from './dates';
+import { hoje } from './dates';
 import { uid } from './format';
 
 export const valorFinal = (o: Pick<Orcamento, 'valor' | 'desconto'>) => o.valor * (1 - (o.desconto || 0) / 100);
@@ -93,7 +93,8 @@ export function converterEmConsultoria(o: Orcamento): string {
       titulo: o.titulo,
       status: 'planejada',
       inicio: hoje(),
-      fim: addMonths(hoje(), o.duracaoMeses || 6),
+      fim: '',
+      meses: o.duracaoMeses || 6,
       frequencia: o.frequencia,
       diaSemana: 2,
       diaSemana2: 4,
@@ -109,6 +110,7 @@ export function converterEmConsultoria(o: Orcamento): string {
       cor: n % 8,
       linkKpi: '',
     };
+    c.fim = fimDoContrato(c);
     d.consultorias.push(c);
     const orc = d.orcamentos.find((x) => x.id === o.id);
     if (orc) {

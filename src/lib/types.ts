@@ -43,7 +43,9 @@ export interface Consultoria {
   titulo: string;
   status: StatusConsultoria;
   inicio: string; // YYYY-MM-DD
-  fim: string; // '' = sem data de término
+  fim: string; // data do último encontro previsto (calculada pelo início, frequência e meses)
+  /** Duração do contrato em meses (vem do orçamento). Define o nº de encontros e de mensalidades. */
+  meses: number;
   frequencia: Frequencia;
   diaSemana: number; // 0 = domingo
   diaSemana2: number; // segundo dia, só na frequência 'duas'

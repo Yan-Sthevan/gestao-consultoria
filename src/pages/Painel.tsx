@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useDB } from '../lib/store';
 import { agenda, cobrancas, progresso, type Evento } from '../lib/schedule';
-import { addDays, DIAS_CURTOS, DIAS_LONGOS, fmtExtenso, fromISO, hoje, mesKey, relativo, startOfWeek, weekday } from '../lib/dates';
+import { addDays, DIAS_CURTOS, DIAS_LONGOS, MESES, fmtExtenso, fromISO, hoje, mesKey, relativo, startOfWeek, weekday } from '../lib/dates';
 import { cap, fmtBRL0, plural } from '../lib/format';
 import { CORES, MODALIDADE_LABEL } from '../lib/catalog';
 import { novoOrcamento, valorFinal } from '../lib/actions';
@@ -15,6 +15,7 @@ export function LinhaEvento({ ev, onClick, semCliente }: { ev: Evento; onClick: 
   return (
     <button type="button" className="list-item" onClick={onClick}>
       <span className={`date-chip ${ev.data === hoje() ? 'today' : ''}`}>
+        <small className="mes">{MESES[d.getMonth()].slice(0, 3)}</small>
         <b>{d.getDate()}</b>
         <small>{DIAS_CURTOS[d.getDay()]}</small>
       </span>

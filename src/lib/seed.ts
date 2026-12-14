@@ -42,7 +42,7 @@ export function dadosExemplo(): DB {
   const consultorias: Consultoria[] = [
     {
       id: uid(), clienteId: vv.id, titulo: 'Estruturação da gestão', status: 'andamento',
-      inicio: addMonths(h, -4), fim: addMonths(h, 8), frequencia: 'semanal', diaSemana: 2, diaSemana2: 4, semanaDoMes: 1,
+      inicio: addMonths(h, -4), fim: addMonths(h, 8), meses: 12, frequencia: 'semanal', diaSemana: 2, diaSemana2: 4, semanaDoMes: 1,
       horario: '08:30', duracaoH: 4, modalidade: 'presencial', valorMensal: 7500, diaVencimento: 10, orcamentoId: '', linkKpi: '', cor: 0,
       notas: 'Reunião de diretoria toda terça depois do encontro.',
       escopo: [
@@ -58,7 +58,7 @@ export function dadosExemplo(): DB {
     },
     {
       id: uid(), clienteId: nog.id, titulo: 'Comercial previsível', status: 'andamento',
-      inicio: addMonths(h, -3), fim: addMonths(h, 3), frequencia: 'quinzenal', diaSemana: 4, diaSemana2: 6, semanaDoMes: 1,
+      inicio: addMonths(h, -3), fim: addMonths(h, 3), meses: 6, frequencia: 'quinzenal', diaSemana: 4, diaSemana2: 6, semanaDoMes: 1,
       horario: '14:00', duracaoH: 3, modalidade: 'presencial', valorMensal: 4200, diaVencimento: 15, orcamentoId: '', linkKpi: '', cor: 1,
       notas: '',
       escopo: [
@@ -71,7 +71,7 @@ export function dadosExemplo(): DB {
     },
     {
       id: uid(), clienteId: agro.id, titulo: 'Acompanhamento mensal', status: 'andamento',
-      inicio: addMonths(h, -2), fim: '', frequencia: 'mensal', diaSemana: 3, diaSemana2: 5, semanaDoMes: 1,
+      inicio: addMonths(h, -2), fim: addMonths(h, 10), meses: 12, frequencia: 'mensal', diaSemana: 3, diaSemana2: 5, semanaDoMes: 1,
       horario: '09:00', duracaoH: 3, modalidade: 'online', valorMensal: 2800, diaVencimento: 5, orcamentoId: '', linkKpi: '', cor: 2,
       notas: 'Revisão dos números do mês anterior com o diretor.',
       escopo: [
