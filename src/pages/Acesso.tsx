@@ -31,9 +31,9 @@ export function Carregando({ texto = 'Carregando seus dados…' }: { texto?: str
   );
 }
 
-/** Entrar, criar acesso e pedir nova senha. */
+/** Entrar e pedir nova senha. Contas novas são criadas só pelo painel do Supabase. */
 export function Login() {
-  const [modo, setModo] = useState<'entrar' | 'criar' | 'esqueci'>('entrar');
+  const [modo, setModo] = useState<'entrar' | 'esqueci'>('entrar');
   const [email, setEmail] = useState('');
   const [senha, setSenha] = useState('');
   const [msg, setMsg] = useState<{ tipo: 'ok' | 'erro'; texto: string } | null>(null);
@@ -48,10 +48,6 @@ export function Login() {
       if (modo === 'entrar') {
         const { error } = await supabase.auth.signInWithPassword({ email, password: senha });
         if (error) throw error;
-      } else if (modo === 'criar') {
-        const { data, error } = await supabase.auth.signUp({ email, password: senha, options: { emailRedirectTo: voltarPara() } });
-        if (error) throw error;
-        if (!data.session) setMsg({ tipo: 'ok', texto: 'Enviamos um e-mail de confirmação. Clique no link e depois entre com sua senha.' });
       } else {
         const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: voltarPara() });
         if (error) throw error;
@@ -65,13 +61,9 @@ export function Login() {
           ? 'E-mail ou senha incorretos.'
           : /not confirmed/i.test(t)
             ? 'Confirme seu e-mail pelo link que enviamos antes de entrar.'
-            : /already registered/i.test(t)
-              ? 'Este e-mail já tem acesso. Use "Entrar".'
-              : /signups not allowed|signup.*disabled/i.test(t)
-                ? 'Novos cadastros estão desativados.'
-                : /password/i.test(t)
-                  ? 'A senha precisa ter pelo menos 6 caracteres.'
-                  : t || 'Não foi possível concluir. Tente de novo.',
+            : /password/i.test(t)
+              ? 'A senha precisa ter pelo menos 6 caracteres.'
+              : t || 'Não foi possível concluir. Tente de novo.',
       });
     } finally {
       setOcupado(false);
@@ -79,7 +71,7 @@ export function Login() {
   };
 
   return (
-    <Tela titulo={modo === 'criar' ? 'Criar' : modo === 'esqueci' ? 'Nova' : 'Bem-vindo'} italico={modo === 'criar' ? 'acesso' : modo === 'esqueci' ? 'senha' : 'de volta'}>
+    <Tela titulo={modo === 'esqueci' ? 'Nova' : 'Bem-vindo'} italico={modo === 'esqueci' ? 'senha' : 'de volta'}>
       <form className="acesso-form" onSubmit={enviar}>
         <label>
           <span>E-mail</span>
@@ -88,18 +80,17 @@ export function Login() {
         {modo !== 'esqueci' && (
           <label>
             <span>Senha</span>
-            <input type="password" autoComplete={modo === 'criar' ? 'new-password' : 'current-password'} required minLength={6} value={senha} onChange={(e) => setSenha(e.target.value)} />
+            <input type="password" autoComplete="current-password" required minLength={6} value={senha} onChange={(e) => setSenha(e.target.value)} />
           </label>
         )}
         {msg && <p className={`acesso-msg ${msg.tipo}`}>{msg.texto}</p>}
         <button type="submit" className="acesso-btn" disabled={ocupado}>
-          {ocupado ? 'Aguarde…' : modo === 'entrar' ? 'Entrar' : modo === 'criar' ? 'Criar acesso' : 'Enviar link'}
+          {ocupado ? 'Aguarde…' : modo === 'entrar' ? 'Entrar' : 'Enviar link'}
         </button>
       </form>
       <div className="acesso-links">
-        {modo !== 'entrar' && <button type="button" onClick={() => { setModo('entrar'); setMsg(null); }}>Já tenho acesso</button>}
+        {modo === 'esqueci' && <button type="button" onClick={() => { setModo('entrar'); setMsg(null); }}>Voltar para entrar</button>}
         {modo === 'entrar' && <button type="button" onClick={() => { setModo('esqueci'); setMsg(null); }}>Esqueci a senha</button>}
-        {modo === 'entrar' && <button type="button" onClick={() => { setModo('criar'); setMsg(null); }}>Criar acesso</button>}
       </div>
     </Tela>
   );

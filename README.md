@@ -26,6 +26,8 @@ O visual junta a estrutura dos apps V3 (menu lateral, neutros pedra, cartões fi
 
 No **Supabase**, com login por e-mail e senha. Cada tabela tem RLS: cada conta só lê e altera os próprios dados, e sem login nada é acessível.
 
+Não há cadastro pelo app: só você cria contas, no painel do Supabase em **Authentication → Users → Add user → Create new user** (marque *Auto Confirm User*). Deixe desligado **Authentication → Sign In / Providers → Allow new users to sign up**, senão a API do Supabase ainda aceita cadastros mesmo sem o botão.
+
 O app guarda uma cópia no aparelho: abre rápido, continua funcionando sem internet e envia o que mudou quando a conexão volta (o status aparece no rodapé do menu). Só o que foi alterado é enviado. Mudanças feitas em outro aparelho chegam ao reabrir ou voltar para a aba.
 
 | Tabela | O que guarda |
