@@ -226,7 +226,7 @@ export function horasNoDia(c: Pick<Consultoria, 'frequencia' | 'diaSemana' | 'di
   return segundo ? c.duracaoH2 ?? c.duracaoH : c.duracaoH;
 }
 
-/** "4h cada" ou, com dias de tamanhos diferentes, "8h na terça e 4h na quinta" */
+/** "3h cada" ou, com dias de tamanhos diferentes, "6h na terça e 3h na quinta" */
 export function textoHoras(c: Pick<Consultoria, 'frequencia' | 'diaSemana' | 'diaSemana2' | 'duracaoH' | 'duracaoH2'>) {
   if (c.frequencia !== 'duas' || c.diaSemana === c.diaSemana2 || (c.duracaoH2 ?? c.duracaoH) === c.duracaoH) return `${c.duracaoH}h cada`;
   return `${c.duracaoH}h ${c.diaSemana === 0 || c.diaSemana === 6 ? 'no' : 'na'} ${DIAS[c.diaSemana]} e ${c.duracaoH2}h ${c.diaSemana2 === 0 || c.diaSemana2 === 6 ? 'no' : 'na'} ${DIAS[c.diaSemana2]}`;

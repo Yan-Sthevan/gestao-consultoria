@@ -52,7 +52,7 @@ export interface Consultoria {
   semanaDoMes: number; // 1..4, 5 = última (só mensal)
   horario: string; // HH:MM
   duracaoH: number;
-  /** Horas do encontro no 2º dia (só na frequência 'duas'); ex.: 8h na terça + 4h na quinta */
+  /** Horas do encontro no 2º dia (só na frequência 'duas'); ex.: 6h na terça + 3h na quinta */
   duracaoH2: number;
   modalidade: Modalidade;
   escopo: ItemEscopo[];
