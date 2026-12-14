@@ -3,9 +3,9 @@ import { update, useDB } from '../lib/store';
 import { agenda, progresso, textoFrequencia, type Evento } from '../lib/schedule';
 import { addDays, fmtData, hoje } from '../lib/dates';
 import { fmtBRL, normalizarUrl, uid } from '../lib/format';
-import { CORES, MODALIDADE_LABEL } from '../lib/catalog';
+import { CORES, MODALIDADE_LABEL, categoria, ordenarCategorias } from '../lib/catalog';
 import { SITUACAO_EVENTO, STATUS_CONSULTORIA } from '../lib/labels';
-import { FRENTES, type Consultoria, type Frente, type StatusConsultoria } from '../lib/types';
+import type { Consultoria, StatusConsultoria } from '../lib/types';
 import { ir } from '../lib/router';
 import { Badge, Button, Card, confirmar, Empty, PageHeader, Progress, Segmented, btn } from '../components/ui';
 import { ConsultoriaModal } from '../components/ConsultoriaModal';
@@ -19,7 +19,7 @@ export default function ConsultoriaDetalhe({ id }: { id: string }) {
   const [aberto, setAberto] = useState<EventoBase | null>(null);
   const [aba, setAba] = useState<'proximos' | 'historico'>('proximos');
   const [novoItem, setNovoItem] = useState('');
-  const [novaFrente, setNovaFrente] = useState<Frente>('estrategia');
+  const [novaFrente, setNovaFrente] = useState(db.config.catalogo[0]?.id ?? 'outros');
   const c = db.consultorias.find((x) => x.id === id);
   if (!c) return <Empty title="Consultoria não encontrada" action={<a className={btn('secondary', 'md')} href="#/consultorias">Voltar</a>} />;
 
@@ -31,7 +31,9 @@ export default function ConsultoriaDetalhe({ id }: { id: string }) {
   const historico = agenda(db, c.inicio, addDays(h, -1), id).reverse();
   const realizados = historico.filter((e) => e.situacao === 'realizado').length;
   const orc = db.orcamentos.find((o) => o.id === c.orcamentoId);
-  const frentesUsadas = FRENTES.filter((f) => c.escopo.some((i) => i.frente === f));
+  const frentesUsadas = ordenarCategorias(db.config, c.escopo.map((i) => i.frente));
+  // sugestões do catálogo para a categoria escolhida (sem os itens que já estão no escopo)
+  const sugestoes = categoria(db.config, novaFrente).itens.filter((t) => !c.escopo.some((i) => i.frente === novaFrente && i.texto === t));
 
   const mexer = (fn: (x: Consultoria) => void) =>
     update((d) => {
@@ -112,7 +114,7 @@ export default function ConsultoriaDetalhe({ id }: { id: string }) {
                 <div key={f} className="escopo-frente">
                   <h3>
                     <span className="escopo-num">{String(n + 1).padStart(2, '0')}</span>
-                    {db.config.catalogo[f].nome}
+                    {categoria(db.config, f).nome}
                     <small>{itens.filter((i) => i.feito).length}/{itens.length}</small>
                   </h3>
                   {itens.map((i) => (
@@ -126,12 +128,16 @@ export default function ConsultoriaDetalhe({ id }: { id: string }) {
               );
             })}
             <div className="add-row" style={{ padding: '10px 18px 16px', margin: 0 }}>
-              <select value={novaFrente} onChange={(e) => setNovaFrente(e.target.value as Frente)} style={{ width: 170, height: 'var(--control-height-sm)' }} aria-label="Frente">
-                {FRENTES.map((f) => (
-                  <option key={f} value={f}>{db.config.catalogo[f].nome}</option>
+              <select value={novaFrente} onChange={(e) => setNovaFrente(e.target.value)} style={{ width: 190, height: 'var(--control-height-sm)' }} aria-label="Categoria">
+                {db.config.catalogo.map((k) => (
+                  <option key={k.id} value={k.id}>{k.nome}</option>
                 ))}
               </select>
-              <input value={novoItem} onChange={(e) => setNovoItem(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && addItem()} placeholder="Novo entregável" aria-label="Novo entregável" />
+              {/* o campo sugere os itens do catálogo e aceita texto livre */}
+              <input list="sugestoes-escopo" value={novoItem} onChange={(e) => setNovoItem(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && addItem()} placeholder="Novo entregável: escolha da lista ou digite" aria-label="Novo entregável" />
+              <datalist id="sugestoes-escopo">
+                {sugestoes.map((t) => <option key={t} value={t} />)}
+              </datalist>
               <Button size="sm" icon="plus" onClick={addItem}>Adicionar</Button>
             </div>
           </Card>
