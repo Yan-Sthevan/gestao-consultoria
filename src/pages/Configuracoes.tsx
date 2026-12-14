@@ -3,10 +3,10 @@ import { getDB, limparTudo, restaurarExemplo, substituir, update, useDB, useMeta
 import type { Config, DB } from '../lib/types';
 import { CATALOGO_PADRAO } from '../lib/catalog';
 import { uid } from '../lib/format';
-import { fmtHoras } from '../lib/horas';
+import { DIA_INTEIRO, fmtHoras, MEIO_PERIODO } from '../lib/horas';
 import { Icon } from '../components/Icon';
 import { hoje } from '../lib/dates';
-import { Badge, Button, Card, confirmar, Field, NumberInput, PageHeader } from '../components/ui';
+import { Badge, Button, Card, confirmar, Field, fmtMoeda, MoneyInput, NumberInput, PageHeader } from '../components/ui';
 
 export default function Configuracoes() {
   const db = useDB();
@@ -100,6 +100,7 @@ export default function Configuracoes() {
           </Card>
 
           <PorteEditor cfg={cfg} />
+          <ValoresEditor cfg={cfg} />
 
           <Card title="Dados" action={db.exemplo && <Badge tom="copper">Com dados de exemplo</Badge>}>
             <p className="muted" style={{ marginBottom: 12 }}>
@@ -320,6 +321,34 @@ function PorteEditor({ cfg }: { cfg: Config }) {
       <div className="form-grid" style={{ marginTop: 16 }}>
         <Field label="Horas de um item digitado à mão" span={4} hint="Vale para itens incluídos só para um cliente; dá para ajustar no orçamento">
           <NumberInput value={cfg.horasItemPadrao} min={0} onChange={(n) => mexer((c) => void (c.horasItemPadrao = Math.max(0, n)))} />
+        </Field>
+      </div>
+    </Card>
+  );
+}
+
+/** Preços de referência para a sugestão de valor do orçamento. Não aparecem para o cliente. */
+function ValoresEditor({ cfg }: { cfg: Config }) {
+  const mexer = (fn: (c: Config) => void) =>
+    update((d) => {
+      fn(d.config);
+    });
+  const hora = cfg.valorHora || 0;
+  return (
+    <Card title="Valores" action={<Badge tom="neutral">Só para você</Badge>}>
+      <p className="muted" style={{ marginBottom: 14 }}>
+        A sugestão de valor do orçamento multiplica as horas de encontro contratadas por estes preços. Meio período e diária são opcionais,
+        para cobrar diferente de horas × valor da hora.
+      </p>
+      <div className="form-grid">
+        <Field label="Valor da hora (R$)" span={4}>
+          <MoneyInput value={hora} onChange={(n) => mexer((c) => void (c.valorHora = Math.max(0, n)))} />
+        </Field>
+        <Field label={`Meio período, ${MEIO_PERIODO}h`} span={2} hint={hora ? `Em branco: R$ ${fmtMoeda(hora * MEIO_PERIODO)}` : 'Opcional'}>
+          <MoneyInput vazioSeZero value={cfg.valorMeioPeriodo || 0} placeholder={hora ? fmtMoeda(hora * MEIO_PERIODO) : ''} onChange={(n) => mexer((c) => void (c.valorMeioPeriodo = Math.max(0, n)))} />
+        </Field>
+        <Field label={`Diária, ${DIA_INTEIRO}h`} span={2} hint={hora ? `Em branco: R$ ${fmtMoeda(hora * DIA_INTEIRO)}` : 'Opcional'}>
+          <MoneyInput vazioSeZero value={cfg.valorDiaria || 0} placeholder={hora ? fmtMoeda(hora * DIA_INTEIRO) : ''} onChange={(n) => mexer((c) => void (c.valorDiaria = Math.max(0, n)))} />
         </Field>
       </div>
     </Card>

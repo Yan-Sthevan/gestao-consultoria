@@ -180,5 +180,8 @@ export const CONFIG_PADRAO: Config = {
   nomeAppKpi: 'App de indicadores',
   catalogo: CATALOGO_PADRAO,
   horasItemPadrao: 4,
+  valorHora: 0,
+  valorMeioPeriodo: 0,
+  valorDiaria: 0,
   faixasPorte: FAIXAS_PADRAO,
 };

@@ -1,5 +1,5 @@
 // Componentes do app com a mesma API de antes; por dentro, a Arc Library (a mesma cópia do Aprova e do Eixo).
-import type { CSSProperties, ReactNode } from 'react';
+import { useState, type CSSProperties, type ReactNode } from 'react';
 import { Icon } from './Icon';
 import arcBtn from '@/registry/components/button/button.module.css';
 import arcBadge from '@/registry/components/badge/badge.module.css';
@@ -149,6 +149,41 @@ export function NumberInput({ value, onChange, step = 1, min, ...rest }: { value
       step={step}
       min={min}
       onChange={(e) => onChange(e.target.value === '' ? 0 : Number(e.target.value))}
+      {...rest}
+    />
+  );
+}
+
+export const fmtMoeda = (n: number) => (Number.isFinite(n) ? n : 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+/** Lê um valor digitado no jeito brasileiro: "1.000,50", "1000,5", "1000" e também "1000.50". */
+export function lerMoeda(s: string) {
+  let t = s.replace(/[^\d,.]/g, '');
+  if (t.includes(',')) t = t.replace(/\./g, '').replace(',', '.');
+  else if (!/^\d+\.\d{1,2}$/.test(t)) t = t.replace(/\./g, ''); // "1.000" = mil; "1000.5" = decimal
+  const n = Number(t);
+  return Number.isFinite(n) ? Math.round(n * 100) / 100 : 0;
+}
+
+/** Campo de dinheiro: mostra 1.000,00 e aceita o que for digitado. `vazioSeZero` deixa o campo em branco no zero
+ *  (para valores opcionais, com o placeholder mostrando o que vale no lugar). */
+export function MoneyInput({ value, onChange, vazioSeZero, ...rest }: { value: number; onChange: (n: number) => void; vazioSeZero?: boolean } & Omit<React.InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange'>) {
+  const [texto, setTexto] = useState<string | null>(null);
+  const mostrado = vazioSeZero && !value ? '' : fmtMoeda(value);
+  return (
+    <input
+      type="text"
+      inputMode="decimal"
+      value={texto ?? mostrado}
+      onFocus={(e) => {
+        setTexto(mostrado);
+        e.currentTarget.select();
+      }}
+      onChange={(e) => {
+        setTexto(e.target.value);
+        onChange(lerMoeda(e.target.value));
+      }}
+      onBlur={() => setTexto(null)}
       {...rest}
     />
   );

@@ -6,11 +6,11 @@ import { fmtBRL } from '../lib/format';
 import { STATUS_ORCAMENTO } from '../lib/labels';
 import { converterEmConsultoria, duplicarOrcamento, valorFinal, valorTotal } from '../lib/actions';
 import { ir } from '../lib/router';
-import { Badge, Button, Card, confirmar, Empty, Field, NumberInput, PageHeader, btn } from '../components/ui';
+import { Badge, Button, Card, confirmar, Empty, Field, fmtMoeda, MoneyInput, NumberInput, PageHeader, btn } from '../components/ui';
 import { ClienteModal } from '../components/ClienteModal';
 import { OrcamentoDoc } from '../components/OrcamentoDoc';
 import { EscolhaEscopo } from '../components/EscolhaEscopo';
-import { capacidade, descreverFormato, fmtFator, fmtHoras, fmtMeses, horasDoFormato, horasEscopo, mesmoFormato, nomeFaixa, porteDoOrcamento, PRAZOS, prazoInicial, sugestoesNoPrazo, type Formato } from '../lib/horas';
+import { capacidade, descreverFormato, fmtFator, fmtHoras, fmtMeses, horasDoFormato, horasEscopo, mesmoFormato, nomeFaixa, porteDoOrcamento, PRAZOS, prazoInicial, sugestoesNoPrazo, temPreco, valorPorMes, type Formato } from '../lib/horas';
 
 export default function OrcamentoEditor({ id }: { id: string }) {
   const db = useDB();
@@ -182,7 +182,7 @@ export default function OrcamentoEditor({ id }: { id: string }) {
                 </select>
               </Field>
               <Field label={o.tipoInvestimento === 'mensal' ? 'Valor mensal (R$)' : 'Valor do projeto (R$)'} span={1}>
-                <NumberInput value={o.valor} onChange={(n) => set('valor', n)} step={100} min={0} />
+                <MoneyInput value={o.valor} onChange={(n) => set('valor', n)} />
               </Field>
               <Field label="Desconto (%)" span={1}>
                 <NumberInput value={o.desconto} onChange={(n) => set('desconto', Math.max(0, Math.min(100, n)))} min={0} />
@@ -191,6 +191,7 @@ export default function OrcamentoEditor({ id }: { id: string }) {
                 <textarea rows={2} value={o.pagamento} onChange={(e) => set('pagamento', e.target.value)} />
               </Field>
             </div>
+            <ValorSugerido db={db} o={o} onUsar={(v) => set('valor', v)} />
             <div className="row-between" style={{ marginTop: 14, padding: '12px 14px', background: 'var(--bg)', borderRadius: 8 }}>
               <span className="muted">{o.tipoInvestimento === 'mensal' ? `${fmtBRL(valorFinal(o))} × ${o.duracaoMeses} meses` : 'Total'}</span>
               <span style={{ fontFamily: 'var(--serif)', fontSize: 22 }} className="num">{fmtBRL(valorTotal(o))}</span>
@@ -231,6 +232,7 @@ function PreviaHoras({ db, o, cli }: { db: DB; o: Orcamento; cli?: Cliente }) {
   const prazo = escolhido ?? prazoInicial(total, o.duracaoMeses);
   const sugestoes = sugestoesNoPrazo(total, prazo, formato);
   const porSemana = total / ((prazo * 52) / 12);
+  const comPreco = temPreco(cfg);
   const mudar = (fn: (x: Orcamento) => void) =>
     update((d) => {
       const x = d.orcamentos.find((y) => y.id === o.id);
@@ -306,6 +308,11 @@ function PreviaHoras({ db, o, cli }: { db: DB; o: Orcamento; cli?: Cliente }) {
                       <small>
                         {horasDoFormato(g)} · {fmtHoras(g.total)} em {fmtMeses(g.meses)} · {Math.round(g.total - total) === 0 ? 'na medida' : `sobram ${fmtHoras(g.total - total)}`}
                       </small>
+                      {comPreco && (
+                        <small className="sugestao-valor">
+                          R$ {fmtMoeda(valorPorMes(cfg, g))} por mês · R$ {fmtMoeda(valorPorMes(cfg, g) * g.meses)} no total
+                        </small>
+                      )}
                     </div>
                     {atual ? (
                       <span className="muted" style={{ fontSize: 13 }}>Em uso</span>
@@ -337,5 +344,31 @@ function PreviaHoras({ db, o, cli }: { db: DB; o: Orcamento; cli?: Cliente }) {
         </>
       )}
     </Card>
+  );
+}
+
+/** Valor sugerido pelas horas de encontro contratadas no formato atual (Configurações › Valores). Só para você. */
+function ValorSugerido({ db, o, onUsar }: { db: DB; o: Orcamento; onUsar: (v: number) => void }) {
+  const cfg = db.config;
+  if (!temPreco(cfg))
+    return (
+      <p className="field-hint valor-sugerido-vazio">
+        Para ver uma sugestão de valor, informe o preço da hora em <a href="#/configuracoes">Configurações</a>.
+      </p>
+    );
+  const formato: Formato = { frequencia: o.frequencia, horas: o.encontrosHoras, horas2: o.encontrosHoras2 ?? o.encontrosHoras };
+  const mes = valorPorMes(cfg, formato);
+  const v = o.tipoInvestimento === 'mensal' ? mes : mes * o.duracaoMeses;
+  const igual = Math.abs(o.valor - v) < 0.01;
+  return (
+    <div className="valor-sugerido">
+      <div>
+        <small>Sugerido para {descreverFormato(formato)}, {fmtMeses(o.duracaoMeses)}</small>
+        <b>
+          R$ {fmtMoeda(v)} {o.tipoInvestimento === 'mensal' ? 'por mês' : 'pelo projeto'}
+        </b>
+      </div>
+      {igual ? <span className="muted" style={{ fontSize: 13 }}>Em uso</span> : <Button size="sm" onClick={() => onUsar(v)}>Usar</Button>}
+    </div>
   );
 }

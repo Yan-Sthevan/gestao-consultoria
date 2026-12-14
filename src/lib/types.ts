@@ -161,6 +161,11 @@ export interface Config {
   catalogo: Categoria[];
   /** Horas de um item digitado só para um cliente, até você ajustar */
   horasItemPadrao: number;
+  /** Preço de referência da hora, para sugerir o valor do orçamento (só para você) */
+  valorHora: number;
+  /** Preço do meio período (3h) e da diária (6h); 0 = horas × valor da hora */
+  valorMeioPeriodo: number;
+  valorDiaria: number;
   faixasPorte: FaixaPorte[];
 }
 
