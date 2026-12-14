@@ -62,7 +62,12 @@ function migrar(d: Partial<DB>): DB {
     duracaoH2: c.duracaoH2 ?? c.duracaoH,
     escopo: c.escopo.map((i) => ({ ...i, frente: categoriaNova(i.frente, i.texto) })),
   }));
-  out.orcamentos = out.orcamentos.map((o) => ({ ...o, porte: o.porte ?? -1, encontrosHoras2: o.encontrosHoras2 ?? o.encontrosHoras }));
+  out.orcamentos = out.orcamentos.map((o) => ({
+    ...o,
+    porte: o.porte ?? -1,
+    encontrosHoras2: o.encontrosHoras2 ?? o.encontrosHoras,
+    mostrarNotaFormato: o.mostrarNotaFormato ?? true,
+  }));
   out.orcamentos = out.orcamentos.map((o) => {
     if (!o.frentes.some((f) => f.frente === 'gestao' || f.frente === 'operacional')) return o;
     const grupos: OrcFrente[] = [];

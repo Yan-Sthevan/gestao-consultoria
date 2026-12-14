@@ -93,6 +93,9 @@ export default function Configuracoes() {
               <Field label="Forma de pagamento" span={4}>
                 <textarea rows={3} value={cfg.pagamentoPadrao} onChange={(e) => set('pagamentoPadrao', e.target.value)} />
               </Field>
+              <Field label="Nota abaixo do Formato" span={4} hint="Sai no orçamento impresso, abaixo das horas de encontro; a primeira frase fica em destaque. Em branco, não aparece.">
+                <textarea rows={4} value={cfg.notaFormato ?? ''} onChange={(e) => set('notaFormato', e.target.value)} />
+              </Field>
               <Field label="Condições (uma por linha)" span={4}>
                 <textarea rows={7} value={cfg.condicoesPadrao} onChange={(e) => set('condicoesPadrao', e.target.value)} />
               </Field>

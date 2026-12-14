@@ -171,6 +171,10 @@ export default function OrcamentoEditor({ id }: { id: string }) {
                 </select>
               </Field>
             </div>
+            <label className="check-item" style={{ marginTop: 12 }}>
+              <input type="checkbox" checked={o.mostrarNotaFormato !== false} onChange={(e) => set('mostrarNotaFormato', e.target.checked)} />
+              <span>Mostrar a nota sobre o trabalho fora dos encontros (o texto fica em Configurações)</span>
+            </label>
           </Card>
 
           <Card title="Investimento">

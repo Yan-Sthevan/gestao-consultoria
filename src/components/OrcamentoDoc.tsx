@@ -142,6 +142,7 @@ export function OrcamentoDoc({ o, db }: { o: Orcamento; db: DB }) {
                 <b>{o.duracaoMeses} {o.duracaoMeses === 1 ? 'mês' : 'meses'}</b>
               </div>
             </div>
+            {o.mostrarNotaFormato !== false && cfg.notaFormato?.trim() && <NotaFormato texto={cfg.notaFormato.trim()} />}
           </div>
         </section>
 
@@ -193,5 +194,21 @@ export function OrcamentoDoc({ o, db }: { o: Orcamento; db: DB }) {
         </div>
       </footer>
     </article>
+  );
+}
+
+/** Nota abaixo do Formato; a primeira frase sai em destaque. */
+function NotaFormato({ texto }: { texto: string }) {
+  const m = texto.match(/^(.+?[.!?])\s+([\s\S]+)$/);
+  return (
+    <p className="doc-nota">
+      {m ? (
+        <>
+          <b>{m[1]}</b> {m[2]}
+        </>
+      ) : (
+        texto
+      )}
+    </p>
   );
 }

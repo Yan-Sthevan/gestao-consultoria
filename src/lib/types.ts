@@ -110,6 +110,8 @@ export interface Orcamento {
   objetivos: string; // um por linha
   frentes: OrcFrente[];
   mostrarEtapas: boolean;
+  /** Mostra a nota sobre o trabalho fora dos encontros (texto em Config.notaFormato) */
+  mostrarNotaFormato: boolean;
   frequencia: Frequencia;
   encontrosHoras: number;
   /** Horas do 2º encontro da semana (só na frequência 'duas') */
@@ -161,6 +163,8 @@ export interface Config {
   catalogo: Categoria[];
   /** Horas de um item digitado só para um cliente, até você ajustar */
   horasItemPadrao: number;
+  /** Nota impressa abaixo do Formato: as horas são de encontro, e há trabalho por trás delas */
+  notaFormato: string;
   /** Preço de referência da hora, para sugerir o valor do orçamento (só para você) */
   valorHora: number;
   /** Preço do meio período (3h) e da diária (6h); 0 = horas × valor da hora */
