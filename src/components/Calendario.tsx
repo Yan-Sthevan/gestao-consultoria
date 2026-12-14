@@ -7,6 +7,12 @@ const DOW = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
 /** O calendário começa no domingo (o resto do app, como "esta semana" no Painel, segue de segunda a domingo). */
 const inicioDomingo = (s: string) => addDays(s, -weekday(s));
 const fimDeSemana = (s: string) => weekday(s) === 0 || weekday(s) === 6;
+/** Cada dia é dividido em manhã (antes do meio-dia) e tarde. */
+const PERIODOS = [
+  { nome: 'manha', rotulo: 'Manhã' },
+  { nome: 'tarde', rotulo: 'Tarde' },
+] as const;
+const periodo = (horario: string) => (horario && horario >= '12:00' ? 'tarde' : 'manha');
 
 /** Intervalo visível do mês (semanas completas, de domingo a sábado). */
 export function intervaloMes(mes: string) {
@@ -57,18 +63,24 @@ export function Calendario({ mes, setMes, eventos, onPick, onDia }: { mes: strin
           return (
             <div key={d} className={`cal-day ${fora ? 'out' : ''} ${fimDeSemana(d) ? 'fds' : ''} ${d === h ? 'today' : ''}`} onDoubleClick={() => onDia?.(d)}>
               <span className="cal-num">{fromISO(d).getDate()}</span>
-              {evs.map((e) => (
-                <button
-                  key={e.chave}
-                  type="button"
-                  className={`ev ${e.situacao}`}
-                  style={{ ['--c' as string]: CORES[e.consultoria.cor % CORES.length] }}
-                  onClick={() => onPick(e)}
-                  title={`${e.horario} · ${e.cliente?.nome ?? ''} · ${e.consultoria.titulo}${e.remarcado ? ' (remarcado)' : ''}`}
-                >
-                  <b>{e.horario}</b>
-                  <span>{e.cliente?.nome}</span>
-                </button>
+              {PERIODOS.map((per) => (
+                <div key={per.nome} className={`cal-per cal-${per.nome}`}>
+                  {/* os nomes das metades aparecem só no domingo, como legenda da semana */}
+                  {weekday(d) === 0 && <span className="cal-per-nome">{per.rotulo}</span>}
+                  {evs.filter((e) => periodo(e.horario) === per.nome).map((e) => (
+                    <button
+                      key={e.chave}
+                      type="button"
+                      className={`ev ${e.situacao}`}
+                      style={{ ['--c' as string]: CORES[e.consultoria.cor % CORES.length] }}
+                      onClick={() => onPick(e)}
+                      title={`${e.horario} · ${e.cliente?.nome ?? ''} · ${e.consultoria.titulo}${e.remarcado ? ' (remarcado)' : ''}`}
+                    >
+                      <b>{e.horario}</b>
+                      <span>{e.cliente?.nome}</span>
+                    </button>
+                  ))}
+                </div>
               ))}
             </div>
           );
