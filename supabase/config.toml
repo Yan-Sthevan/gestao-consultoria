@@ -1,0 +1,6 @@
+# Configuração usada pelo Supabase CLI ao publicar as funções.
+project_id = "frahhzsmklwunlxformm"
+
+[functions.agenda-ics]
+# Os apps de agenda não mandam login: a função confere o token secreto do link.
+verify_jwt = false

@@ -3,7 +3,8 @@ import { addDays, addMonths, fromISO, hoje, pad } from './dates';
 import { ocorrencias, textoFrequencia } from './schedule';
 import { MODALIDADE_LABEL } from './catalog';
 
-// iCalendar (RFC 5545). Cada consultoria vira UM evento recorrente (RRULE);
+// iCalendar (RFC 5545), servido como agenda por assinatura pela função
+// supabase/functions/agenda-ics. Cada consultoria vira UM evento recorrente (RRULE);
 // encontros cancelados viram EXDATE e encontros registrados ou remarcados viram
 // exceções (RECURRENCE-ID) do mesmo evento. Assim o Google Agenda, o Apple
 // Calendário e o Outlook mostram a série inteira e atualizam pelo UID.
@@ -24,7 +25,7 @@ const VTIMEZONE = [
   'END:VTIMEZONE',
 ];
 
-const texto = (s: string) => s.replace(/\\/g, '\\\\').replace(/;/g, '\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+const texto = (s: string) => s.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
 
 /** Dobra linhas em 75 bytes, sem partir caracteres UTF-8. */
 function dobrar(linha: string) {
@@ -160,16 +161,3 @@ export function gerarICS(db: DB, consultoriaId?: string): string {
   L.push('END:VCALENDAR');
   return L.map(dobrar).join('\r\n') + '\r\n';
 }
-
-export function baixarICS(db: DB, consultoriaId?: string) {
-  const c = consultoriaId ? db.consultorias.find((x) => x.id === consultoriaId) : undefined;
-  const cli = c && db.clientes.find((x) => x.id === c.clienteId);
-  const nome = c ? `consultoria-${(cli?.nome ?? c.titulo).toLowerCase().normalize('NFD').replace(/[^\w]+/g, '-').replace(/^-|-$/g, '')}` : 'consultorias-yb';
-  const blob = new Blob([gerarICS(db, consultoriaId)], { type: 'text/calendar;charset=utf-8' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = `${nome}.ics`;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-}
-

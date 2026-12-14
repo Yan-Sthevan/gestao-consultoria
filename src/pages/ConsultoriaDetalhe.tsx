@@ -12,12 +12,10 @@ import { ConsultoriaModal } from '../components/ConsultoriaModal';
 import { EncontroModal, type EventoBase } from '../components/EncontroModal';
 import { LinhaEvento } from './Painel';
 import { Icon } from '../components/Icon';
-import { AgendaModal } from '../components/AgendaModal';
 
 export default function ConsultoriaDetalhe({ id }: { id: string }) {
   const db = useDB();
   const [editar, setEditar] = useState(false);
-  const [ics, setIcs] = useState(false);
   const [aberto, setAberto] = useState<EventoBase | null>(null);
   const [aba, setAba] = useState<'proximos' | 'historico'>('proximos');
   const [novoItem, setNovoItem] = useState('');
@@ -87,7 +85,6 @@ export default function ConsultoriaDetalhe({ id }: { id: string }) {
                 <option key={k} value={k}>{v.label}</option>
               ))}
             </select>
-            <Button icon="calendar" onClick={() => setIcs(true)}>Agenda (.ics)</Button>
             <Button icon="edit" onClick={() => setEditar(true)}>Editar</Button>
             <Button variant="primary" icon="plus" onClick={extra}>Encontro extra</Button>
           </>
@@ -244,7 +241,6 @@ export default function ConsultoriaDetalhe({ id }: { id: string }) {
           </div>
         </div>
       </div>
-      {ics && <AgendaModal consultoriaId={id} onClose={() => setIcs(false)} />}
       {editar && <ConsultoriaModal consultoria={c} onClose={() => setEditar(false)} />}
       {aberto && <EncontroModal ev={aberto} onClose={() => setAberto(null)} />}
     </>

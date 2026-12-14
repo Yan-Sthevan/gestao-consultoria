@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useRota } from './lib/router';
-import { useDB } from './lib/store';
+import { sair, tentarDeNovo, useDB, useMeta } from './lib/store';
+import { Carregando, Login, NovaSenha, PrimeiroAcesso } from './pages/Acesso';
 import { agenda, atrasadas } from './lib/schedule';
 import { addDays, hoje } from './lib/dates';
 import { iniciais } from './lib/format';
@@ -19,6 +20,7 @@ import Configuracoes from './pages/Configuracoes';
 export default function App() {
   const rota = useRota();
   const db = useDB();
+  const meta = useMeta();
   const [menu, setMenu] = useState(false);
   const [sec, id, acao] = rota;
 
@@ -26,6 +28,14 @@ export default function App() {
     setMenu(false);
     window.scrollTo(0, 0);
   }, [rota.join('/')]);
+
+  // Modo nuvem: login antes de tudo
+  if (meta.sessao === 'verificando') return <Carregando texto="" />;
+  if (meta.sessao === 'fora') return <Login />;
+  if (meta.sessao === 'recuperacao') return <NovaSenha />;
+  if (meta.sinc === 'vazio') return <PrimeiroAcesso />;
+  if (meta.sinc === 'carregando' && !db.clientes.length && !db.consultorias.length) return <Carregando />;
+  if (meta.sinc === 'erro' && !db.config.nome) return <Carregando texto="Não foi possível falar com o servidor. Verifique a internet." />;
 
   // Documento de impressão ocupa a tela toda, sem menu
   if (sec === 'orcamentos' && id && acao === 'imprimir') return <OrcamentoImprimir id={id} />;
@@ -118,12 +128,31 @@ export default function App() {
             </div>
           ))}
         </nav>
-        <div className="sidebar-foot">
-          <span className="avatar">{iniciais(db.config.nome)}</span>
-          <span className="who">
-            {db.config.nome}
-            <small>{db.config.assinatura}</small>
-          </span>
+        <div style={{ marginTop: 'auto' }}>
+          {meta.sinc !== 'local' && (
+            <p className={`sinc ${meta.sinc}`} title={meta.erro || undefined} role="status">
+              <i />
+              {meta.sinc === 'salvando' || meta.sinc === 'carregando'
+                ? 'Salvando…'
+                : meta.sinc === 'pendente'
+                  ? 'Sem internet · salvo neste aparelho'
+                  : meta.sinc === 'erro'
+                    ? <>Não sincronizou · <button type="button" onClick={tentarDeNovo}>tentar de novo</button></>
+                    : 'Salvo na nuvem'}
+            </p>
+          )}
+          <div className="sidebar-foot" style={{ marginTop: 0 }}>
+            <span className="avatar">{iniciais(db.config.nome)}</span>
+            <span className="who">
+              {db.config.nome}
+              <small title={meta.email}>{meta.email || db.config.assinatura}</small>
+            </span>
+            {meta.email && (
+              <button type="button" className="sair" onClick={() => sair()} aria-label="Sair" title="Sair">
+                <Icon name="logout" size={15} />
+              </button>
+            )}
+          </div>
         </div>
       </aside>
       <main className="main">{pagina}</main>
