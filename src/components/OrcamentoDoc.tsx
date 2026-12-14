@@ -140,14 +140,17 @@ export function OrcamentoDoc({ o, db }: { o: Orcamento; db: DB }) {
                 <b>{MODALIDADE_LABEL[o.modalidade]}</b>
               </div>
               <div>
-                <span>Contrato</span>
-                <b>{encontros} encontros</b>
-                <small className="doc-sub">cerca de {o.duracaoMeses} {o.duracaoMeses === 1 ? 'mês' : 'meses'}</small>
+                <span>Duração</span>
+                <b>{o.duracaoMeses} {o.duracaoMeses === 1 ? 'mês' : 'meses'}</b>
+                <small className="doc-sub">{encontros} encontros</small>
               </div>
             </div>
             <p className="doc-nota">
-              <b>O contrato é de {encontros} encontros.</b> A duração em meses é uma estimativa: férias, feriados e remarcações podem mudar a data do
-              último encontro, mas o total de encontros contratados se mantém.
+              <b>
+                {o.duracaoMeses} {o.duracaoMeses === 1 ? 'mês' : 'meses'}, com {encontros} encontros.
+              </b>{' '}
+              O prazo em meses é uma referência: férias, feriados e remarcações podem mudar a data do último encontro, mas o total de encontros
+              contratados se mantém.
             </p>
             {o.mostrarNotaFormato !== false && cfg.notaFormato?.trim() && <NotaFormato texto={cfg.notaFormato.trim()} />}
           </div>
