@@ -19,9 +19,9 @@ O visual junta a estrutura dos apps V3 (menu lateral, neutros pedra, cartões fi
 
 ## No ar
 
-- **App:** https://gestao.yan.pro.br (publica sozinho a cada push no `main`: o GitHub Actions gera o build e envia a pasta `dist/` por FTPS, em `.github/workflows/deploy-ftp.yml`)
+- **App:** https://gestao.yan.pro.br (publica sozinho a cada push no `main`: o GitHub Actions gera o build e envia a pasta `dist/` por FTPS, em `.github/workflows/deploy.yml`)
 - **Configuração do envio** (GitHub → Settings → Secrets and variables → Actions):
-  - Variables: `FTP_SERVER` (`ftp.yan.pro.br`), `FTP_PORT` (`21`) e, se precisar, `FTP_SERVER_DIR` (pasta de destino, terminando em `/`)
+  - Variables: `FTP_SERVER` (`ftp.yan.pro.br`), `FTP_PORT` (`21`) e `FTP_SERVER_DIR` (pasta do app no servidor, terminando em `/`; use `./` se o usuário FTP já entra direto na pasta do app). `FTP_SERVER` e `FTP_SERVER_DIR` também funcionam como secrets.
   - Secrets: `FTP_USERNAME` e `FTP_PASSWORD`
 - **Banco e login:** Supabase, projeto `frahhzsmklwunlxformm`
 
