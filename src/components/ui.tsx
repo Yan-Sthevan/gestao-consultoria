@@ -1,29 +1,46 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+// Componentes do app com a mesma API de antes; por dentro, a Arc Library (a mesma cópia do Aprova e do Eixo).
+import type { CSSProperties, ReactNode } from 'react';
 import { Icon } from './Icon';
+import arcBtn from '@/registry/components/button/button.module.css';
+import arcBadge from '@/registry/components/badge/badge.module.css';
+import SegmentedControl from '@/registry/components/segmented-control/segmented-control';
+import { Progress as ArcProgress } from '@/registry/components/progress/progress';
+import { EmptyState } from '@/registry/components/empty-state/empty-state';
+import { Dialog, DialogContent } from '@/registry/components/dialog/dialog';
+import { AnimatedCounter } from '@/registry/components/animated-counter/animated-counter';
+
+type Variante = 'primary' | 'secondary' | 'ghost' | 'danger';
+type Tamanho = 'sm' | 'md';
+
+/** Classes do botão da Arc, para usar também em links (<a>). */
+export function btn(variant: Variante = 'secondary', size: Tamanho = 'md', soIcone = false, extra = '') {
+  return [arcBtn.button, arcBtn[variant], arcBtn[size], 'btn-leve', soIcone && (size === 'sm' ? 'btn-icone btn-icone-sm' : 'btn-icone'), extra].filter(Boolean).join(' ');
+}
 
 type BtnProps = React.ButtonHTMLAttributes<HTMLButtonElement> & {
-  variant?: 'primary' | 'secondary' | 'ghost' | 'danger';
-  size?: 'sm' | 'md';
+  variant?: Variante;
+  size?: Tamanho;
   icon?: string;
 };
 
+/** Botão da Arc. Sem motion por botão: o "aperto" com mola fica no CSS (.btn-leve), como no Aprova. */
 export function Button({ variant = 'secondary', size = 'md', icon, children, className = '', ...rest }: BtnProps) {
   return (
-    <button type="button" className={`btn btn-${variant} btn-${size} ${children ? '' : 'btn-icon'} ${className}`} {...rest}>
-      {icon && <Icon name={icon} size={size === 'sm' ? 14 : 15} stroke={2} />}
+    <button type="button" className={btn(variant, size, !children, className)} {...rest}>
+      {icon && <Icon name={icon} size={size === 'sm' ? 15 : 16} stroke={2} />}
       {children}
     </button>
   );
 }
 
-/** Título de página no estilo do site: serifa, com uma palavra em itálico cobre. */
+/** Título de página na serifa do site, com uma palavra em itálico cobre. */
 export function PageHeader({ title, italic, sub, actions, back }: { title: string; italic?: string; sub?: ReactNode; actions?: ReactNode; back?: { href: string; label: string } }) {
   return (
-    <header className="page-header">
+    <header className="page-header arc-entra">
       <div className="page-header-text">
         {back && (
           <a className="back-link" href={back.href}>
-            <Icon name="back" size={14} /> {back.label}
+            <Icon name="back" size={15} /> {back.label}
           </a>
         )}
         <h1 className="page-title">
@@ -45,15 +62,17 @@ export function Card({ title, action, children, className = '', pad = true }: { 
           {action}
         </div>
       )}
-      <div className={pad ? 'card-body' : ''}>{children}</div>
+      <div className={pad ? 'card-body' : 'card-list'}>{children}</div>
     </section>
   );
 }
 
 export type Tom = 'neutral' | 'copper' | 'green' | 'amber' | 'red' | 'blue';
+const TOM: Record<Tom, string> = { neutral: 'neutral', copper: 'neutral', green: 'success', amber: 'warning', red: 'danger', blue: 'info' };
 
+/** Etiqueta da Arc (um <span> só, sem motion: listas longas continuam leves). */
 export function Badge({ tom = 'neutral', children }: { tom?: Tom; children: ReactNode }) {
-  return <span className={`badge badge-${tom}`}>{children}</span>;
+  return <span className={[arcBadge.badge, arcBadge[TOM[tom]], arcBadge.md, tom === 'copper' && 'badge-cobre'].filter(Boolean).join(' ')}>{children}</span>;
 }
 
 export function Field({ label, hint, children, span }: { label: string; hint?: string; children: ReactNode; span?: 1 | 2 | 3 | 4 }) {
@@ -66,59 +85,38 @@ export function Field({ label, hint, children, span }: { label: string; hint?: s
   );
 }
 
+/** Janela da Arc (entra com mola, Esc e clique fora fecham). O app monta a janela só quando está aberta. */
 export function Modal({ title, onClose, children, footer, wide }: { title: string; onClose: () => void; children: ReactNode; footer?: ReactNode; wide?: boolean }) {
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const esc = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
-    window.addEventListener('keydown', esc);
-    if (!ref.current?.contains(document.activeElement)) ref.current?.focus();
-    return () => window.removeEventListener('keydown', esc);
-  }, [onClose]);
   return (
-    <div className="modal-bg" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className={`modal ${wide ? 'modal-wide' : ''}`} role="dialog" aria-modal="true" aria-label={title} ref={ref} tabIndex={-1} style={{ outline: 'none' }}>
-        <div className="modal-head">
-          <h2>{title}</h2>
-          <button type="button" className="btn btn-ghost btn-icon btn-sm" onClick={onClose} aria-label="Fechar">
-            <Icon name="x" size={16} />
-          </button>
-        </div>
+    <Dialog open onOpenChange={(aberta) => !aberta && onClose()}>
+      <DialogContent title={title} className={`janela ${wide ? 'janela-larga' : ''}`} aria-describedby={undefined}>
         <div className="modal-body">{children}</div>
         {footer && <div className="modal-foot">{footer}</div>}
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }
 
+/** Estado vazio da Arc. */
 export function Empty({ title, children, action }: { title: string; children?: ReactNode; action?: ReactNode }) {
   return (
-    <div className="empty">
-      <p className="empty-title">{title}</p>
-      {children && <p className="empty-text">{children}</p>}
-      {action}
-    </div>
+    <EmptyState
+      className={typeof children === 'string' ? 'vazio' : 'vazio vazio-so-titulo'}
+      title={title}
+      description={typeof children === 'string' ? children : ''}
+      action={action || undefined}
+    />
   );
 }
 
+/** Seletor em pílula da Arc (o escolhido desliza com mola). */
 export function Segmented<T extends string>({ value, options, onChange }: { value: T; options: { value: T; label: string; icon?: string }[]; onChange: (v: T) => void }) {
-  return (
-    <div className="segmented" role="tablist">
-      {options.map((o) => (
-        <button key={o.value} type="button" role="tab" aria-selected={o.value === value} className={o.value === value ? 'on' : ''} onClick={() => onChange(o.value)}>
-          {o.icon && <Icon name={o.icon} size={14} />}
-          {o.label}
-        </button>
-      ))}
-    </div>
-  );
+  return <SegmentedControl options={options.map((o) => ({ value: o.value, label: o.label }))} value={value} onValueChange={(v) => onChange(v as T)} />;
 }
 
+/** Barra de progresso da Arc; `cor` troca o acento só desta barra. */
 export function Progress({ pct, cor }: { pct: number; cor?: string }) {
-  return (
-    <div className="progress" aria-label={`${pct}% concluído`}>
-      <span style={{ width: `${pct}%`, background: cor }} />
-    </div>
-  );
+  return <ArcProgress value={Math.round(pct)} aria-label={`${Math.round(pct)}% concluído`} className="barra" style={cor ? ({ '--arc-accent': cor } as CSSProperties) : undefined} />;
 }
 
 export function Avatar({ texto, cor }: { texto: string; cor?: string }) {
@@ -129,11 +127,14 @@ export function Avatar({ texto, cor }: { texto: string; cor?: string }) {
   );
 }
 
-export function Stat({ label, value, sub }: { label: string; value: ReactNode; sub?: ReactNode }) {
+/** Número de destaque no jeito do metric-card da Arc. Número puro rola com o contador animado. */
+export function Stat({ label, value, sub, moeda, sufixo }: { label: string; value: ReactNode; sub?: ReactNode; moeda?: boolean; sufixo?: string }) {
   return (
     <div className="stat">
       <span className="stat-label">{label}</span>
-      <span className="stat-value">{value}</span>
+      <span className="stat-value">
+        {typeof value === 'number' ? <AnimatedCounter value={Math.round(value)} prefix={moeda ? 'R$\u00a0' : ''} suffix={sufixo} locale="pt-BR" animateOnView /> : value}
+      </span>
       {sub && <span className="stat-sub">{sub}</span>}
     </div>
   );

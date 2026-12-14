@@ -6,7 +6,7 @@ import { fmtBRL } from '../lib/format';
 import { STATUS_ORCAMENTO } from '../lib/labels';
 import { converterEmConsultoria, duplicarOrcamento, valorFinal, valorTotal } from '../lib/actions';
 import { ir } from '../lib/router';
-import { Badge, Button, Card, confirmar, Empty, Field, NumberInput, PageHeader } from '../components/ui';
+import { Badge, Button, Card, confirmar, Empty, Field, NumberInput, PageHeader, btn } from '../components/ui';
 import { ClienteModal } from '../components/ClienteModal';
 import { OrcamentoDoc } from '../components/OrcamentoDoc';
 
@@ -15,7 +15,7 @@ export default function OrcamentoEditor({ id }: { id: string }) {
   const [novoCli, setNovoCli] = useState(false);
   const [extras, setExtras] = useState<Record<string, string>>({});
   const o = db.orcamentos.find((x) => x.id === id);
-  if (!o) return <Empty title="Orçamento não encontrado" action={<a className="btn btn-secondary" href="#/orcamentos">Voltar</a>} />;
+  if (!o) return <Empty title="Orçamento não encontrado" action={<a className={btn('secondary', 'md')} href="#/orcamentos">Voltar</a>} />;
 
   const cli = db.clientes.find((c) => c.id === o.clienteId);
   const set = <K extends keyof Orcamento>(k: K, v: Orcamento[K]) =>
@@ -81,11 +81,11 @@ export default function OrcamentoEditor({ id }: { id: string }) {
             </select>
             <Button icon="copy" onClick={() => ir(`orcamentos/${duplicarOrcamento(o)}`)}>Duplicar</Button>
             {o.consultoriaId ? (
-              <a className="btn btn-secondary" href={`#/consultorias/${o.consultoriaId}`}>Ver consultoria</a>
+              <a className={btn('secondary', 'md')} href={`#/consultorias/${o.consultoriaId}`}>Ver consultoria</a>
             ) : (
               o.status === 'aprovado' && <Button icon="convert" onClick={converter}>Virar consultoria</Button>
             )}
-            <a className="btn btn-primary" href={`#/orcamentos/${o.id}/imprimir`}>Imprimir / PDF</a>
+            <a className={btn('primary', 'md')} href={`#/orcamentos/${o.id}/imprimir`}>Imprimir / PDF</a>
           </>
         }
       />

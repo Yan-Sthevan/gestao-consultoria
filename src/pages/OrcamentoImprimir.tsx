@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { useDB } from '../lib/store';
 import { OrcamentoDoc } from '../components/OrcamentoDoc';
-import { Button, Empty } from '../components/ui';
+import { Button, Empty, btn } from '../components/ui';
 import { Icon } from '../components/Icon';
 
 export default function OrcamentoImprimir({ id }: { id: string }) {
@@ -19,12 +19,12 @@ export default function OrcamentoImprimir({ id }: { id: string }) {
     };
   }, [o?.numero, cli?.nome]);
 
-  if (!o) return <Empty title="Orçamento não encontrado" action={<a className="btn btn-secondary" href="#/orcamentos">Voltar</a>} />;
+  if (!o) return <Empty title="Orçamento não encontrado" action={<a className={btn('secondary', 'md')} href="#/orcamentos">Voltar</a>} />;
 
   return (
     <div className="print-screen">
       <div className="print-bar">
-        <a className="btn btn-secondary btn-sm" href={`#/orcamentos/${o.id}`}>
+        <a className={btn('secondary', 'sm', false, 'print-voltar')} href={`#/orcamentos/${o.id}`}>
           <Icon name="back" size={14} /> Voltar ao editor
         </a>
         <span className="hint">No diálogo, escolha “Salvar como PDF” e marque “Gráficos de fundo”.</span>

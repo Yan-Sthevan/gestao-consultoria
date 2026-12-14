@@ -6,7 +6,7 @@ import { STATUS_ORCAMENTO } from '../lib/labels';
 import { novoOrcamento, valorFinal, valorTotal } from '../lib/actions';
 import type { StatusOrcamento } from '../lib/types';
 import { ir } from '../lib/router';
-import { Badge, Button, Card, Empty, PageHeader, Segmented, Stat } from '../components/ui';
+import { Badge, Button, Card, Empty, PageHeader, Segmented, Stat, btn } from '../components/ui';
 import { Icon } from '../components/Icon';
 
 export default function Orcamentos() {
@@ -35,8 +35,8 @@ export default function Orcamentos() {
       />
       <div className="grid cols-3" style={{ marginBottom: 16 }}>
         <Stat label="Aguardando resposta" value={enviados.length} sub={`${fmtBRL0(enviados.reduce((s, o) => s + valorTotal(o), 0))} em contratos`} />
-        <Stat label="Taxa de aprovação" value={`${taxa}%`} sub={`${aprovados.length} de ${decididos.length} respondidos`} />
-        <Stat label="Contratado via orçamentos" value={fmtBRL0(aprovados.reduce((s, o) => s + valorTotal(o), 0))} sub="Valor total dos aprovados" />
+        <Stat label="Taxa de aprovação" value={taxa} sufixo="%" sub={`${aprovados.length} de ${decididos.length} respondidos`} />
+        <Stat label="Contratado via orçamentos" value={aprovados.reduce((s, o) => s + valorTotal(o), 0)} moeda sub="Valor total dos aprovados" />
       </div>
       <div className="row-between" style={{ marginBottom: 14, flexWrap: 'wrap' }}>
         <Segmented
@@ -89,7 +89,7 @@ export default function Orcamentos() {
                       </td>
                       <td><Badge tom={STATUS_ORCAMENTO[o.status].tom}>{STATUS_ORCAMENTO[o.status].label}</Badge></td>
                       <td className="r" onClick={(e) => e.stopPropagation()}>
-                        <a className="btn btn-ghost btn-sm btn-icon" href={`#/orcamentos/${o.id}/imprimir`} aria-label="Imprimir" title="Imprimir">
+                        <a className={btn('ghost', 'sm', true)} href={`#/orcamentos/${o.id}/imprimir`} aria-label="Imprimir" title="Imprimir">
                           <Icon name="print" size={15} />
                         </a>
                       </td>

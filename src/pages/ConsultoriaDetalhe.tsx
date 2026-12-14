@@ -7,7 +7,7 @@ import { CORES, MODALIDADE_LABEL } from '../lib/catalog';
 import { SITUACAO_EVENTO, STATUS_CONSULTORIA } from '../lib/labels';
 import { FRENTES, type Consultoria, type Frente, type StatusConsultoria } from '../lib/types';
 import { ir } from '../lib/router';
-import { Badge, Button, Card, confirmar, Empty, PageHeader, Progress, Segmented } from '../components/ui';
+import { Badge, Button, Card, confirmar, Empty, PageHeader, Progress, Segmented, btn } from '../components/ui';
 import { ConsultoriaModal } from '../components/ConsultoriaModal';
 import { EncontroModal, type EventoBase } from '../components/EncontroModal';
 import { LinhaEvento } from './Painel';
@@ -21,7 +21,7 @@ export default function ConsultoriaDetalhe({ id }: { id: string }) {
   const [novoItem, setNovoItem] = useState('');
   const [novaFrente, setNovaFrente] = useState<Frente>('estrategia');
   const c = db.consultorias.find((x) => x.id === id);
-  if (!c) return <Empty title="Consultoria não encontrada" action={<a className="btn btn-secondary" href="#/consultorias">Voltar</a>} />;
+  if (!c) return <Empty title="Consultoria não encontrada" action={<a className={btn('secondary', 'md')} href="#/consultorias">Voltar</a>} />;
 
   const cli = db.clientes.find((x) => x.id === c.clienteId);
   const cor = CORES[c.cor % CORES.length];
@@ -80,7 +80,7 @@ export default function ConsultoriaDetalhe({ id }: { id: string }) {
         }
         actions={
           <>
-            <select value={c.status} onChange={(e) => status(e.target.value as StatusConsultoria)} aria-label="Situação" style={{ width: 160 }}>
+            <select value={c.status} onChange={(e) => status(e.target.value as StatusConsultoria)} aria-label="Situação" style={{ width: 190 }}>
               {Object.entries(STATUS_CONSULTORIA).map(([k, v]) => (
                 <option key={k} value={k}>{v.label}</option>
               ))}
@@ -119,14 +119,14 @@ export default function ConsultoriaDetalhe({ id }: { id: string }) {
                     <label key={i.id} className={`check-item ${i.feito ? 'done' : ''}`}>
                       <input type="checkbox" checked={i.feito} onChange={() => mexer((x) => { const it = x.escopo.find((y) => y.id === i.id); if (it) it.feito = !it.feito; })} />
                       <span>{i.texto}</span>
-                      <button type="button" className="btn btn-ghost btn-sm btn-icon x" aria-label="Remover item" onClick={(e) => { e.preventDefault(); mexer((x) => { x.escopo = x.escopo.filter((y) => y.id !== i.id); }); }}>×</button>
+                      <button type="button" className={btn('ghost', 'sm', true, 'x')} aria-label="Remover item" onClick={(e) => { e.preventDefault(); mexer((x) => { x.escopo = x.escopo.filter((y) => y.id !== i.id); }); }}>×</button>
                     </label>
                   ))}
                 </div>
               );
             })}
             <div className="add-row" style={{ padding: '10px 18px 16px', margin: 0 }}>
-              <select value={novaFrente} onChange={(e) => setNovaFrente(e.target.value as Frente)} style={{ width: 150, height: 32 }} aria-label="Frente">
+              <select value={novaFrente} onChange={(e) => setNovaFrente(e.target.value as Frente)} style={{ width: 170, height: 'var(--control-height-sm)' }} aria-label="Frente">
                 {FRENTES.map((f) => (
                   <option key={f} value={f}>{db.config.catalogo[f].nome}</option>
                 ))}
@@ -185,7 +185,7 @@ export default function ConsultoriaDetalhe({ id }: { id: string }) {
             {c.linkKpi ? (
               <div className="stack" style={{ gap: 10 }}>
                 <p className="muted" style={{ fontSize: 13 }}>Indicadores e plano de ação de {cli?.nome ?? 'cliente'}.</p>
-                <a className="btn btn-primary" href={c.linkKpi} target="_blank" rel="noopener noreferrer">
+                <a className={btn('primary', 'md')} href={c.linkKpi} target="_blank" rel="noopener noreferrer">
                   <Icon name="external" size={15} stroke={2} /> Abrir {db.config.nomeAppKpi.toLowerCase()}
                 </a>
                 <span className="cell-sub" style={{ overflowWrap: 'anywhere' }}>{c.linkKpi.replace(/^https?:\/\//, '')}</span>

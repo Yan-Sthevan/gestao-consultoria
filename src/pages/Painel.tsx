@@ -6,7 +6,7 @@ import { cap, fmtBRL0, plural } from '../lib/format';
 import { CORES, MODALIDADE_LABEL } from '../lib/catalog';
 import { novoOrcamento, valorFinal } from '../lib/actions';
 import { ir } from '../lib/router';
-import { Badge, Button, Card, Empty, PageHeader, Progress, Stat } from '../components/ui';
+import { Badge, Button, Card, Empty, PageHeader, Progress, Stat, btn } from '../components/ui';
 import { EncontroModal } from '../components/EncontroModal';
 import { Icon } from '../components/Icon';
 
@@ -71,9 +71,9 @@ export default function Painel() {
 
       <div className="grid cols-4" style={{ marginBottom: 16 }}>
         <Stat label="Consultorias em andamento" value={ativas.length} sub={plural(db.clientes.filter((c) => c.status === 'ativo').length, 'cliente ativo', 'clientes ativos')} />
-        <Stat label="Receita mensal recorrente" value={fmtBRL0(mrr)} sub="Soma das mensalidades ativas" />
+        <Stat label="Receita mensal recorrente" value={mrr} moeda sub="Soma das mensalidades ativas" />
         <Stat label="Encontros nesta semana" value={semana.length} sub={`${semana.reduce((s, e) => s + e.consultoria.duracaoH, 0)}h de agenda`} />
-        <Stat label="Recebido no mês" value={fmtBRL0(recebido)} sub={`de ${fmtBRL0(previsto)} previstos`} />
+        <Stat label="Recebido no mês" value={recebido} moeda sub={`de ${fmtBRL0(previsto)} previstos`} />
       </div>
 
       <div className="split">
@@ -87,7 +87,7 @@ export default function Painel() {
               </div>
             </Card>
           )}
-          <Card title="Próximos encontros" action={<a className="btn btn-ghost btn-sm" href="#/consultorias">Ver calendário <Icon name="arrow" size={14} /></a>} pad={false}>
+          <Card title="Próximos encontros" action={<a className={btn('ghost', 'sm')} href="#/consultorias">Ver calendário <Icon name="arrow" size={14} /></a>} pad={false}>
             {proximos.length ? (
               <div className="list">
                 {proximos.map((ev) => (
@@ -149,7 +149,7 @@ export default function Painel() {
               <Empty title="Nada pendente">Orçamentos enviados aparecem aqui até você marcar a resposta.</Empty>
             )}
           </Card>
-          <Card title="Mensalidades do mês" action={<a className="btn btn-ghost btn-sm" href="#/financeiro">Financeiro <Icon name="arrow" size={14} /></a>} pad={false}>
+          <Card title="Mensalidades do mês" action={<a className={btn('ghost', 'sm')} href="#/financeiro">Financeiro <Icon name="arrow" size={14} /></a>} pad={false}>
             {mes.length ? (
               <div className="list">
                 {mes.map((c) => (

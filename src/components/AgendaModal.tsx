@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { supabase, URL_SUPABASE } from '../lib/supabase';
-import { Button, Modal } from './ui';
+import { Button, Modal, btn } from './ui';
 import { Icon } from './Icon';
 
 /** Link secreto da agenda por assinatura (iCal), servido pela função agenda-ics. */
@@ -76,10 +76,10 @@ export function AgendaModal({ onClose }: { onClose: () => void }) {
           {erro && <p className="field-hint" style={{ color: 'var(--red)' }}>Não foi possível gerar o link: {erro}</p>}
 
           <div className="row" style={{ flexWrap: 'wrap' }}>
-            <a className={`btn btn-primary ${token ? '' : 'disabled'}`} href={google} target="_blank" rel="noopener noreferrer" aria-disabled={!token}>
+            <a className={btn('primary', 'md', false, token ? '' : 'desligado')} href={google} target="_blank" rel="noopener noreferrer" aria-disabled={!token}>
               <Icon name="external" size={15} stroke={2} /> Adicionar no Google Agenda
             </a>
-            <a className={`btn btn-secondary ${token ? '' : 'disabled'}`} href={webcal} aria-disabled={!token}>
+            <a className={btn('secondary', 'md', false, token ? '' : 'desligado')} href={webcal} aria-disabled={!token}>
               <Icon name="calendar" size={15} stroke={2} /> Abrir no Apple Calendário / Outlook
             </a>
           </div>
