@@ -3,12 +3,14 @@ import { addDays, fmtExtenso } from '../lib/dates';
 import { fmtBRL, linhas } from '../lib/format';
 import { ETAPAS, FREQUENCIA_LABEL, MODALIDADE_LABEL, categoria } from '../lib/catalog';
 import { valorFinal, valorTotal } from '../lib/actions';
+import { encontrosNoContrato } from '../lib/horas';
 
 const n2 = (n: number) => String(n).padStart(2, '0');
 
 /** Proposta em A4, no padrão visual de yan.pro.br. */
 export function OrcamentoDoc({ o, db }: { o: Orcamento; db: DB }) {
   const cfg = db.config;
+  const encontros = encontrosNoContrato(o.frequencia, o.duracaoMeses);
   const cli = db.clientes.find((c) => c.id === o.clienteId);
   const objetivos = linhas(o.objetivos);
   const condicoes = linhas(o.condicoes);
@@ -138,10 +140,15 @@ export function OrcamentoDoc({ o, db }: { o: Orcamento; db: DB }) {
                 <b>{MODALIDADE_LABEL[o.modalidade]}</b>
               </div>
               <div>
-                <span>Duração</span>
-                <b>{o.duracaoMeses} {o.duracaoMeses === 1 ? 'mês' : 'meses'}</b>
+                <span>Contrato</span>
+                <b>{encontros} encontros</b>
+                <small className="doc-sub">cerca de {o.duracaoMeses} {o.duracaoMeses === 1 ? 'mês' : 'meses'}</small>
               </div>
             </div>
+            <p className="doc-nota">
+              <b>O contrato é de {encontros} encontros.</b> A duração em meses é uma estimativa: férias, feriados e remarcações podem mudar a data do
+              último encontro, mas o total de encontros contratados se mantém.
+            </p>
             {o.mostrarNotaFormato !== false && cfg.notaFormato?.trim() && <NotaFormato texto={cfg.notaFormato.trim()} />}
           </div>
         </section>

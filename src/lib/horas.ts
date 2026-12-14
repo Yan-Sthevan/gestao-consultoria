@@ -64,6 +64,9 @@ export interface Sugestao extends Formato {
   total: number;
 }
 
+/** Encontros de um contrato: encontros por mês × meses. É o que vale no contrato; os meses são uma estimativa. */
+export const encontrosNoContrato = (frequencia: Frequencia, meses: number) => Math.max(1, Math.round(ENCONTROS_POR_MES[frequencia] * (meses || 1)));
+
 /** Horas por mês de um formato (4 semanas por mês). */
 export const horasPorMes = (f: Formato) =>
   f.frequencia === 'duas' ? SEMANAS_POR_MES * (f.horas + f.horas2) : ENCONTROS_POR_MES[f.frequencia] * f.horas;

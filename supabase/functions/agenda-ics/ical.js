@@ -151,6 +151,7 @@ var ENCONTROS_POR_MES = {
   quinzenal: SEMANAS_POR_MES / 2,
   mensal: 1
 };
+var encontrosNoContrato = (frequencia, meses) => Math.max(1, Math.round(ENCONTROS_POR_MES[frequencia] * (meses || 1)));
 
 // src/lib/schedule.ts
 function nthWeekday(ano, mes0, dia, n) {
@@ -206,7 +207,7 @@ function ocorrencias(c, de, ate) {
   }
   return out;
 }
-var totalEncontros = (c) => Math.max(1, Math.round(ENCONTROS_POR_MES[c.frequencia] * (c.meses || 1)));
+var totalEncontros = (c) => encontrosNoContrato(c.frequencia, c.meses);
 function datasDoContrato(c) {
   if (!c.inicio) return [];
   const base = { ...c, status: "andamento", fim: "" };

@@ -10,7 +10,7 @@ import { Badge, Button, Card, confirmar, Empty, Field, fmtMoeda, MoneyInput, Num
 import { ClienteModal } from '../components/ClienteModal';
 import { OrcamentoDoc } from '../components/OrcamentoDoc';
 import { EscolhaEscopo } from '../components/EscolhaEscopo';
-import { capacidade, descreverFormato, fmtFator, fmtHoras, fmtMeses, horasDoFormato, horasEscopo, mesmoFormato, nomeFaixa, porteDoOrcamento, PRAZOS, prazoInicial, SEMANAS_POR_MES, sugestoesNoPrazo, temPreco, valorPorMes, type Formato } from '../lib/horas';
+import { capacidade, descreverFormato, fmtFator, fmtHoras, fmtMeses, horasDoFormato, horasEscopo, mesmoFormato, nomeFaixa, porteDoOrcamento, encontrosNoContrato, PRAZOS, prazoInicial, SEMANAS_POR_MES, sugestoesNoPrazo, temPreco, valorPorMes, type Formato } from '../lib/horas';
 
 export default function OrcamentoEditor({ id }: { id: string }) {
   const db = useDB();
@@ -272,7 +272,7 @@ function PreviaHoras({ db, o, cli }: { db: DB; o: Orcamento; cli?: Cliente }) {
 
           <div className={`horas-atual ${dif >= 0 ? 'ok' : 'falta'}`}>
             <span>
-              Formato atual: {descreverFormato(formato)}, {fmtMeses(o.duracaoMeses)} = <b>{fmtHoras(cap)}</b>
+              Formato atual: {descreverFormato(formato)}, {fmtMeses(o.duracaoMeses)} ({encontrosNoContrato(o.frequencia, o.duracaoMeses)} encontros) = <b>{fmtHoras(cap)}</b>
             </span>
             <Badge tom={dif >= 0 ? 'green' : 'amber'}>{Math.round(dif) === 0 ? 'Na medida' : dif > 0 ? `Sobram ${fmtHoras(dif)}` : `Faltam ${fmtHoras(-dif)}`}</Badge>
           </div>
