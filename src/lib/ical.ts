@@ -129,9 +129,9 @@ export function gerarICS(db: DB, consultoriaId?: string): string {
     const descEncontro = (e: Encontro) =>
       [
         base,
-        e.status === 'realizado' ? '\nRealizado' : '',
+        e.status === 'realizado' ? '\nRealizado' : e.status === 'cancelado' ? `\nCancelado${e.motivo ? `: ${e.motivo}` : ''}` : '',
         e.pauta && `\nPauta: ${e.pauta}`,
-        e.notas && `\nAnotações: ${e.notas}`,
+        e.notas && `\n${e.status === 'realizado' ? 'Resumo do dia' : 'Anotações'}: ${e.notas}`,
         e.proximosPassos && `\nPróximos passos: ${e.proximosPassos}`,
       ]
         .filter(Boolean)

@@ -220,6 +220,12 @@ html .janela { width: min(calc(100vw - 32px), 600px); }
 html .janela-larga { width: min(calc(100vw - 32px), 860px); }
 html .janela h2 { font-family: var(--serif); font-weight: 400; font-size: 28px; letter-spacing: -0.01em; line-height: 1.1; }
 .modal-body { display: flex; flex-direction: column; gap: 18px; }
+.enc-acoes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.enc-registro { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 14px 16px; border-radius: 16px; border: 1px solid var(--line); }
+.enc-registro .field { width: 100%; }
+.enc-registro.realizado { background: color-mix(in oklab, #2f7d4f 6%, white); border-color: color-mix(in oklab, #2f7d4f 25%, white); }
+.enc-registro.cancelado { background: color-mix(in oklab, #b3261e 5%, white); border-color: color-mix(in oklab, #b3261e 22%, white); }
+.enc-registro .link-btn { font-size: 13px; }
 .modal-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--line-2); }
 .modal-foot .left { margin-right: auto; }
 @keyframes fade { from { opacity: 0; } }

@@ -5,7 +5,10 @@ import { removerEncontro, salvarEncontro } from '../lib/actions';
 import { fmtExtenso, DIAS_LONGOS, weekday } from '../lib/dates';
 import { CORES, MODALIDADE_LABEL } from '../lib/catalog';
 import { cap } from '../lib/format';
-import { Button, Field, Modal, Segmented } from './ui';
+import { Badge, btn, Button, Field, Modal } from './ui';
+import { Icon } from './Icon';
+
+const STATUS_TEXTO: Record<StatusEncontro, string> = { previsto: 'Previsto', realizado: 'Realizado', cancelado: 'Cancelado' };
 
 export type EventoBase = Pick<Evento, 'consultoria' | 'cliente' | 'data' | 'horario' | 'origem' | 'encontro'>;
 
@@ -17,10 +20,14 @@ export function EncontroModal({ ev, onClose }: { ev: EventoBase; onClose: () => 
   const [pauta, setPauta] = useState(e?.pauta ?? '');
   const [notas, setNotas] = useState(e?.notas ?? '');
   const [proximos, setProximos] = useState(e?.proximosPassos ?? '');
+  const [motivo, setMotivo] = useState(e?.motivo ?? '');
+  // realizado pede o resumo do dia; cancelado pede o motivo
+  const falta = status === 'realizado' && !notas.trim() ? 'Escreva o resumo do dia para marcar como realizado.' : status === 'cancelado' && !motivo.trim() ? 'Escreva o motivo para cancelar.' : '';
   const c = ev.consultoria;
 
   const salvar = () => {
-    salvarEncontro(ev, { status, data, horario, pauta, notas, proximosPassos: proximos });
+    if (falta) return;
+    salvarEncontro(ev, { status, data, horario, pauta, notas, proximosPassos: proximos, motivo: status === 'cancelado' ? motivo.trim() : motivo });
     onClose();
   };
 
@@ -45,9 +52,9 @@ export function EncontroModal({ ev, onClose }: { ev: EventoBase; onClose: () => 
             </Button>
           )}
           <Button variant="ghost" onClick={onClose}>
-            Cancelar
+            Fechar
           </Button>
-          <Button variant="primary" icon="check" onClick={salvar}>
+          <Button variant="primary" icon="check" onClick={salvar} disabled={!!falta} title={falta || undefined}>
             Salvar
           </Button>
         </>
@@ -61,22 +68,38 @@ export function EncontroModal({ ev, onClose }: { ev: EventoBase; onClose: () => 
             {c.titulo} · {MODALIDADE_LABEL[c.modalidade]} · {c.duracaoH}h
           </div>
         </div>
+        {/* na própria página da consultoria o botão não faz sentido */}
+        {!location.hash.startsWith(`#/consultorias/${c.id}`) && (
+          <a className={btn('secondary', 'sm')} href={`#/consultorias/${c.id}`} onClick={onClose}>
+            Ver consultoria <Icon name="right" size={14} />
+          </a>
+        )}
       </div>
       <div className="row" style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}>
         <span className="muted">
           {cap(`${DIAS_LONGOS[weekday(data)]}, ${fmtExtenso(data)}`)}
           {ev.origem && ev.origem !== data && <> · remarcado de {fmtExtenso(ev.origem)}</>}
         </span>
-        <Segmented<StatusEncontro>
-          value={status}
-          onChange={setStatus}
-          options={[
-            { value: 'previsto', label: 'Previsto' },
-            { value: 'realizado', label: 'Realizado', icon: 'check' },
-            { value: 'cancelado', label: 'Cancelado' },
-          ]}
-        />
+        <Badge tom={status === 'realizado' ? 'green' : status === 'cancelado' ? 'red' : 'neutral'}>{STATUS_TEXTO[status]}</Badge>
       </div>
+
+      {status === 'previsto' ? (
+        <div className="enc-acoes">
+          <Button icon="check" onClick={() => setStatus('realizado')}>Marcar como realizado</Button>
+          <Button icon="x" onClick={() => setStatus('cancelado')}>Cancelar encontro</Button>
+        </div>
+      ) : (
+        <div className={`enc-registro ${status}`}>
+          <Field label={status === 'realizado' ? 'Resumo do dia' : 'Motivo do cancelamento'} hint={falta || undefined}>
+            {status === 'realizado' ? (
+              <textarea rows={4} autoFocus value={notas} onChange={(x) => setNotas(x.target.value)} placeholder="O que foi feito, decisões, números discutidos" />
+            ) : (
+              <textarea rows={3} autoFocus value={motivo} onChange={(x) => setMotivo(x.target.value)} placeholder="Ex.: cliente pediu para remarcar, feriado, imprevisto" />
+            )}
+          </Field>
+          <button type="button" className="link-btn" onClick={() => setStatus('previsto')}>Voltar para previsto</button>
+        </div>
+      )}
       <div className="form-grid">
         <Field label={ev.origem ? 'Data (altere para remarcar)' : 'Data'}>
           <input type="date" value={data} onChange={(x) => setData(x.target.value)} />
@@ -87,9 +110,11 @@ export function EncontroModal({ ev, onClose }: { ev: EventoBase; onClose: () => 
         <Field label="Pauta" span={4}>
           <textarea rows={2} value={pauta} onChange={(x) => setPauta(x.target.value)} placeholder="O que vamos tratar" />
         </Field>
-        <Field label="Anotações do encontro" span={4}>
-          <textarea rows={4} value={notas} onChange={(x) => setNotas(x.target.value)} placeholder="Decisões, números discutidos, observações" />
-        </Field>
+        {status !== 'realizado' && notas && (
+          <Field label="Anotações do encontro" span={4}>
+            <textarea rows={3} value={notas} onChange={(x) => setNotas(x.target.value)} />
+          </Field>
+        )}
         <Field label="Próximos passos" span={4}>
           <textarea rows={2} value={proximos} onChange={(x) => setProximos(x.target.value)} placeholder="Quem faz o quê até quando" />
         </Field>
