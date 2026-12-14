@@ -5,7 +5,8 @@ import { removerEncontro, salvarEncontro } from '../lib/actions';
 import { fmtExtenso, DIAS_LONGOS, weekday } from '../lib/dates';
 import { CORES, MODALIDADE_LABEL } from '../lib/catalog';
 import { cap } from '../lib/format';
-import { Badge, Button, Field, Modal } from './ui';
+import { Badge, btn, Button, Field, Modal } from './ui';
+import { Icon } from './Icon';
 
 const STATUS_TEXTO: Record<StatusEncontro, string> = { previsto: 'Previsto', realizado: 'Realizado', cancelado: 'Cancelado' };
 
@@ -67,6 +68,12 @@ export function EncontroModal({ ev, onClose }: { ev: EventoBase; onClose: () => 
             {c.titulo} · {MODALIDADE_LABEL[c.modalidade]} · {c.duracaoH}h
           </div>
         </div>
+        {/* na própria página da consultoria o botão não faz sentido */}
+        {!location.hash.startsWith(`#/consultorias/${c.id}`) && (
+          <a className={btn('secondary', 'sm')} href={`#/consultorias/${c.id}`} onClick={onClose}>
+            Ver consultoria <Icon name="right" size={14} />
+          </a>
+        )}
       </div>
       <div className="row" style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}>
         <span className="muted">
