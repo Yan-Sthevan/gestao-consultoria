@@ -2,7 +2,9 @@ import { useRef, useState } from 'react';
 import { getDB, limparTudo, restaurarExemplo, substituir, update, useDB, useMeta } from '../lib/store';
 import type { Config, DB } from '../lib/types';
 import { CATALOGO_PADRAO } from '../lib/catalog';
-import { linhas, uid } from '../lib/format';
+import { uid } from '../lib/format';
+import { fmtHoras } from '../lib/horas';
+import { Icon } from '../components/Icon';
 import { hoje } from '../lib/dates';
 import { Badge, Button, Card, confirmar, Field, NumberInput, PageHeader } from '../components/ui';
 
@@ -97,6 +99,8 @@ export default function Configuracoes() {
             </div>
           </Card>
 
+          <PorteEditor cfg={cfg} />
+
           <Card title="Dados" action={db.exemplo && <Badge tom="copper">Com dados de exemplo</Badge>}>
             <p className="muted" style={{ marginBottom: 12 }}>
               {meta.email
@@ -126,11 +130,18 @@ export default function Configuracoes() {
 /** Categorias de serviço: os itens viram opções ao montar orçamentos e o escopo das consultorias. */
 function CatalogoEditor({ db }: { db: DB }) {
   const cfg = db.config;
-  // muda quando a lista é restaurada, para os campos de itens (não controlados) recarregarem
-  const [versao, setVersao] = useState(0);
+  const [abertas, setAbertas] = useState<Set<string>>(new Set());
+  const [novo, setNovo] = useState<Record<string, { texto: string; horas: number }>>({});
   const mexer = (fn: (cat: Config['catalogo']) => void) =>
     update((d) => {
       fn(d.config.catalogo);
+    });
+  const alternar = (id: string) =>
+    setAbertas((a) => {
+      const n = new Set(a);
+      if (n.has(id)) n.delete(id);
+      else n.add(id);
+      return n;
     });
   const usos = (id: string) =>
     db.orcamentos.filter((o) => o.frentes.some((f) => f.frente === id)).length +
@@ -150,41 +161,166 @@ function CatalogoEditor({ db }: { db: DB }) {
       : `Apagar a categoria "${c.nome}"?`;
     if (confirmar(aviso)) mexer((cat) => void cat.splice(i, 1));
   };
-  const nova = () => mexer((cat) => void cat.push({ id: uid(), nome: 'Nova categoria', resumo: '', itens: [] }));
+  const nova = () => {
+    const id = uid();
+    mexer((cat) => void cat.push({ id, nome: 'Nova categoria', resumo: '', itens: [], horas: {} }));
+    setAbertas((a) => new Set(a).add(id));
+  };
   const restaurar = () => {
-    if (!confirmar('Trocar suas categorias e itens pela lista padrão? Orçamentos e consultorias já criados não mudam.')) return;
+    if (!confirmar('Trocar suas categorias, itens e horas pela lista padrão? Orçamentos e consultorias já criados não mudam.')) return;
     mexer((cat) => void cat.splice(0, cat.length, ...structuredClone(CATALOGO_PADRAO)));
-    setVersao((v) => v + 1);
+  };
+
+  const renomearItem = (i: number, antigo: string, texto: string) => {
+    const t = texto.trim();
+    if (!t || t === antigo) return;
+    mexer((cat) => {
+      const c = cat[i];
+      if (c.itens.includes(t)) return;
+      c.itens = c.itens.map((x) => (x === antigo ? t : x));
+      if (antigo in c.horas) c.horas[t] = c.horas[antigo];
+      delete c.horas[antigo];
+    });
+  };
+  const apagarItem = (i: number, texto: string) =>
+    mexer((cat) => {
+      cat[i].itens = cat[i].itens.filter((x) => x !== texto);
+      delete cat[i].horas[texto];
+    });
+  const moverItem = (i: number, j: number, passo: number) =>
+    mexer((cat) => {
+      const it = cat[i].itens;
+      const k = j + passo;
+      if (k < 0 || k >= it.length) return;
+      [it[j], it[k]] = [it[k], it[j]];
+    });
+  const incluirItem = (i: number, id: string) => {
+    const n = novo[id];
+    const t = n?.texto.trim();
+    if (!t) return;
+    mexer((cat) => {
+      if (cat[i].itens.includes(t)) return;
+      cat[i].itens.push(t);
+      cat[i].horas[t] = n.horas || cfg.horasItemPadrao;
+    });
+    setNovo((p) => ({ ...p, [id]: { texto: '', horas: n.horas } }));
   };
 
   return (
     <Card title="Categorias de serviço" action={<Button size="sm" variant="ghost" onClick={restaurar}>Restaurar lista padrão</Button>}>
       <p className="muted" style={{ marginBottom: 16 }}>
-        Os itens viram opções ao montar orçamentos e o escopo das consultorias. A frase aparece no orçamento, embaixo do nome da categoria.
+        Os itens viram opções ao montar orçamentos e o escopo das consultorias. As horas de cada item são só para você: servem para estimar a duração no orçamento e nunca aparecem para o cliente.
       </p>
       <div className="cat-lista">
-        {cfg.catalogo.map((c, i) => (
-          <div key={`${c.id}-${versao}`} className="cat-edit">
-            <div className="cat-edit-topo">
-              <input className="cat-nome" value={c.nome} onChange={(e) => mexer((cat) => void (cat[i].nome = e.target.value))} aria-label="Nome da categoria" />
-              <span className="muted cat-qtd">{c.itens.length} {c.itens.length === 1 ? 'item' : 'itens'}</span>
-              <Button size="sm" variant="ghost" icon="up" aria-label={`Subir ${c.nome}`} disabled={i === 0} onClick={() => mover(i, -1)} />
-              <Button size="sm" variant="ghost" icon="down" aria-label={`Descer ${c.nome}`} disabled={i === cfg.catalogo.length - 1} onClick={() => mover(i, 1)} />
-              <Button size="sm" variant="ghost" icon="trash" aria-label={`Apagar ${c.nome}`} onClick={() => apagar(i)} />
+        {cfg.catalogo.map((c, i) => {
+          const aberta = abertas.has(c.id);
+          const total = c.itens.reduce((s, t) => s + (c.horas[t] ?? cfg.horasItemPadrao), 0);
+          const n = novo[c.id] ?? { texto: '', horas: cfg.horasItemPadrao };
+          return (
+            <div key={c.id} className={`cat-edit ${aberta ? 'aberta' : ''}`}>
+              <div className="cat-edit-topo">
+                <input className="cat-nome" value={c.nome} onChange={(e) => mexer((cat) => void (cat[i].nome = e.target.value))} aria-label="Nome da categoria" />
+                <button type="button" className="cat-qtd" onClick={() => alternar(c.id)} aria-expanded={aberta}>
+                  {c.itens.length} {c.itens.length === 1 ? 'item' : 'itens'} · {fmtHoras(total)}
+                  <Icon name={aberta ? 'up' : 'down'} size={14} />
+                </button>
+                <Button size="sm" variant="ghost" icon="up" aria-label={`Subir ${c.nome}`} title="Subir" disabled={i === 0} onClick={() => mover(i, -1)} />
+                <Button size="sm" variant="ghost" icon="down" aria-label={`Descer ${c.nome}`} title="Descer" disabled={i === cfg.catalogo.length - 1} onClick={() => mover(i, 1)} />
+                <Button size="sm" variant="ghost" icon="trash" aria-label={`Apagar ${c.nome}`} title="Apagar categoria" onClick={() => apagar(i)} />
+              </div>
+              {aberta && (
+                <div className="cat-edit-corpo">
+                  <Field label="Frase de apresentação" hint="Aparece no orçamento, embaixo do nome da categoria">
+                    <input value={c.resumo} onChange={(e) => mexer((cat) => void (cat[i].resumo = e.target.value))} placeholder="Ex.: Vender mais com previsibilidade." />
+                  </Field>
+                  <div className="itens-tabela">
+                    <div className="itens-tabela-cab">
+                      <span>Item</span>
+                      <span>Horas</span>
+                    </div>
+                    {c.itens.map((t, j) => (
+                      <div key={`${j}-${t}`} className="itens-tabela-linha">
+                        <input defaultValue={t} onBlur={(e) => renomearItem(i, t, e.target.value)} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} aria-label="Item" />
+                        <NumberInput value={c.horas[t] ?? cfg.horasItemPadrao} onChange={(h) => mexer((cat) => void (cat[i].horas[t] = Math.max(0, h)))} min={0} step={1} aria-label={`Horas de ${t}`} />
+                        <span className="itens-tabela-acoes">
+                          <Button size="sm" variant="ghost" icon="up" aria-label={`Subir ${t}`} disabled={j === 0} onClick={() => moverItem(i, j, -1)} />
+                          <Button size="sm" variant="ghost" icon="down" aria-label={`Descer ${t}`} disabled={j === c.itens.length - 1} onClick={() => moverItem(i, j, 1)} />
+                          <Button size="sm" variant="ghost" icon="x" aria-label={`Apagar ${t}`} onClick={() => apagarItem(i, t)} />
+                        </span>
+                      </div>
+                    ))}
+                    <div className="itens-tabela-linha nova">
+                      <input value={n.texto} onChange={(e) => setNovo((p) => ({ ...p, [c.id]: { ...n, texto: e.target.value } }))} onKeyDown={(e) => e.key === 'Enter' && incluirItem(i, c.id)} placeholder="Novo item" aria-label={`Novo item de ${c.nome}`} />
+                      <NumberInput value={n.horas} onChange={(h) => setNovo((p) => ({ ...p, [c.id]: { ...n, horas: Math.max(0, h) } }))} min={0} aria-label="Horas do novo item" />
+                      <span className="itens-tabela-acoes">
+                        <Button size="sm" icon="plus" onClick={() => incluirItem(i, c.id)}>Incluir</Button>
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
-            <div className="form-grid">
-              <Field label="Frase de apresentação" span={4}>
-                <input value={c.resumo} onChange={(e) => mexer((cat) => void (cat[i].resumo = e.target.value))} placeholder="Ex.: Vender mais com previsibilidade." />
-              </Field>
-              <Field label="Itens (um por linha)" span={4}>
-                <textarea rows={Math.min(12, Math.max(4, c.itens.length + 1))} defaultValue={c.itens.join('\n')} onBlur={(e) => mexer((cat) => void (cat[i].itens = linhas(e.target.value)))} />
-              </Field>
-            </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
       <div style={{ marginTop: 14 }}>
         <Button icon="plus" onClick={nova}>Nova categoria</Button>
+      </div>
+    </Card>
+  );
+}
+
+/** Faixas de porte: o fator multiplica as horas do escopo conforme o número de funcionários do cliente. */
+function PorteEditor({ cfg }: { cfg: Config }) {
+  const mexer = (fn: (c: Config) => void) =>
+    update((d) => {
+      fn(d.config);
+    });
+  const faixas = cfg.faixasPorte;
+  const incluir = () =>
+    mexer((c) => {
+      const f = c.faixasPorte;
+      const ultimoLimite = f.length > 1 ? (f[f.length - 2].ate ?? 0) : 0;
+      f.splice(f.length - 1, 0, { ate: ultimoLimite + 10, fator: f[f.length - 1]?.fator ?? 1 });
+    });
+  return (
+    <Card title="Horas e porte">
+      <p className="muted" style={{ marginBottom: 14 }}>
+        As horas do catálogo valem para uma empresa pequena. No orçamento, o total do escopo é multiplicado pelo fator da faixa do cliente.
+      </p>
+      <div className="porte-lista">
+        {faixas.map((f, i) => {
+          const de = i > 0 ? (faixas[i - 1].ate ?? 0) + 1 : 0;
+          const ultima = i === faixas.length - 1;
+          return (
+            <div key={i} className="porte-linha">
+              <span className="porte-nome">
+                {ultima ? (
+                  de > 0 ? `Acima de ${de - 1}` : 'Qualquer porte'
+                ) : (
+                  <>
+                    {de > 0 ? `${de} a` : 'Até'}
+                    <NumberInput value={f.ate ?? 0} min={de || 1} onChange={(n) => mexer((c) => void (c.faixasPorte[i].ate = Math.max(de || 1, n)))} aria-label={`Limite da faixa ${i + 1}`} />
+                  </>
+                )}
+                <small>funcionários</small>
+              </span>
+              <span className="porte-fator">
+                <small>×</small>
+                <NumberInput value={f.fator} step={0.1} min={0.1} onChange={(n) => mexer((c) => void (c.faixasPorte[i].fator = Math.max(0.1, n)))} aria-label={`Fator da faixa ${i + 1}`} />
+              </span>
+              <Button size="sm" variant="ghost" icon="x" aria-label={`Apagar faixa ${i + 1}`} disabled={ultima} onClick={() => mexer((c) => void c.faixasPorte.splice(i, 1))} />
+            </div>
+          );
+        })}
+      </div>
+      <div className="row-between" style={{ marginTop: 12 }}>
+        <Button size="sm" icon="plus" onClick={incluir}>Nova faixa</Button>
+      </div>
+      <div className="form-grid" style={{ marginTop: 16 }}>
+        <Field label="Horas de um item digitado à mão" span={4} hint="Vale para itens incluídos só para um cliente; dá para ajustar no orçamento">
+          <NumberInput value={cfg.horasItemPadrao} min={0} onChange={(n) => mexer((c) => void (c.horasItemPadrao = Math.max(0, n)))} />
+        </Field>
       </div>
     </Card>
   );

@@ -66,7 +66,9 @@ const ateUTC = (data: string) => `${addDays(data, 1).replace(/-/g, '')}T025959Z`
 function regra(c: Consultoria, ultimo: string) {
   const dia = DIA_ICS[c.diaSemana];
   let r =
-    c.frequencia === 'semanal'
+    c.frequencia === 'duas'
+      ? `FREQ=WEEKLY;BYDAY=${[...new Set([dia, DIA_ICS[c.diaSemana2]])].join(',')}`
+      : c.frequencia === 'semanal'
       ? `FREQ=WEEKLY;BYDAY=${dia}`
       : c.frequencia === 'quinzenal'
         ? `FREQ=WEEKLY;INTERVAL=2;BYDAY=${dia}`

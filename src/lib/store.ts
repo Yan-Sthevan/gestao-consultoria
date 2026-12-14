@@ -39,12 +39,19 @@ function migrar(d: Partial<DB>): DB {
   const out: DB = { ...base, ...d, config: { ...base.config, ...(d.config ?? {}) } } as DB;
   // Catálogo antigo (as 5 frentes do site, num objeto) → a lista nova de categorias
   if (!Array.isArray(out.config.catalogo)) out.config.catalogo = structuredClone(CATALOGO_PADRAO);
+  // Horas por item (novas): as do catálogo padrão quando o texto do item é o mesmo
+  const horasPadrao: Record<string, number> = Object.assign({}, ...CATALOGO_PADRAO.map((c) => c.horas));
+  out.config.catalogo = out.config.catalogo.map((c) =>
+    c.horas ? c : { ...c, horas: Object.fromEntries(c.itens.filter((t) => t in horasPadrao).map((t) => [t, horasPadrao[t]])) },
+  );
   // Itens gravados com as frentes antigas ('gestao', 'operacional') passam para as categorias novas
   out.consultorias = out.consultorias.map((c) => ({
     ...c,
     linkKpi: c.linkKpi ?? '',
+    diaSemana2: c.diaSemana2 ?? (c.diaSemana + 2) % 7,
     escopo: c.escopo.map((i) => ({ ...i, frente: categoriaNova(i.frente, i.texto) })),
   }));
+  out.orcamentos = out.orcamentos.map((o) => (o.porte === undefined ? { ...o, porte: -1 } : o));
   out.orcamentos = out.orcamentos.map((o) => {
     if (!o.frentes.some((f) => f.frente === 'gestao' || f.frente === 'operacional')) return o;
     const grupos: OrcFrente[] = [];

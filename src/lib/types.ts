@@ -25,7 +25,8 @@ export interface Cliente {
   criadoEm: string;
 }
 
-export type Frequencia = 'semanal' | 'quinzenal' | 'mensal';
+/** 'duas' = dois encontros por semana (diaSemana e diaSemana2) */
+export type Frequencia = 'duas' | 'semanal' | 'quinzenal' | 'mensal';
 export type Modalidade = 'presencial' | 'online' | 'hibrido';
 export type StatusConsultoria = 'planejada' | 'andamento' | 'pausada' | 'concluida';
 
@@ -45,6 +46,7 @@ export interface Consultoria {
   fim: string; // '' = sem data de término
   frequencia: Frequencia;
   diaSemana: number; // 0 = domingo
+  diaSemana2: number; // segundo dia, só na frequência 'duas'
   semanaDoMes: number; // 1..4, 5 = última (só mensal)
   horario: string; // HH:MM
   duracaoH: number;
@@ -86,6 +88,8 @@ export type StatusOrcamento = 'rascunho' | 'enviado' | 'aprovado' | 'recusado';
 export interface OrcFrente {
   frente: Frente;
   itens: string[];
+  /** Horas dos itens digitados só para este cliente (os do catálogo usam as horas do catálogo) */
+  horas?: Record<string, number>;
 }
 
 export interface Orcamento {
@@ -102,6 +106,8 @@ export interface Orcamento {
   mostrarEtapas: boolean;
   frequencia: Frequencia;
   encontrosHoras: number;
+  /** Faixa de porte usada no cálculo de horas: índice em Config.faixasPorte, -1 = pelo nº de funcionários do cliente */
+  porte: number;
   modalidade: Modalidade;
   duracaoMeses: number;
   tipoInvestimento: 'mensal' | 'fechado';
@@ -119,6 +125,14 @@ export interface Categoria {
   nome: string;
   resumo: string;
   itens: string[];
+  /** Horas estimadas por item (chave = texto do item). Não aparecem para o cliente. */
+  horas: Record<string, number>;
+}
+
+/** Faixa de porte por número de funcionários; `ate` null = sem limite. O fator multiplica as horas do escopo. */
+export interface FaixaPorte {
+  ate: number | null;
+  fator: number;
 }
 
 export interface Config {
@@ -137,6 +151,9 @@ export interface Config {
   nomeAppKpi: string;
   /** Categorias de serviço, na ordem em que aparecem */
   catalogo: Categoria[];
+  /** Horas de um item digitado só para um cliente, até você ajustar */
+  horasItemPadrao: number;
+  faixasPorte: FaixaPorte[];
 }
 
 export interface DB {

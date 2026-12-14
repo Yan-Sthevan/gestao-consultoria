@@ -27,6 +27,11 @@ export function ocorrencias(c: Consultoria, de: string, ate: string): string[] {
   if (c.status === 'concluida' && !c.fim) return [];
   if (ini > fim) return [];
 
+  if (c.frequencia === 'duas') {
+    const datas = [...ocorrencias({ ...c, frequencia: 'semanal' }, de, ate), ...ocorrencias({ ...c, frequencia: 'semanal', diaSemana: c.diaSemana2 }, de, ate)];
+    return [...new Set(datas)].sort();
+  }
+
   const out: string[] = [];
   if (c.frequencia === 'mensal') {
     const d = fromISO(ini);
@@ -118,10 +123,14 @@ export function agenda(db: DB, de: string, ate: string, consultoriaId?: string):
   return eventos.sort((a, b) => (a.data + a.horario).localeCompare(b.data + b.horario));
 }
 
-export function textoFrequencia(c: Pick<Consultoria, 'frequencia' | 'diaSemana' | 'semanaDoMes' | 'horario'>) {
+export function textoFrequencia(c: Pick<Consultoria, 'frequencia' | 'diaSemana' | 'diaSemana2' | 'semanaDoMes' | 'horario'>) {
   const dia = DIAS[c.diaSemana];
   const masc = c.diaSemana === 0 || c.diaSemana === 6;
   const hora = c.horario ? ` · ${c.horario}` : '';
+  if (c.frequencia === 'duas') {
+    const [a, b] = [c.diaSemana, c.diaSemana2].sort((x, y) => ((x + 6) % 7) - ((y + 6) % 7)); // segunda primeiro
+    return a === b ? `${masc ? 'Todo' : 'Toda'} ${dia}${hora}` : `${a === 0 || a === 6 ? 'Todo' : 'Toda'} ${DIAS[a]} e ${DIAS[b]}${hora}`;
+  }
   if (c.frequencia === 'semanal') return `${masc ? 'Todo' : 'Toda'} ${dia}${hora}`;
   if (c.frequencia === 'quinzenal') return `${dia[0].toUpperCase() + dia.slice(1)}, a cada 15 dias${hora}`;
   const ord = c.semanaDoMes >= 5 ? (masc ? 'Último' : 'Última') : `${c.semanaDoMes}${masc ? 'º' : 'ª'}`;

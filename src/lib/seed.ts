@@ -42,7 +42,7 @@ export function dadosExemplo(): DB {
   const consultorias: Consultoria[] = [
     {
       id: uid(), clienteId: vv.id, titulo: 'Estruturação da gestão', status: 'andamento',
-      inicio: addMonths(h, -4), fim: addMonths(h, 8), frequencia: 'semanal', diaSemana: 2, semanaDoMes: 1,
+      inicio: addMonths(h, -4), fim: addMonths(h, 8), frequencia: 'semanal', diaSemana: 2, diaSemana2: 4, semanaDoMes: 1,
       horario: '08:30', duracaoH: 4, modalidade: 'presencial', valorMensal: 7500, diaVencimento: 10, orcamentoId: '', linkKpi: '', cor: 0,
       notas: 'Reunião de diretoria toda terça depois do encontro.',
       escopo: [
@@ -58,7 +58,7 @@ export function dadosExemplo(): DB {
     },
     {
       id: uid(), clienteId: nog.id, titulo: 'Comercial previsível', status: 'andamento',
-      inicio: addMonths(h, -3), fim: addMonths(h, 3), frequencia: 'quinzenal', diaSemana: 4, semanaDoMes: 1,
+      inicio: addMonths(h, -3), fim: addMonths(h, 3), frequencia: 'quinzenal', diaSemana: 4, diaSemana2: 6, semanaDoMes: 1,
       horario: '14:00', duracaoH: 3, modalidade: 'presencial', valorMensal: 4200, diaVencimento: 15, orcamentoId: '', linkKpi: '', cor: 1,
       notas: '',
       escopo: [
@@ -71,7 +71,7 @@ export function dadosExemplo(): DB {
     },
     {
       id: uid(), clienteId: agro.id, titulo: 'Acompanhamento mensal', status: 'andamento',
-      inicio: addMonths(h, -2), fim: '', frequencia: 'mensal', diaSemana: 3, semanaDoMes: 1,
+      inicio: addMonths(h, -2), fim: '', frequencia: 'mensal', diaSemana: 3, diaSemana2: 5, semanaDoMes: 1,
       horario: '09:00', duracaoH: 3, modalidade: 'online', valorMensal: 2800, diaVencimento: 5, orcamentoId: '', linkKpi: '', cor: 2,
       notas: 'Revisão dos números do mês anterior com o diretor.',
       escopo: [
@@ -123,7 +123,7 @@ export function dadosExemplo(): DB {
         { frente: 'pessoas', itens: ['Organograma', 'Cargos e descrições de função'] },
         { frente: 'operacoes', itens: ['Rotinas por setor', 'Indicadores de produção ou serviço', 'Reunião diária com líderes'] },
       ],
-      mostrarEtapas: true, frequencia: 'semanal', encontrosHoras: 4, modalidade: 'presencial', duracaoMeses: 6,
+      mostrarEtapas: true, frequencia: 'semanal', encontrosHoras: 4, porte: -1, modalidade: 'presencial', duracaoMeses: 6,
       tipoInvestimento: 'mensal', valor: 6800, desconto: 0, pagamento: config.pagamentoPadrao, condicoes: config.condicoesPadrao,
       status: 'enviado', consultoriaId: '', atualizadoEm: addDays(h, -5),
     },
@@ -131,7 +131,7 @@ export function dadosExemplo(): DB {
       id: uid(), numero: `${h.slice(0, 4)}-002`, clienteId: agro.id, contatoNome: 'Marcos Dallagnol', titulo: 'Acompanhamento mensal',
       data: addMonths(h, -2), validadeDias: 15, contexto: '', objetivos: '',
       frentes: [{ frente: 'financeiro', itens: ['DRE gerencial'] }],
-      mostrarEtapas: false, frequencia: 'mensal', encontrosHoras: 3, modalidade: 'online', duracaoMeses: 12,
+      mostrarEtapas: false, frequencia: 'mensal', encontrosHoras: 3, porte: -1, modalidade: 'online', duracaoMeses: 12,
       tipoInvestimento: 'mensal', valor: 2800, desconto: 0, pagamento: config.pagamentoPadrao, condicoes: config.condicoesPadrao,
       status: 'aprovado', consultoriaId: cAgro.id, atualizadoEm: addMonths(h, -2),
     },
@@ -139,7 +139,7 @@ export function dadosExemplo(): DB {
       id: uid(), numero: `${h.slice(0, 4)}-001`, clienteId: nog.id, contatoNome: 'Renata Nogara', titulo: 'Comercial previsível',
       data: addMonths(h, -3), validadeDias: 15, contexto: '', objetivos: '',
       frentes: [{ frente: 'comercial', itens: ['Política comercial', 'Implantação de CRM', 'Comissionamento', 'Funil de vendas e conversão', 'Rotina com a equipe de vendas'] }],
-      mostrarEtapas: true, frequencia: 'quinzenal', encontrosHoras: 3, modalidade: 'presencial', duracaoMeses: 6,
+      mostrarEtapas: true, frequencia: 'quinzenal', encontrosHoras: 3, porte: -1, modalidade: 'presencial', duracaoMeses: 6,
       tipoInvestimento: 'mensal', valor: 4200, desconto: 0, pagamento: config.pagamentoPadrao, condicoes: config.condicoesPadrao,
       status: 'aprovado', consultoriaId: cNog.id, atualizadoEm: addMonths(h, -3),
     },
