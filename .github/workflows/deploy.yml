@@ -1,36 +1,42 @@
-# Publica o app no GitHub Pages a cada push no main.
-name: Publicar
+name: Publicar via FTP
 
 on:
   push:
     branches: [main]
   workflow_dispatch:
 
-permissions:
-  contents: read
-  pages: write
-  id-token: write
-
 concurrency:
-  group: pages
-  cancel-in-progress: true
+  group: deploy
+  cancel-in-progress: false
 
 jobs:
-  publicar:
+  deploy:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
+
       - run: npm ci
       - run: npm run build
-      - uses: actions/upload-pages-artifact@v3
+
+      # A pasta de destino é obrigatória para não sobrescrever outro site no mesmo servidor.
+      - name: Conferir pasta de destino
+        env:
+          DESTINO: ${{ secrets.FTP_SERVER_DIR }}
+        run: |
+          if [ -z "$DESTINO" ]; then
+            echo "::error::Crie o secret FTP_SERVER_DIR com a pasta do app no servidor (ex.: /public_html/gestao/). Se o usuário FTP já entra direto na pasta do app, use ./"
+            exit 1
+          fi
+
+      - uses: SamKirkland/FTP-Deploy-Action@v4.3.5
         with:
-          path: dist
-      - id: deploy
-        uses: actions/deploy-pages@v4
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          server-dir: ${{ secrets.FTP_SERVER_DIR }}
+          local-dir: ./dist/

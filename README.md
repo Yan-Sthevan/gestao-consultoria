@@ -19,7 +19,7 @@ O visual junta a estrutura dos apps V3 (menu lateral, neutros pedra, cartões fi
 
 ## No ar
 
-- **App:** https://yansthevan.github.io/gestao-consultoria/ (publica sozinho a cada push no `main`, pelo GitHub Actions)
+- **App:** publica sozinho a cada push no `main`, por FTP (`.github/workflows/deploy.yml`). O workflow usa os secrets `FTP_SERVER`, `FTP_USERNAME`, `FTP_PASSWORD` e `FTP_SERVER_DIR` (pasta do app no servidor, terminando em `/`).
 - **Banco e login:** Supabase, projeto `frahhzsmklwunlxformm`
 
 ## Onde ficam os dados
