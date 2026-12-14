@@ -48,7 +48,7 @@ export default function Consultorias() {
                 { value: 'lista', label: 'Lista', icon: 'list' },
               ]}
             />
-            <Button icon="calendar" onClick={() => setIcs(true)}>Levar para a agenda</Button>
+            <Button icon="calendar" onClick={() => setIcs(true)}>Assinar na agenda</Button>
             <Button variant="primary" icon="plus" onClick={() => setNova(true)} disabled={!db.clientes.length}>Nova consultoria</Button>
           </>
         }

@@ -89,12 +89,11 @@ export const CONFIG_PADRAO: Config = {
   pix: '',
   validadePadrao: 15,
   pagamentoPadrao: 'Mensalidade via PIX ou boleto, com vencimento no dia 10 de cada mês.',
-  condicoesPadrao: [
-    'Despesas de deslocamento fora de Chapecó são cobradas à parte, mediante aprovação prévia.',
-    'Encontros cancelados com menos de 24 horas de antecedência são considerados realizados.',
-    'O contrato pode ser encerrado por qualquer das partes com 30 dias de aviso.',
+  condicoesPadrao:
+    'Despesas de deslocamento fora de Chapecó são cobradas à parte, mediante aprovação prévia.\n' +
+    'Encontros cancelados com menos de 24 horas de antecedência são considerados realizados.\n' +
+    'O contrato pode ser encerrado por qualquer das partes com 30 dias de aviso.\n' +
     'Todas as informações da empresa são tratadas com sigilo.',
-  ].join('\n'),
   proximoNumero: 1,
   nomeAppKpi: 'App de indicadores',
   catalogo: CATALOGO_PADRAO,

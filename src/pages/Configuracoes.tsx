@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { getDB, limparTudo, restaurarExemplo, substituir, update, useDB } from '../lib/store';
+import { getDB, limparTudo, restaurarExemplo, substituir, update, useDB, useMeta } from '../lib/store';
 import { FRENTES, type Config, type DB } from '../lib/types';
 import { linhas } from '../lib/format';
 import { hoje } from '../lib/dates';
@@ -7,6 +7,7 @@ import { Badge, Button, Card, confirmar, Field, NumberInput, PageHeader } from '
 
 export default function Configuracoes() {
   const db = useDB();
+  const meta = useMeta();
   const cfg = db.config;
   const arquivo = useRef<HTMLInputElement>(null);
   const [msg, setMsg] = useState('');
@@ -122,7 +123,11 @@ export default function Configuracoes() {
           </Card>
 
           <Card title="Dados" action={db.exemplo && <Badge tom="copper">Com dados de exemplo</Badge>}>
-            <p className="muted" style={{ marginBottom: 12 }}>Por enquanto tudo fica salvo neste navegador. Exporte um backup de vez em quando.</p>
+            <p className="muted" style={{ marginBottom: 12 }}>
+              {meta.email
+                ? <>Tudo fica salvo na nuvem, na conta <b>{meta.email}</b>, e acessível no computador e no celular. O backup é uma cópia extra.</>
+                : 'Tudo fica salvo neste navegador. Exporte um backup de vez em quando.'}
+            </p>
             <div className="stack" style={{ gap: 8 }}>
               <Button icon="download" onClick={exportar}>Exportar backup</Button>
               <Button icon="upload" onClick={() => arquivo.current?.click()}>Importar backup</Button>

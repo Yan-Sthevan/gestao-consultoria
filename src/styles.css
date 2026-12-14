@@ -83,6 +83,7 @@ h1, h2, h3, p { margin: 0; }
 .nav-count.alert { background: var(--copper); color: #fff; }
 .sidebar-foot { margin-top: auto; display: flex; align-items: center; gap: 10px; padding: 14px 8px 0; border-top: 1px solid #2A2A2A; }
 .sidebar-foot .who { display: flex; flex-direction: column; min-width: 0; font-size: 13px; }
+.sidebar-foot .who small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sidebar-foot .who small { color: #9A9A9A; font-size: 12px; }
 .sidebar-foot .avatar { background: #2A2A2A; color: var(--paper); font-family: var(--serif); font-size: 13px; font-weight: 400; }
 
@@ -402,3 +403,42 @@ button.list-item { width: 100%; border: 0; background: none; text-align: left; c
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* ── Acesso (login) — no clima da capa do site ─────────────────── */
+.acesso { min-height: 100vh; background: var(--ink); color: var(--paper); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 48px 20px; }
+.acesso-box { width: 100%; max-width: 380px; animation: rise .5s var(--ease) both; }
+.acesso-yb { font-family: var(--serif); font-size: 30px; line-height: 1; display: inline-block; }
+.acesso-yb.pulsa { animation: pulsa 1.4s ease-in-out infinite; }
+@keyframes pulsa { 50% { opacity: .35; } }
+.acesso h1 { margin-top: 36px; font-family: var(--serif); font-weight: 400; font-size: 44px; line-height: 1.02; letter-spacing: -0.01em; }
+.acesso h1 em { color: var(--copper); }
+.acesso-form { display: flex; flex-direction: column; gap: 14px; }
+.acesso-form label { display: flex; flex-direction: column; gap: 6px; }
+.acesso-form label span { font-size: 12.5px; color: #9A9A9A; }
+.acesso .acesso-form input { height: 44px; background: #161616; border-color: #2A2A2A; color: var(--paper); box-shadow: none; font-size: 15px; }
+.acesso .acesso-form input:focus { border-color: var(--copper); box-shadow: 0 0 0 3px rgba(181, 100, 60, .25); }
+.acesso-btn { height: 44px; border: 0; border-radius: var(--r); background: var(--paper); color: var(--ink); font-weight: 500; font-size: 14.5px; cursor: pointer; margin-top: 6px; width: 100%; }
+.acesso-btn:hover { background: #fff; }
+.acesso-btn:disabled { opacity: .6; cursor: wait; }
+.acesso-btn.ghost { background: transparent; color: var(--paper); box-shadow: inset 0 0 0 1px #3A3A3A; }
+.acesso-btn.ghost:hover { box-shadow: inset 0 0 0 1px #6A6A6A; }
+.acesso-links { display: flex; justify-content: space-between; gap: 12px; margin-top: 20px; }
+.acesso-links button { background: none; border: 0; color: #9A9A9A; font-size: 13px; cursor: pointer; padding: 6px 0; }
+.acesso-links button:hover { color: var(--paper); }
+.acesso-msg { font-size: 13px; color: #9A9A9A; line-height: 1.5; }
+.acesso-msg.ok { color: #C9D8C9; }
+.acesso-msg.erro { color: #F0A898; }
+.acesso-texto { color: #C8C8C8; line-height: 1.6; margin-bottom: 20px; }
+.acesso-texto b { color: var(--paper); font-weight: 500; }
+.acesso-opcoes { display: flex; flex-direction: column; gap: 8px; }
+.acesso-pe { margin-top: 56px; font-size: 10.5px; letter-spacing: .3em; text-transform: uppercase; color: #6A6A6A; font-weight: 300; text-align: center; }
+
+.sinc { display: flex; align-items: center; gap: 7px; padding: 0 10px 10px; font-size: 12px; color: #8A8A8A; }
+.sinc i { width: 7px; height: 7px; border-radius: 9px; background: #4A7A5C; flex-shrink: 0; }
+.sinc.salvando i { background: #C8C8C8; animation: pulsa 1s infinite; }
+.sinc.pendente i, .sinc.erro i { background: var(--copper); }
+.sinc button { background: none; border: 0; color: #C8C8C8; text-decoration: underline; cursor: pointer; font-size: 12px; padding: 0; }
+.sair { margin-left: auto; display: flex; align-items: center; justify-content: center; width: 30px; height: 30px; border: 0; border-radius: 7px; background: transparent; color: #9A9A9A; cursor: pointer; }
+.sair:hover { background: #1F1F1F; color: var(--paper); }
+.btn.disabled { opacity: .45; pointer-events: none; }
+.link-btn { background: none; border: 0; padding: 0; color: var(--copper-ink); text-decoration: underline; cursor: pointer; font: inherit; }

@@ -1,50 +1,113 @@
-import { useDB } from '../lib/store';
-import { agenda } from '../lib/schedule';
-import { addMonths, hoje } from '../lib/dates';
-import { baixarICS } from '../lib/ical';
+import { useEffect, useState } from 'react';
+import { supabase, URL_SUPABASE } from '../lib/supabase';
 import { Button, Modal } from './ui';
+import { Icon } from './Icon';
 
-export function AgendaModal({ consultoriaId, onClose }: { consultoriaId?: string; onClose: () => void }) {
-  const db = useDB();
-  const lista = db.consultorias.filter((c) => (consultoriaId ? c.id === consultoriaId : c.status !== 'concluida'));
-  const proximos = agenda(db, hoje(), addMonths(hoje(), 3), consultoriaId).filter((e) => e.situacao !== 'cancelado').length;
+/** Link secreto da agenda por assinatura (iCal), servido pela função agenda-ics. */
+async function obterToken(novo = false): Promise<string> {
+  const sb = supabase!;
+  if (novo) {
+    const { error } = await sb.from('agenda_token').delete().not('token', 'is', null);
+    if (error) throw error;
+  } else {
+    const { data, error } = await sb.from('agenda_token').select('token').maybeSingle();
+    if (error) throw error;
+    if (data) return data.token;
+  }
+  const { data, error } = await sb.from('agenda_token').insert({}).select('token').single();
+  if (error) throw error;
+  return data.token;
+}
+
+export function AgendaModal({ onClose }: { onClose: () => void }) {
+  const [token, setToken] = useState('');
+  const [erro, setErro] = useState('');
+  const [copiado, setCopiado] = useState(false);
+  const [trocando, setTrocando] = useState(false);
+
+  useEffect(() => {
+    if (!supabase) return;
+    obterToken()
+      .then(setToken)
+      .catch((e) => setErro((e as Error).message));
+  }, []);
+
+  const https = token ? `${URL_SUPABASE}/functions/v1/agenda-ics?t=${token}` : '';
+  const webcal = https.replace(/^https:/, 'webcal:');
+  const google = `https://calendar.google.com/calendar/render?cid=${encodeURIComponent(webcal)}`;
+
+  const copiar = async () => {
+    try {
+      await navigator.clipboard.writeText(https);
+      setCopiado(true);
+      setTimeout(() => setCopiado(false), 2000);
+    } catch {
+      (document.getElementById('link-agenda') as HTMLInputElement | null)?.select();
+    }
+  };
+
+  const trocar = async () => {
+    if (!window.confirm('Gerar um link novo? O link atual para de funcionar e você vai precisar assinar de novo em cada agenda.')) return;
+    setTrocando(true);
+    try {
+      setToken(await obterToken(true));
+    } catch (e) {
+      setErro((e as Error).message);
+    } finally {
+      setTrocando(false);
+    }
+  };
 
   return (
-    <Modal
-      title="Levar para a sua agenda"
-      onClose={onClose}
-      footer={
+    <Modal title="Assinar na sua agenda" onClose={onClose} footer={<Button variant="ghost" onClick={onClose}>Fechar</Button>}>
+      {!supabase ? (
+        <p className="muted">A agenda por assinatura precisa do login, porque o link lê os dados salvos na nuvem.</p>
+      ) : (
         <>
-          <Button variant="ghost" onClick={onClose}>Fechar</Button>
-          <Button variant="primary" icon="download" onClick={() => baixarICS(db, consultoriaId)}>
-            Baixar arquivo .ics
-          </Button>
+          <p>
+            Assine este link uma vez no Google Agenda, no Apple Calendário ou no Outlook. As consultorias aparecem como eventos que se repetem, com
+            remarcações, cancelamentos e anotações, e <b>a agenda se atualiza sozinha</b> quando você muda algo aqui.
+          </p>
+
+          <div className="row">
+            <input id="link-agenda" readOnly value={https || (erro ? '' : 'Gerando link…')} onFocus={(e) => e.target.select()} aria-label="Link da agenda" className="mono" style={{ fontSize: 12 }} />
+            <Button icon={copiado ? 'check' : 'copy'} onClick={copiar} disabled={!token}>{copiado ? 'Copiado' : 'Copiar'}</Button>
+          </div>
+          {erro && <p className="field-hint" style={{ color: 'var(--red)' }}>Não foi possível gerar o link: {erro}</p>}
+
+          <div className="row" style={{ flexWrap: 'wrap' }}>
+            <a className={`btn btn-primary ${token ? '' : 'disabled'}`} href={google} target="_blank" rel="noopener noreferrer" aria-disabled={!token}>
+              <Icon name="external" size={15} stroke={2} /> Adicionar no Google Agenda
+            </a>
+            <a className={`btn btn-secondary ${token ? '' : 'disabled'}`} href={webcal} aria-disabled={!token}>
+              <Icon name="calendar" size={15} stroke={2} /> Abrir no Apple Calendário / Outlook
+            </a>
+          </div>
+
+          <div className="stack" style={{ gap: 10 }}>
+            <div>
+              <p className="section-label" style={{ margin: '0 0 4px' }}>Google Agenda</p>
+              <p className="muted">Use o botão acima ou, no computador: Outras agendas → + → Do URL → cole o link. O Google busca as mudanças algumas vezes por dia.</p>
+            </div>
+            <div>
+              <p className="section-label" style={{ margin: '0 0 4px' }}>iPhone e Mac</p>
+              <p className="muted">Toque no botão “Abrir no Apple Calendário”, ou em Ajustes → Calendário → Contas → Adicionar conta → Outra → Adicionar calendário assinado. Dá para escolher de quanto em quanto tempo atualizar.</p>
+            </div>
+            <div>
+              <p className="section-label" style={{ margin: '0 0 4px' }}>Outlook</p>
+              <p className="muted">Adicionar calendário → Assinar da Web → cole o link.</p>
+            </div>
+          </div>
+
+          <p className="field-hint">
+            O link é pessoal: quem tiver ele vê os seus encontros. Se ele vazar,{' '}
+            <button type="button" className="link-btn" onClick={trocar} disabled={trocando || !token}>
+              {trocando ? 'gerando…' : 'gere um link novo'}
+            </button>{' '}
+            e o antigo para de funcionar.
+          </p>
         </>
-      }
-    >
-      <p>
-        O arquivo segue o padrão iCal e funciona no Google Agenda, Apple Calendário e Outlook. Cada consultoria entra como um evento que se repete
-        ({lista.length === 1 ? '1 consultoria' : `${lista.length} consultorias`}, {proximos} encontros nos próximos 3 meses), já com remarcações,
-        cancelamentos e anotações.
-      </p>
-      <div className="stack" style={{ gap: 12 }}>
-        <div>
-          <p className="section-label" style={{ margin: '0 0 4px' }}>Google Agenda</p>
-          <p className="muted">No computador: engrenagem → Configurações → Importar e exportar → escolha o arquivo. Dica: crie antes uma agenda “Consultorias” e importe nela.</p>
-        </div>
-        <div>
-          <p className="section-label" style={{ margin: '0 0 4px' }}>iPhone e Mac</p>
-          <p className="muted">Abra o arquivo (AirDrop, e-mail ou Arquivos) e toque em “Adicionar tudo”. No Mac: Calendário → Arquivo → Importar.</p>
-        </div>
-        <div>
-          <p className="section-label" style={{ margin: '0 0 4px' }}>Outlook</p>
-          <p className="muted">Arquivo → Abrir e exportar → Importar/Exportar. No Outlook web: Adicionar calendário → Carregar do arquivo.</p>
-        </div>
-      </div>
-      <p className="field-hint">
-        Importar faz uma cópia: o que mudar aqui depois não vai sozinho para a agenda. Para atualizar, apague a agenda “Consultorias” e importe o
-        arquivo novo. A atualização automática, por assinatura, chega quando os dados estiverem no servidor.
-      </p>
+      )}
     </Modal>
   );
 }

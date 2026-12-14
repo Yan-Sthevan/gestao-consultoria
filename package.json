@@ -7,9 +7,11 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "build:fn": "esbuild src/lib/ical.ts --bundle --format=esm --platform=neutral --target=es2022 --outfile=supabase/functions/agenda-ics/ical.js --banner:js=\"// Gerado por npm run build:fn a partir de src/lib/ical.ts. Não edite.\""
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.120.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
@@ -17,6 +19,7 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
+    "esbuild": "^0.28.2",
     "typescript": "~5.9",
     "vite": "^8.4.3"
   }
