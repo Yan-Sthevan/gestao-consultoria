@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { update, useDB } from '../lib/store';
-import { agenda, progresso, textoFrequencia, type Evento } from '../lib/schedule';
+import { agenda, progresso, textoFrequencia, totalEncontros, type Evento } from '../lib/schedule';
 import { addDays, fmtData, hoje } from '../lib/dates';
 import { fmtBRL, normalizarUrl, uid } from '../lib/format';
 import { CORES, MODALIDADE_LABEL, categoria, ordenarCategorias } from '../lib/catalog';
@@ -217,11 +217,12 @@ export default function ConsultoriaDetalhe({ id }: { id: string }) {
             <dl className="kv">
               <dt>Situação</dt><dd><Badge tom={STATUS_CONSULTORIA[c.status].tom}>{STATUS_CONSULTORIA[c.status].label}</Badge></dd>
               <dt>Frequência</dt><dd>{textoFrequencia(c)}</dd>
-              <dt>Duração</dt><dd>{c.duracaoH}h por encontro</dd>
+              <dt>Encontros</dt><dd>{c.duracaoH}h cada</dd>
+              <dt>Contrato</dt><dd>{c.meses} {c.meses === 1 ? 'mês' : 'meses'} · {totalEncontros(c)} encontros</dd>
               <dt>Modalidade</dt><dd>{MODALIDADE_LABEL[c.modalidade]}</dd>
               <dt>Início</dt><dd>{fmtData(c.inicio)}</dd>
               <dt>Término</dt><dd>{c.fim ? fmtData(c.fim) : 'Sem prazo'}</dd>
-              <dt>Realizados</dt><dd className="num">{realizados} encontros · {realizados * c.duracaoH}h</dd>
+              <dt>Realizados</dt><dd className="num">{realizados} de {totalEncontros(c)} · {realizados * c.duracaoH}h</dd>
             </dl>
           </Card>
           <Card title="Valores">

@@ -1,5 +1,6 @@
 import type { Cliente, Consultoria, DB, Encontro, Pagamento } from './types';
-import { addDays, diasNoMes, diffDays, DIAS, fromISO, hoje, mesKey, pad, toISO, weekday } from './dates';
+import { addDays, addMonths, diasNoMes, diffDays, DIAS, fromISO, hoje, mesKey, pad, toISO, weekday } from './dates';
+import { ENCONTROS_POR_MES } from './horas';
 
 /** n-ésimo dia da semana do mês (n = 5 → último). */
 export function nthWeekday(ano: number, mes0: number, dia: number, n: number): string {
@@ -61,6 +62,24 @@ export function ocorrencias(c: Consultoria, de: string, ate: string): string[] {
   }
   return out;
 }
+
+type Programacao = Pick<Consultoria, 'inicio' | 'frequencia' | 'diaSemana' | 'diaSemana2' | 'semanaDoMes' | 'meses'>;
+
+/** Nº de encontros do contrato: frequência × meses (52 semanas no ano), como no cálculo de horas do orçamento. */
+export const totalEncontros = (c: Programacao) => Math.max(1, Math.round(ENCONTROS_POR_MES[c.frequencia] * (c.meses || 1)));
+
+/** Datas de todos os encontros do contrato, a partir do início. */
+export function datasDoContrato(c: Programacao): string[] {
+  if (!c.inicio) return [];
+  const base = { ...c, status: 'andamento', fim: '' } as Consultoria;
+  return ocorrencias(base, c.inicio, addMonths(c.inicio, (c.meses || 1) + 3)).slice(0, totalEncontros(c));
+}
+
+/** Término = dia do último encontro do contrato. */
+export const fimDoContrato = (c: Programacao) => datasDoContrato(c).at(-1) ?? (c.inicio ? addMonths(c.inicio, c.meses || 1) : '');
+
+/** Meses entre duas datas (para contratos antigos, que tinham só o término). */
+export const mesesEntre = (a: string, b: string) => Math.max(1, Math.round(diffDays(a, b) / 30.44));
 
 export type SituacaoEvento = 'previsto' | 'realizado' | 'cancelado' | 'pendente';
 
@@ -166,6 +185,8 @@ export function cobrancas(db: DB, competencia: string): Cobranca[] {
       c.inicio &&
       mesKey(c.inicio) <= competencia &&
       (!c.fim || mesKey(c.fim) >= competencia) &&
+      // uma mensalidade por mês de contrato, a partir do mês de início
+      (!c.meses || competencia < mesKey(addMonths(`${mesKey(c.inicio)}-01`, c.meses))) &&
       c.status !== 'planejada' &&
       (c.status !== 'pausada' || competencia < mesKey(hoje()));
     if (!dentro && !pg) continue;

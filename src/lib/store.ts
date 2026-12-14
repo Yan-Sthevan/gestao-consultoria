@@ -3,6 +3,7 @@ import type { DB } from './types';
 import { CONFIG_PADRAO, CATALOGO_PADRAO, categoriaNova } from './catalog';
 import type { OrcFrente } from './types';
 import { dadosExemplo } from './seed';
+import { fimDoContrato, mesesEntre } from './schedule';
 import { supabase } from './supabase';
 
 /* ────────────────────────────────────────────────────────────────
@@ -45,6 +46,15 @@ function migrar(d: Partial<DB>): DB {
     c.horas ? c : { ...c, horas: Object.fromEntries(c.itens.filter((t) => t in horasPadrao).map((t) => [t, horasPadrao[t]])) },
   );
   // Itens gravados com as frentes antigas ('gestao', 'operacional') passam para as categorias novas
+  // Contratos sem duração (antes o término podia ficar vazio = sem prazo): a duração vem do orçamento
+  // de origem ou do término; o término passa a ser o último encontro previsto.
+  out.consultorias = out.consultorias.map((c) => {
+    if (c.meses) return c;
+    const orc = out.orcamentos.find((o) => o.id === c.orcamentoId);
+    const meses = orc?.duracaoMeses || (c.fim && c.inicio ? mesesEntre(c.inicio, c.fim) : 6);
+    const x = { ...c, meses, diaSemana2: c.diaSemana2 ?? (c.diaSemana + 2) % 7 };
+    return c.fim ? x : { ...x, fim: fimDoContrato(x) };
+  });
   out.consultorias = out.consultorias.map((c) => ({
     ...c,
     linkKpi: c.linkKpi ?? '',
