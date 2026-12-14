@@ -1,0 +1,191 @@
+import type { Cliente, Consultoria, DB, Encontro, Pagamento } from './types';
+import { addDays, diasNoMes, diffDays, DIAS, fromISO, hoje, mesKey, pad, toISO, weekday } from './dates';
+
+/** n-ésimo dia da semana do mês (n = 5 → último). */
+export function nthWeekday(ano: number, mes0: number, dia: number, n: number): string {
+  if (n >= 5) {
+    const d = new Date(ano, mes0, diasNoMes(ano, mes0));
+    while (d.getDay() !== dia) d.setDate(d.getDate() - 1);
+    return toISO(d);
+  }
+  const d = new Date(ano, mes0, 1);
+  while (d.getDay() !== dia) d.setDate(d.getDate() + 1);
+  d.setDate(d.getDate() + (n - 1) * 7);
+  return toISO(d);
+}
+
+/** Datas programadas pela frequência da consultoria dentro de [de, ate]. */
+export function ocorrencias(c: Consultoria, de: string, ate: string): string[] {
+  if (!c.inicio) return [];
+  const ini = c.inicio > de ? c.inicio : de;
+  let fim = c.fim && c.fim < ate ? c.fim : ate;
+  // pausada: mantém o histórico, não projeta nada daqui pra frente
+  if (c.status === 'pausada') {
+    const ontem = addDays(hoje(), -1);
+    if (ontem < fim) fim = ontem;
+  }
+  if (c.status === 'concluida' && !c.fim) return [];
+  if (ini > fim) return [];
+
+  const out: string[] = [];
+  if (c.frequencia === 'mensal') {
+    const d = fromISO(ini);
+    let ano = d.getFullYear();
+    let mes = d.getMonth();
+    for (let i = 0; i < 240; i++) {
+      const data = nthWeekday(ano, mes, c.diaSemana, c.semanaDoMes);
+      if (data > fim) break;
+      if (data >= ini) out.push(data);
+      mes++;
+      if (mes > 11) {
+        mes = 0;
+        ano++;
+      }
+    }
+    return out;
+  }
+
+  const passo = c.frequencia === 'semanal' ? 7 : 14;
+  let primeira = c.inicio;
+  while (weekday(primeira) !== c.diaSemana) primeira = addDays(primeira, 1);
+  let d = primeira;
+  if (d < ini) d = addDays(d, Math.ceil(diffDays(d, ini) / passo) * passo);
+  while (d <= fim) {
+    out.push(d);
+    d = addDays(d, passo);
+  }
+  return out;
+}
+
+export type SituacaoEvento = 'previsto' | 'realizado' | 'cancelado' | 'pendente';
+
+export interface Evento {
+  chave: string;
+  consultoria: Consultoria;
+  cliente?: Cliente;
+  data: string;
+  horario: string;
+  origem: string;
+  situacao: SituacaoEvento;
+  remarcado: boolean;
+  encontro?: Encontro;
+}
+
+function situacao(data: string, e?: Encontro): SituacaoEvento {
+  if (e && e.status !== 'previsto') return e.status;
+  return data < hoje() ? 'pendente' : 'previsto';
+}
+
+/** Agenda combinada: ocorrências da frequência + encontros registrados/remarcados/extras. */
+export function agenda(db: DB, de: string, ate: string, consultoriaId?: string): Evento[] {
+  const eventos: Evento[] = [];
+  const clientes = new Map(db.clientes.map((c) => [c.id, c]));
+  const lista = consultoriaId ? db.consultorias.filter((c) => c.id === consultoriaId) : db.consultorias;
+  const ids = new Set(lista.map((c) => c.id));
+  const registrados = new Set(db.encontros.filter((e) => e.origem).map((e) => `${e.consultoriaId}|${e.origem}`));
+
+  for (const c of lista) {
+    for (const data of ocorrencias(c, de, ate)) {
+      if (registrados.has(`${c.id}|${data}`)) continue;
+      eventos.push({
+        chave: `${c.id}|${data}`,
+        consultoria: c,
+        cliente: clientes.get(c.clienteId),
+        data,
+        horario: c.horario,
+        origem: data,
+        situacao: situacao(data),
+        remarcado: false,
+      });
+    }
+  }
+  const porId = new Map(db.consultorias.map((c) => [c.id, c]));
+  for (const e of db.encontros) {
+    if (!ids.has(e.consultoriaId) || e.data < de || e.data > ate) continue;
+    const c = porId.get(e.consultoriaId)!;
+    eventos.push({
+      chave: e.id,
+      consultoria: c,
+      cliente: clientes.get(c.clienteId),
+      data: e.data,
+      horario: e.horario || c.horario,
+      origem: e.origem,
+      situacao: situacao(e.data, e),
+      remarcado: !!e.origem && e.origem !== e.data,
+      encontro: e,
+    });
+  }
+  return eventos.sort((a, b) => (a.data + a.horario).localeCompare(b.data + b.horario));
+}
+
+export function textoFrequencia(c: Pick<Consultoria, 'frequencia' | 'diaSemana' | 'semanaDoMes' | 'horario'>) {
+  const dia = DIAS[c.diaSemana];
+  const masc = c.diaSemana === 0 || c.diaSemana === 6;
+  const hora = c.horario ? ` · ${c.horario}` : '';
+  if (c.frequencia === 'semanal') return `${masc ? 'Todo' : 'Toda'} ${dia}${hora}`;
+  if (c.frequencia === 'quinzenal') return `${dia[0].toUpperCase() + dia.slice(1)}, a cada 15 dias${hora}`;
+  const ord = c.semanaDoMes >= 5 ? (masc ? 'Último' : 'Última') : `${c.semanaDoMes}${masc ? 'º' : 'ª'}`;
+  return `${ord} ${dia} do mês${hora}`;
+}
+
+export function progresso(c: Consultoria) {
+  const total = c.escopo.length;
+  const feitos = c.escopo.filter((i) => i.feito).length;
+  return { total, feitos, pct: total ? Math.round((feitos / total) * 100) : 0 };
+}
+
+export interface Cobranca {
+  chave: string;
+  consultoria: Consultoria;
+  cliente?: Cliente;
+  competencia: string;
+  vencimento: string;
+  valor: number;
+  pagamento?: Pagamento;
+  situacao: 'pago' | 'aberto' | 'atrasado';
+}
+
+/** Mensalidades da competência (YYYY-MM), geradas pelo valor mensal das consultorias. */
+export function cobrancas(db: DB, competencia: string): Cobranca[] {
+  const [ano, mes] = competencia.split('-').map(Number);
+  const clientes = new Map(db.clientes.map((c) => [c.id, c]));
+  const out: Cobranca[] = [];
+  for (const c of db.consultorias) {
+    const pg = db.pagamentos.find((p) => p.consultoriaId === c.id && p.competencia === competencia);
+    const dentro =
+      c.valorMensal > 0 &&
+      c.inicio &&
+      mesKey(c.inicio) <= competencia &&
+      (!c.fim || mesKey(c.fim) >= competencia) &&
+      c.status !== 'planejada' &&
+      (c.status !== 'pausada' || competencia < mesKey(hoje()));
+    if (!dentro && !pg) continue;
+    const dia = Math.min(c.diaVencimento || 10, diasNoMes(ano, mes - 1));
+    const vencimento = `${competencia}-${pad(dia)}`;
+    const pago = !!pg?.pagoEm;
+    out.push({
+      chave: `${c.id}|${competencia}`,
+      consultoria: c,
+      cliente: clientes.get(c.clienteId),
+      competencia,
+      vencimento,
+      valor: pg ? pg.valor : c.valorMensal,
+      pagamento: pg,
+      situacao: pago ? 'pago' : vencimento < hoje() ? 'atrasado' : 'aberto',
+    });
+  }
+  return out.sort((a, b) => a.vencimento.localeCompare(b.vencimento));
+}
+
+/** Mensalidades vencidas e não pagas, nos últimos 12 meses. */
+export function atrasadas(db: DB): Cobranca[] {
+  const out: Cobranca[] = [];
+  const d = fromISO(hoje());
+  for (let i = 0; i < 12; i++) {
+    const k = `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
+    out.push(...cobrancas(db, k).filter((c) => c.situacao === 'atrasado'));
+    d.setDate(1);
+    d.setMonth(d.getMonth() - 1);
+  }
+  return out;
+}
