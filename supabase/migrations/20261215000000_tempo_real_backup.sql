@@ -1,3 +1,4 @@
+-- aplicada no projeto em 15/12/2026 (tempo_real_backup)
 -- YB Gestão: avisos em tempo real e backup semanal automático.
 
 -- ── 1. Tempo real ───────────────────────────────────────────────────────
