@@ -175,8 +175,6 @@ export default function OrcamentoEditor({ id }: { id: string }) {
                   <span>Mostrar as quatro etapas (Diagnóstico, Plano, Execução, Acompanhamento)</span>
                 </label>
               </Card>
-
-              <PreviaHoras db={db} o={o} cli={cli} />
             </>
           )}
           {aba === 'formato' && (
@@ -215,6 +213,8 @@ export default function OrcamentoEditor({ id }: { id: string }) {
                   <span>Mostrar a nota sobre o trabalho fora dos encontros (o texto fica em Configurações)</span>
                 </label>
               </Card>
+
+              <PreviaHoras db={db} o={o} cli={cli} />
 
               <Card title="Investimento">
                 <div className="form-grid">
