@@ -76,17 +76,8 @@ export default function OrcamentoEditor({ id }: { id: string }) {
         }
         actions={
           <>
-            <select value={o.status} onChange={(e) => set('status', e.target.value as StatusOrcamento)} aria-label="Situação" style={{ width: 140 }}>
-              {Object.entries(STATUS_ORCAMENTO).map(([k, v]) => (
-                <option key={k} value={k}>{v.label}</option>
-              ))}
-            </select>
             <Button icon="copy" onClick={() => ir(`orcamentos/${duplicarOrcamento(o)}`)}>Duplicar</Button>
-            {o.consultoriaId ? (
-              <a className={btn('secondary', 'md')} href={`#/consultorias/${o.consultoriaId}`}>Ver consultoria</a>
-            ) : (
-              o.status === 'aprovado' && <Button icon="convert" onClick={converter}>Virar consultoria</Button>
-            )}
+            {o.consultoriaId && <a className={btn('secondary', 'md')} href={`#/consultorias/${o.consultoriaId}`}>Ver consultoria</a>}
             <a className={btn('primary', 'md')} href={`#/orcamentos/${o.id}/imprimir`}>Imprimir / PDF</a>
           </>
         }
@@ -249,6 +240,8 @@ export default function OrcamentoEditor({ id }: { id: string }) {
                   <textarea rows={5} value={o.condicoes} onChange={(e) => set('condicoes', e.target.value)} />
                 </Field>
               </Card>
+
+              <Situacao o={o} onConverter={converter} />
             </>
           )}
 
@@ -283,6 +276,55 @@ export default function OrcamentoEditor({ id }: { id: string }) {
   );
 }
 
+/** Botões que mudam a situação do orçamento: enviar, aprovar, recusar, reabrir. Cada mudança pode ser desfeita. */
+function Situacao({ o, onConverter }: { o: Orcamento; onConverter: () => void }) {
+  const mudar = (status: StatusOrcamento, msg: string) => {
+    const desfazer = updateComDesfazer((d) => {
+      const x = d.orcamentos.find((y) => y.id === o.id);
+      if (x) {
+        x.status = status;
+        x.atualizadoEm = hoje();
+      }
+    });
+    avisar(msg, desfazer);
+  };
+
+  let texto: ReactNode;
+  let botoes: ReactNode;
+  if (o.status === 'rascunho') {
+    texto = 'Ainda é um rascunho. Quando mandar para o cliente, marque como enviado para depois registrar a resposta.';
+    botoes = <Button variant="primary" icon="mail" onClick={() => mudar('enviado', `Orçamento ${o.numero} marcado como enviado.`)}>Marcar como enviado</Button>;
+  } else if (o.status === 'enviado') {
+    texto = 'Enviado para o cliente. Registre aqui a resposta dele.';
+    botoes = (
+      <>
+        <Button variant="primary" icon="check" onClick={() => mudar('aprovado', `Orçamento ${o.numero} aprovado.`)}>Aprovar</Button>
+        <Button variant="danger" icon="x" onClick={() => mudar('recusado', `Orçamento ${o.numero} recusado.`)}>Recusar</Button>
+        <Button variant="ghost" icon="undo" onClick={() => mudar('rascunho', `Orçamento ${o.numero} voltou para rascunho.`)}>Voltar para rascunho</Button>
+      </>
+    );
+  } else if (o.status === 'aprovado') {
+    texto = o.consultoriaId ? 'Aprovado e já transformado em consultoria.' : 'Aprovado. Transforme em consultoria para montar a agenda e as cobranças.';
+    botoes = o.consultoriaId ? (
+      <a className={btn('secondary', 'md')} href={`#/consultorias/${o.consultoriaId}`}>Ver consultoria</a>
+    ) : (
+      <>
+        <Button variant="primary" icon="convert" onClick={onConverter}>Virar consultoria</Button>
+        <Button variant="ghost" icon="undo" onClick={() => mudar('enviado', `Aprovação do orçamento ${o.numero} desfeita.`)}>Desfazer aprovação</Button>
+      </>
+    );
+  } else {
+    texto = 'Recusado pelo cliente.';
+    botoes = <Button variant="ghost" icon="undo" onClick={() => mudar('enviado', `Orçamento ${o.numero} reaberto.`)}>Reabrir</Button>;
+  }
+
+  return (
+    <Card title="Situação" action={<Badge tom={STATUS_ORCAMENTO[o.status].tom}>{STATUS_ORCAMENTO[o.status].label}</Badge>}>
+      <p className="muted" style={{ margin: '0 0 14px' }}>{texto}</p>
+      <div className="row situacao-botoes">{botoes}</div>
+    </Card>
+  );
+}
 
 /** Horas estimadas do escopo e formatos que as cobrem. Só aparece aqui: nunca vai para o orçamento impresso. */
 function PreviaHoras({ db, o, cli }: { db: DB; o: Orcamento; cli?: Cliente }) {
