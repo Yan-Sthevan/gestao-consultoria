@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { Config, OrcFrente } from '../lib/types';
 import { categoria, ordenarCategorias } from '../lib/catalog';
 import { Button, NumberInput } from './ui';
+import { Icon } from './Icon';
 import { fmtHoras, fmtHorasItem, horasFrente, horasItem } from '../lib/horas';
 
 /** Escolha do escopo por categoria: marcar a categoria abre a lista do catálogo desmarcada,
@@ -10,6 +11,15 @@ import { fmtHoras, fmtHorasItem, horasFrente, horasItem } from '../lib/horas';
  *  já multiplicadas pelo `fator` do porte do cliente. */
 export function EscolhaEscopo({ cfg, valor, onChange, comHoras = false, fator = 1, porte }: { cfg: Config; valor: OrcFrente[]; onChange: (v: OrcFrente[]) => void; comHoras?: boolean; fator?: number; porte?: string }) {
   const [extras, setExtras] = useState<Record<string, string>>({});
+  // categorias já marcadas abrem recolhidas (mostram só o resumo); as marcadas agora abrem expandidas
+  const [fechadas, setFechadas] = useState<Set<string>>(() => new Set(valor.length > 1 ? valor.map((x) => x.frente) : []));
+  const alternarAberta = (id: string) =>
+    setFechadas((f) => {
+      const n = new Set(f);
+      if (n.has(id)) n.delete(id);
+      else n.add(id);
+      return n;
+    });
   const doValor = (id: string) => valor.find((x) => x.frente === id);
 
   const setItens = (id: string, itens: string[] | null, horasNovas?: Record<string, number>) => {
@@ -48,14 +58,34 @@ export function EscolhaEscopo({ cfg, valor, onChange, comHoras = false, fator = 
         const sel = doValor(id);
         const proprios = (sel?.itens ?? []).filter((x) => !cat.itens.includes(x));
         const todos = cat.itens.length > 0 && cat.itens.every((x) => sel?.itens.includes(x));
+        const fechada = !!sel && fechadas.has(id);
         return (
-          <div key={id} className={`frente-pick ${sel ? 'on' : ''}`}>
-            <label className="frente-pick-head">
-              <input type="checkbox" checked={!!sel} onChange={() => setItens(id, sel ? null : [])} />
-              <b>{cat.nome}</b>
+          <div key={id} className={`frente-pick ${sel ? 'on' : ''} ${fechada ? 'fechada' : ''}`}>
+            <div className="frente-pick-head">
+              <label className="frente-pick-marca">
+                <input
+                  type="checkbox"
+                  checked={!!sel}
+                  onChange={() => {
+                    if (!sel) setFechadas((f) => new Set([...f].filter((x) => x !== id)));
+                    setItens(id, sel ? null : []);
+                  }}
+                />
+                <b>{cat.nome}</b>
+              </label>
               <small>{sel ? `${sel.itens.length} de ${cat.itens.length + proprios.length} marcados${comHoras ? ` · ${fmtHoras(horasFrente(cfg, sel, fator))}` : ''}` : cat.resumo}</small>
-            </label>
-            {sel && (
+              {sel && (
+                <button type="button" className="frente-pick-abrir" onClick={() => alternarAberta(id)} aria-expanded={!fechada} aria-label={fechada ? `Mostrar itens de ${cat.nome}` : `Recolher ${cat.nome}`}>
+                  <Icon name={fechada ? 'down' : 'up'} size={16} />
+                </button>
+              )}
+            </div>
+            {sel && fechada && (
+              <button type="button" className="frente-pick-resumo" onClick={() => alternarAberta(id)}>
+                {sel.itens.length ? sel.itens.join(' · ') : 'Nenhum item marcado ainda'}
+              </button>
+            )}
+            {sel && !fechada && (
               <div className="frente-pick-body">
                 {cat.itens.length > 0 && (
                   <button type="button" className="link-btn marcar-todos" onClick={() => setItens(id, todos ? proprios.filter((x) => sel.itens.includes(x)) : ordenar(id, [...new Set([...cat.itens, ...sel.itens])]))}>

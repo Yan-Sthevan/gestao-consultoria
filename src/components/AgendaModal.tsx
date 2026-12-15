@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { supabase, URL_SUPABASE } from '../lib/supabase';
-import { Button, Modal, btn } from './ui';
+import { Button, confirmar, Modal, btn } from './ui';
 import { Icon } from './Icon';
 
 /** Link secreto da agenda por assinatura (iCal), servido pela função agenda-ics. */
@@ -47,7 +47,7 @@ export function AgendaModal({ onClose }: { onClose: () => void }) {
   };
 
   const trocar = async () => {
-    if (!window.confirm('Gerar um link novo? O link atual para de funcionar e você vai precisar assinar de novo em cada agenda.')) return;
+    if (!(await confirmar('O link atual para de funcionar e você vai precisar assinar de novo em cada agenda.', { titulo: 'Gerar um link novo?', ok: 'Gerar link novo', perigo: true }))) return;
     setTrocando(true);
     try {
       setToken(await obterToken(true));

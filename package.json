@@ -8,11 +8,14 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "build:fn": "esbuild src/lib/ical.ts --bundle --format=esm --platform=neutral --target=es2022 --outfile=supabase/functions/agenda-ics/ical.js --banner:js=\"// Gerado por npm run build:fn a partir de src/lib/ical.ts. Não edite.\""
+    "build:fn": "esbuild src/lib/ical.ts --bundle --format=esm --platform=neutral --target=es2022 --outfile=supabase/functions/agenda-ics/ical.js --banner:js=\"// Gerado por npm run build:fn a partir de src/lib/ical.ts. Não edite.\"",
+    "test": "vitest run",
+    "test:watch": "vitest"
   },
   "dependencies": {
     "@radix-ui/react-dialog": "^1.3.4",
     "@supabase/supabase-js": "^2.120.0",
+    "immer": "^11.2.14",
     "lucide-react": "^1.91.0",
     "motion": "^13.5.1",
     "react": "^19.3.1",
@@ -25,6 +28,7 @@
     "@vitejs/plugin-react": "^6.3.1",
     "esbuild": "^0.28.2",
     "typescript": "~5.9",
-    "vite": "^8.4.3"
+    "vite": "^8.4.3",
+    "vitest": "^5.1.2"
   }
 }

@@ -1,10 +1,13 @@
 import { useSyncExternalStore } from 'react';
+import { produce, setAutoFreeze } from 'immer';
+import type { RealtimeChannel } from '@supabase/supabase-js';
 import type { DB } from './types';
 import { CONFIG_PADRAO, CATALOGO_PADRAO, categoriaNova } from './catalog';
 import type { OrcFrente } from './types';
 import { dadosExemplo } from './seed';
 import { fimDoContrato, fimEmVigor, mesesEntre } from './schedule';
 import { supabase } from './supabase';
+import { aplicar, COLECOES, diferencas, iguais, semMudancas, type Colecao } from './sinc';
 
 /* ────────────────────────────────────────────────────────────────
    Dados do app.
@@ -13,11 +16,16 @@ import { supabase } from './supabase';
    Modo nuvem: o banco é a fonte da verdade. O app mantém uma cópia neste
    aparelho (abre rápido e aguenta ficar sem internet) e envia só o que mudou,
    comparando com a última versão que o servidor confirmou ("instantâneo").
+
+   As alterações passam pelo Immer: só os registros mexidos viram objetos novos,
+   o resto continua o mesmo objeto. Assim a comparação pula o que não mudou
+   sem precisar transformar tudo em texto a cada tecla.
    ──────────────────────────────────────────────────────────────── */
 
-export const COLECOES = ['clientes', 'consultorias', 'encontros', 'pagamentos', 'orcamentos'] as const;
-type Colecao = (typeof COLECOES)[number];
-type Registro = { id: string };
+// Sem congelar: dados vindos do servidor e do aparelho continuam objetos comuns.
+setAutoFreeze(false);
+
+export { COLECOES };
 
 const CHAVE_LOCAL = 'yb-gestao:v1';
 
@@ -148,51 +156,23 @@ function salvarLocal() {
 
 if (!supabase) salvarLocal(); // grava o exemplo já na primeira visita
 
-/* ── Diferenças entre duas versões ─────────────────────────────── */
-
-interface Mudancas {
-  colecoes: Partial<Record<Colecao, { gravar: Registro[]; apagar: string[] }>>;
-  config: boolean;
+// Gravar no aparelho a cada tecla custa caro com muitos dados: junta as alterações em ~300 ms.
+let timerLocal: ReturnType<typeof setTimeout> | undefined;
+function salvarLocalLogo() {
+  clearTimeout(timerLocal);
+  timerLocal = setTimeout(salvarLocal, 300);
 }
-
-function diferencas(antes: DB, depois: DB): Mudancas {
-  const m: Mudancas = { colecoes: {}, config: false };
-  for (const c of COLECOES) {
-    const a = new Map((antes[c] as Registro[]).map((r) => [r.id, JSON.stringify(r)]));
-    const ids = new Set<string>();
-    const gravarLista: Registro[] = [];
-    for (const r of depois[c] as Registro[]) {
-      ids.add(r.id);
-      if (a.get(r.id) !== JSON.stringify(r)) gravarLista.push(r);
+if (typeof window !== 'undefined') {
+  // ao fechar ou esconder a aba, grava o que estiver esperando
+  const agora = () => {
+    if (timerLocal) {
+      clearTimeout(timerLocal);
+      timerLocal = undefined;
+      salvarLocal();
     }
-    const apagar = [...a.keys()].filter((id) => !ids.has(id));
-    if (gravarLista.length || apagar.length) m.colecoes[c] = { gravar: gravarLista, apagar };
-  }
-  m.config = JSON.stringify(antes.config) !== JSON.stringify(depois.config) || antes.exemplo !== depois.exemplo;
-  return m;
-}
-
-const semMudancas = (m: Mudancas) => !m.config && Object.keys(m.colecoes).length === 0;
-
-/** Aplica as mudanças locais sobre a versão do servidor (o que foi editado aqui vence). */
-function aplicar(m: Mudancas, sobre: DB, de: DB): DB {
-  const out = structuredClone(sobre);
-  for (const c of COLECOES) {
-    const mc = m.colecoes[c];
-    if (!mc) continue;
-    let lista = (out[c] as Registro[]).filter((r) => !mc.apagar.includes(r.id));
-    for (const r of mc.gravar) {
-      const i = lista.findIndex((x) => x.id === r.id);
-      if (i >= 0) lista[i] = r;
-      else lista = [...lista, r];
-    }
-    (out as unknown as Record<Colecao, Registro[]>)[c] = lista;
-  }
-  if (m.config) {
-    out.config = de.config;
-    out.exemplo = de.exemplo;
-  }
-  return out;
+  };
+  window.addEventListener('pagehide', agora);
+  document.addEventListener('visibilitychange', () => document.visibilityState === 'hidden' && agora());
 }
 
 /* ── Conversa com o servidor ───────────────────────────────────── */
@@ -264,6 +244,10 @@ async function enviar() {
     instantaneo = alvo;
     salvarLocal();
     setMeta({ sinc: db === alvo ? 'salvo' : 'salvando', erro: '' });
+    if (atualizarDepois && db === alvo) {
+      atualizarDepois = false;
+      setTimeout(() => atualizarDoServidor(true), 0);
+    }
   } catch (e) {
     setMeta({ sinc: navigator.onLine === false ? 'pendente' : 'erro', erro: (e as Error).message ?? String(e) });
     timer = setTimeout(enviar, 15000);
@@ -274,25 +258,76 @@ async function enviar() {
 }
 
 let ultimaBusca = 0;
+let atualizarDepois = false;
 
-/** Traz o que mudou em outro aparelho, se aqui não há nada pendente. */
-async function atualizarDoServidor() {
-  if (!supabase || !userId || enviando || meta.sinc === 'vazio') return;
-  if (Date.now() - ultimaBusca < 20000) return;
-  if (!semMudancas(diferencas(instantaneo ?? vazio(), db))) return agendarEnvio(0);
+/** Traz o que mudou em outro aparelho. O que foi alterado aqui e ainda não subiu
+ *  é reaplicado por cima (vence o deste aparelho, registro a registro). */
+async function atualizarDoServidor(forcar = false) {
+  if (!supabase || !userId || meta.sinc === 'vazio' || meta.sinc === 'carregando') return;
+  if (enviando) {
+    atualizarDepois = true;
+    return;
+  }
+  if (!forcar && Date.now() - ultimaBusca < 20000) return;
   ultimaBusca = Date.now();
   try {
     const remoto = await baixar();
-    if (!remoto || enviando || !semMudancas(diferencas(instantaneo ?? vazio(), db))) return;
-    if (!semMudancas(diferencas(db, remoto))) {
-      db = remoto;
-      instantaneo = remoto;
-      salvarLocal();
-      avisar();
+    if (!remoto) return;
+    if (enviando) {
+      atualizarDepois = true;
+      return;
     }
+    const base = instantaneo ?? vazio();
+    if (semMudancas(diferencas(base, remoto))) return; // nada novo no servidor
+    const pendente = diferencas(base, db);
+    db = semMudancas(pendente) ? remoto : aplicar(pendente, remoto, db);
+    instantaneo = remoto;
+    salvarLocal();
+    avisar();
+    if (!semMudancas(pendente)) agendarEnvio(0);
   } catch {
     /* sem internet: tenta na próxima */
   }
+}
+
+/* Tempo real: o Supabase avisa quando outro aparelho grava. Os avisos das nossas
+   próprias gravações são ignorados (o conteúdo é igual ao último confirmado). */
+let canal: RealtimeChannel | null = null;
+let timerRemoto: ReturnType<typeof setTimeout> | undefined;
+
+function ouvirMudancas() {
+  if (!supabase || !userId) return;
+  pararDeOuvir();
+  const dono = userId;
+  const ch = supabase.channel(`yb-gestao-${dono}`);
+  for (const tabela of [...COLECOES, 'configuracao'] as const) {
+    ch.on('postgres_changes', { event: '*', schema: 'public', table: tabela, filter: `user_id=eq.${dono}` }, (p) => {
+      const novo = p.new as { id?: string; user_id?: string; data?: unknown };
+      const velho = p.old as { id?: string; user_id?: string };
+      if ((novo?.user_id ?? velho?.user_id) && (novo?.user_id ?? velho?.user_id) !== dono) return;
+      const base = instantaneo;
+      if (base) {
+        if (tabela === 'configuracao') {
+          const d = novo?.data as { config?: unknown; exemplo?: boolean } | undefined;
+          if (d && iguais(d.config, base.config) && !!d.exemplo === base.exemplo) return;
+        } else if (p.eventType === 'DELETE') {
+          if (!(base[tabela] as { id: string }[]).some((r) => r.id === velho?.id)) return;
+        } else {
+          const r = (base[tabela] as { id: string }[]).find((x) => x.id === novo?.id);
+          if (r && iguais(r, novo?.data)) return;
+        }
+      }
+      clearTimeout(timerRemoto);
+      timerRemoto = setTimeout(() => atualizarDoServidor(true), 800);
+    });
+  }
+  canal = ch.subscribe();
+}
+
+function pararDeOuvir() {
+  clearTimeout(timerRemoto);
+  if (canal && supabase) supabase.removeChannel(canal);
+  canal = null;
 }
 
 async function entrar(id: string, email: string) {
@@ -302,6 +337,7 @@ async function entrar(id: string, email: string) {
   instantaneo = ler(chaveInstantaneo());
   db = local ?? vazio();
   setMeta({ sessao: meta.sessao === 'recuperacao' ? 'recuperacao' : 'dentro', email, sinc: 'carregando', erro: '' });
+  ouvirMudancas();
   try {
     const remoto = await baixar();
     ultimaBusca = Date.now();
@@ -329,6 +365,7 @@ async function entrar(id: string, email: string) {
 
 function sairLocal() {
   clearTimeout(timer);
+  pararDeOuvir();
   userId = null;
   instantaneo = null;
   db = vazio();
@@ -351,11 +388,11 @@ export function temDadosNoNavegador() {
   return !!d && !d.exemplo && (d.clientes.length > 0 || d.orcamentos.length > 0);
 }
 
-export async function sair() {
+export async function sair(perguntar: (msg: string) => Promise<boolean> = async (msg) => window.confirm(msg)) {
   if (!supabase) return;
   if (!semMudancas(diferencas(instantaneo ?? vazio(), db))) {
     await enviar();
-    if (!semMudancas(diferencas(instantaneo ?? vazio(), db)) && !window.confirm('Há alterações que ainda não chegaram ao servidor e serão perdidas. Sair mesmo assim?')) return;
+    if (!semMudancas(diferencas(instantaneo ?? vazio(), db)) && !(await perguntar('Há alterações que ainda não chegaram ao servidor e serão perdidas. Sair mesmo assim?'))) return;
   }
   if (userId) {
     gravar(chaveUsuario(), null);
@@ -385,8 +422,10 @@ if (supabase) {
       if (sessao?.user) entrar(sessao.user.id, sessao.user.email ?? ''); else if (evento === 'SIGNED_OUT' || evento === 'INITIAL_SESSION') sairLocal();
     }, 0);
   });
-  window.addEventListener('focus', atualizarDoServidor);
+  window.addEventListener('focus', () => atualizarDoServidor());
   document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && atualizarDoServidor());
+  // reserva, caso o tempo real caia: confere a cada 2 minutos com a aba visível
+  setInterval(() => document.visibilityState === 'visible' && atualizarDoServidor(), 120000);
   window.addEventListener('online', () => agendarEnvio(0));
 }
 
@@ -394,33 +433,49 @@ if (supabase) {
 
 /** Altera os dados num rascunho, salva neste aparelho e envia ao servidor. */
 export function update(fn: (d: DB) => void) {
-  const rascunho = structuredClone(db);
-  fn(rascunho);
-  db = rascunho;
-  salvarLocal();
+  const novo = produce(db, (d) => {
+    fn(d as DB);
+  });
+  if (novo === db) return;
+  db = novo;
+  salvarLocalLogo();
   avisar();
   agendarEnvio();
 }
 
-export function substituir(novo: DB) {
-  db = migrar(novo);
-  salvarLocal();
-  avisar();
-  agendarEnvio(0);
+/** Como `update`, e devolve a função que desfaz só o que esta alteração mexeu
+ *  (o que mudou depois, em outros registros, fica como está). */
+export function updateComDesfazer(fn: (d: DB) => void): () => void {
+  const antes = db;
+  update(fn);
+  const depois = db;
+  if (antes === depois) return () => {};
+  const volta = diferencas(depois, antes);
+  return () => {
+    db = aplicar(volta, db, antes);
+    salvarLocal();
+    avisar();
+    agendarEnvio(0);
+  };
 }
 
+/** Troca todos os dados (backup importado). Devolve a função que desfaz. */
+export function substituir(novo: DB) {
+  const dados = migrar(novo);
+  return updateComDesfazer((d) => void Object.assign(d, dados));
+}
+
+/** Apaga clientes, consultorias, encontros, pagamentos e orçamentos (as configurações ficam). Devolve a função que desfaz. */
 export function limparTudo() {
-  db = { ...vazio(), config: db.config };
-  salvarLocal();
-  avisar();
-  agendarEnvio(0);
+  return updateComDesfazer((d) => {
+    for (const c of COLECOES) (d as unknown as Record<Colecao, unknown[]>)[c] = [];
+    d.exemplo = false;
+  });
 }
 
 export function restaurarExemplo() {
-  db = migrar(dadosExemplo());
-  salvarLocal();
-  avisar();
-  agendarEnvio(0);
+  const ex = migrar(dadosExemplo());
+  return updateComDesfazer((d) => void Object.assign(d, ex));
 }
 
 // Sincroniza entre abas abertas (modo local)

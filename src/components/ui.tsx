@@ -1,6 +1,7 @@
 // Componentes do app com a mesma API de antes; por dentro, a Arc Library (a mesma cópia do Aprova e do Eixo).
 import { useState, type CSSProperties, type ReactNode } from 'react';
 import { Icon } from './Icon';
+import { fmtMoeda, lerMoeda } from '../lib/format';
 import arcBtn from '@/registry/components/button/button.module.css';
 import arcBadge from '@/registry/components/badge/badge.module.css';
 import SegmentedControl from '@/registry/components/segmented-control/segmented-control';
@@ -154,16 +155,7 @@ export function NumberInput({ value, onChange, step = 1, min, ...rest }: { value
   );
 }
 
-export const fmtMoeda = (n: number) => (Number.isFinite(n) ? n : 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-
-/** Lê um valor digitado no jeito brasileiro: "1.000,50", "1000,5", "1000" e também "1000.50". */
-export function lerMoeda(s: string) {
-  let t = s.replace(/[^\d,.]/g, '');
-  if (t.includes(',')) t = t.replace(/\./g, '').replace(',', '.');
-  else if (!/^\d+\.\d{1,2}$/.test(t)) t = t.replace(/\./g, ''); // "1.000" = mil; "1000.5" = decimal
-  const n = Number(t);
-  return Number.isFinite(n) ? Math.round(n * 100) / 100 : 0;
-}
+export { fmtMoeda, lerMoeda };
 
 /** Campo de dinheiro: mostra 1.000,00 e aceita o que for digitado. `vazioSeZero` deixa o campo em branco no zero
  *  (para valores opcionais, com o placeholder mostrando o que vale no lugar). */
@@ -189,6 +181,27 @@ export function MoneyInput({ value, onChange, vazioSeZero, ...rest }: { value: n
   );
 }
 
-export function confirmar(msg: string) {
-  return window.confirm(msg);
+export { confirmar, avisar } from './Avisos';
+
+/** Linha de tabela que abre uma tela: clique, Enter ou espaço pelo teclado; Ctrl/⌘ + clique abre em outra aba. */
+export function linhaLink(caminho: string) {
+  const abrir = (novaAba: boolean) => {
+    if (novaAba) window.open(`#/${caminho}`, '_blank');
+    else window.location.hash = `#/${caminho}`;
+  };
+  return {
+    className: 'click',
+    role: 'link',
+    tabIndex: 0,
+    onClick: (e: React.MouseEvent) => {
+      if ((e.target as HTMLElement).closest('a, button, input, select')) return;
+      abrir(e.ctrlKey || e.metaKey);
+    },
+    onAuxClick: (e: React.MouseEvent) => e.button === 1 && abrir(true),
+    onKeyDown: (e: React.KeyboardEvent) => {
+      if (e.target !== e.currentTarget || (e.key !== 'Enter' && e.key !== ' ')) return;
+      e.preventDefault();
+      abrir(e.ctrlKey || e.metaKey);
+    },
+  };
 }

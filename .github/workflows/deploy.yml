@@ -10,7 +10,12 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Nada vai para o ar se os testes ou a conferência da agenda falharem.
+  verificar:
+    uses: ./.github/workflows/verificar.yml
+
   deploy:
+    needs: verificar
     runs-on: ubuntu-latest
     env:
       # Aceita o valor cadastrado como variable ou como secret.
@@ -45,3 +50,28 @@ jobs:
           password: ${{ secrets.FTP_PASSWORD }}
           server-dir: ${{ env.FTP_SERVER_DIR }}
           local-dir: ./dist/
+
+  # Publica a função da agenda quando ela muda. Precisa do secret SUPABASE_ACCESS_TOKEN
+  # (supabase.com → Account → Access Tokens); sem ele, o passo é pulado.
+  funcao-agenda:
+    needs: verificar
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - name: A função mudou neste push?
+        id: mudou
+        run: |
+          if git diff --quiet HEAD~1 HEAD -- supabase/functions/agenda-ics supabase/config.toml; then
+            echo "sim=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "sim=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Publicar agenda-ics
+        if: steps.mudou.outputs.sim == 'true' && env.SUPABASE_ACCESS_TOKEN != ''
+        run: npx --yes supabase@latest functions deploy agenda-ics --project-ref frahhzsmklwunlxformm

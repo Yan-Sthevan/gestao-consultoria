@@ -14,8 +14,8 @@ O visual junta a estrutura dos apps V3 (menu lateral, neutros pedra, cartões fi
 | **Clientes** | Base de clientes com vários contatos por empresa (atalho para WhatsApp e e-mail), situação (ativo, prospect, inativo), consultorias e orçamentos de cada um. |
 | **Orçamentos** | Editor com prévia ao vivo. O escopo sai do catálogo de categorias (Estratégia, Financeiro, Pessoas, Comercial, Marketing, Operações, Compras e estoque, Tecnologia, Governança): você marca a categoria e escolhe item por item (ou "Marcar todos"), e ainda pode digitar itens só daquele cliente. Um quadro **Horas estimadas** (só no editor, nunca no orçamento impresso) soma as horas dos itens (a lista do escopo já mostra cada item com o fator do porte do cliente) e sugere formatos por prazo: você escolhe em quanto tempo (2 a 12 meses) e vê as combinações que cobrem as horas com menos sobra, como "1 dia inteiro + 1 meio período por semana" (6h + 3h; os turnos são de 3h e 6h), "2 meios períodos por semana" ou "1 dia inteiro a cada 15 dias", com um botão para usar a sugestão. No 2× por semana cada dia pode ter a sua duração. Com o valor da hora (e, se quiser, do meio período e da diária) em Configurações, cada sugestão mostra o preço por mês e no total, e o quadro Investimento sugere o valor para o formato atual, calculado pelas horas de encontro contratadas. Os valores em reais aparecem no formato 1.000,00. Imprime em A4 no padrão do site (capa preta, títulos em serifa com destaque cobre, rodapé "Vamos começar?"). Aprovado, vira consultoria com escopo, frequência e valor. |
 | **Assinar na agenda** | Link iCal pessoal para o Google Agenda, Apple Calendário ou Outlook. Cada consultoria vira um evento recorrente, com cancelamentos, remarcações e anotações, e a agenda se atualiza sozinha. |
-| **Financeiro** | Mensalidades geradas pelo valor de cada consultoria, com vencimento, baixa de pagamento, atrasos e os últimos seis meses. |
-| **Configurações** | Seus dados (saem no orçamento), padrões de validade, pagamento e condições, numeração, categorias de serviço com as horas de cada item (criar, renomear, reordenar, apagar e restaurar a lista padrão), faixas de porte por número de funcionários com o fator de horas, e backup. |
+| **Financeiro** | Mensalidades geradas pelo valor de cada consultoria, com vencimento, atrasos (do mês e de todos os meses) e os últimos seis meses. A baixa registra a data em que o dinheiro entrou, o valor recebido e uma anotação, e pode ser corrigida ou desfeita depois. No celular, a tabela vira lista. |
+| **Configurações** | Seus dados (saem no orçamento), tema (claro, escuro ou automático), padrões de validade, pagamento e condições, numeração, categorias de serviço com as horas de cada item (criar, renomear, reordenar, apagar e restaurar a lista padrão), faixas de porte por número de funcionários com o fator de horas, backup em arquivo e cópias na nuvem (uma automática por semana, com restaurar). |
 
 ## No ar
 
@@ -23,6 +23,7 @@ O visual junta a estrutura dos apps V3 (menu lateral, neutros pedra, cartões fi
 - **Configuração do envio** (GitHub → Settings → Secrets and variables → Actions):
   - Secrets: `FTP_SERVER` (`ftp.yan.pro.br`), `FTP_USERNAME` e `FTP_PASSWORD`
   - Opcionais (variable ou secret): `FTP_PORT` (padrão `21`) e `FTP_SERVER_DIR` (padrão `./`, a pasta onde o usuário FTP já entra; mude só se a conta FTP abrir fora da pasta do app)
+  - Opcional: `SUPABASE_ACCESS_TOKEN` (supabase.com → Account → Access Tokens), para publicar a função da agenda sozinho
 - **Banco e login:** Supabase, projeto `frahhzsmklwunlxformm`
 
 ## Onde ficam os dados
@@ -31,21 +32,24 @@ No **Supabase**, com login por e-mail e senha. Cada tabela tem RLS: cada conta s
 
 Não há cadastro pelo app: só você cria contas, no painel do Supabase em **Authentication → Users → Add user → Create new user** (marque *Auto Confirm User*). Deixe desligado **Authentication → Sign In / Providers → Allow new users to sign up**, senão a API do Supabase ainda aceita cadastros mesmo sem o botão.
 
-O app guarda uma cópia no aparelho: abre rápido, continua funcionando sem internet e envia o que mudou quando a conexão volta (o status aparece no rodapé do menu). Só o que foi alterado é enviado. Mudanças feitas em outro aparelho chegam ao reabrir ou voltar para a aba.
+O app guarda uma cópia no aparelho: abre rápido, aguenta ficar sem internet com a aba aberta e envia o que mudou quando a conexão volta (o status aparece no rodapé do menu). Só o que foi alterado é enviado. Mudanças feitas em outro aparelho chegam na hora (Supabase Realtime), e também ao voltar para a aba e a cada 2 minutos; se os dois aparelhos mexeram, o que foi alterado aqui vence registro a registro.
+
+Excluir uma consultoria, um cliente, um orçamento, um encontro ou uma categoria mostra um aviso com **Desfazer** (ou Ctrl+Z) por alguns segundos, no lugar da confirmação.
 
 | Tabela | O que guarda |
 | --- | --- |
 | `clientes`, `consultorias`, `encontros`, `pagamentos`, `orcamentos` | Um registro do app por linha (`id`, `data` em JSON) |
 | `configuracao` | Seus dados, catálogo e padrões do orçamento |
 | `agenda_token` | O token secreto do link da agenda |
+| `backups` | Cópias completas: uma por semana (pg_cron, segunda às 3h de Brasília) e as feitas pelo app; ficam as 12 mais recentes |
 
-A estrutura está em `supabase/migrations/`.
+A estrutura está em `supabase/migrations/`. A migração `20261215000000_tempo_real_backup.sql` liga o tempo real e cria o backup semanal.
 
 ## Agenda por assinatura
 
 A função `supabase/functions/agenda-ics` devolve as consultorias em iCal para quem tiver o link com o token. O Google, o Apple e o Outlook buscam esse link periodicamente. Em **Consultorias → Assinar na agenda** você copia o link, assina com um clique e pode gerar um link novo (o antigo deixa de funcionar).
 
-O gerador é o mesmo do app (`src/lib/ical.ts`). Depois de mudar esse arquivo:
+O gerador é o mesmo do app (`src/lib/ical.ts`). O GitHub Actions confere se `ical.js` está em dia com ele (falha se não estiver) e publica a função sozinho quando ela muda, se o secret `SUPABASE_ACCESS_TOKEN` estiver cadastrado. Para fazer à mão, depois de mudar esse arquivo:
 
 ```bash
 npm run build:fn                                   # empacota em supabase/functions/agenda-ics/ical.js
@@ -75,7 +79,10 @@ Precisa do [Node.js](https://nodejs.org) 20 ou mais novo.
 npm install
 npm run dev        # abre em http://localhost:5173
 npm run build      # gera a pasta dist/
+npm test           # testes (datas, agenda, mensalidades, horas, sincronização)
 ```
+
+Os testes rodam em todo pull request e antes de cada publicação (`.github/workflows/verificar.yml`): se falharem, nada vai para o ar.
 
 O arquivo `.env` aponta para o Supabase (os dois valores são públicos; a proteção dos dados é o RLS). Sem ele, o app roda só no navegador, sem login, com dados de exemplo.
 
@@ -95,7 +102,9 @@ src/
   styles.css              design: tokens, componentes e o layout A4 do orçamento
   lib/
     types.ts              modelo de dados
-    store.ts              dados: cópia local + sincronização com o Supabase
+    store.ts              dados: cópia local + sincronização com o Supabase (tempo real, desfazer)
+    sinc.ts               o que mudou entre duas versões (testado em lib/__tests__)
+    tema.ts               tema claro, escuro ou automático
     supabase.ts           cliente do Supabase
     schedule.ts           agenda gerada pela frequência e mensalidades
     catalog.ts            categorias e itens padrão, textos padrão

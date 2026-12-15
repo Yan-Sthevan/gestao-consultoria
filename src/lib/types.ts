@@ -87,6 +87,8 @@ export interface Pagamento {
   competencia: string; // YYYY-MM
   valor: number;
   pagoEm: string; // '' = em aberto
+  /** Anotação da baixa (ex.: "PIX", "pagou com desconto") */
+  obs?: string;
 }
 
 export type StatusOrcamento = 'rascunho' | 'enviado' | 'aprovado' | 'recusado';

@@ -3,9 +3,12 @@ import { createRoot } from 'react-dom/client';
 import './arc/arc-tokens.css';
 import './styles.css';
 import App from './App';
+import { ErroTela } from './components/ErroTela';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    <ErroTela telaCheia>
+      <App />
+    </ErroTela>
   </StrictMode>,
 );

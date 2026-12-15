@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { update, useDB } from '../lib/store';
+import { update, updateComDesfazer, useDB } from '../lib/store';
 import { agenda, progresso, textoFrequencia, horasNoDia, textoHoras, totalEncontros, type Evento } from '../lib/schedule';
 import { addDays, fmtData, hoje } from '../lib/dates';
 import { fmtBRL, normalizarUrl, uid } from '../lib/format';
@@ -7,7 +7,7 @@ import { CORES, MODALIDADE_LABEL, categoria, ordenarCategorias } from '../lib/ca
 import { SITUACAO_EVENTO, STATUS_CONSULTORIA } from '../lib/labels';
 import type { Consultoria, StatusConsultoria } from '../lib/types';
 import { ir } from '../lib/router';
-import { Badge, Button, Card, confirmar, Empty, PageHeader, Progress, Segmented, btn } from '../components/ui';
+import { avisar, Badge, Button, Card, Empty, PageHeader, Progress, Segmented, btn } from '../components/ui';
 import { ConsultoriaModal } from '../components/ConsultoriaModal';
 import { EncontroModal, type EventoBase } from '../components/EncontroModal';
 import { LinhaEvento } from './Painel';
@@ -55,14 +55,18 @@ export default function ConsultoriaDetalhe({ id }: { id: string }) {
     });
 
   const excluir = () => {
-    if (!confirmar('Excluir esta consultoria, os encontros registrados e os pagamentos dela?')) return;
-    update((d) => {
+    const nome = cli?.nome ? `${c.titulo} (${cli.nome})` : c.titulo;
+    const desfazer = updateComDesfazer((d) => {
       d.consultorias = d.consultorias.filter((x) => x.id !== id);
       d.encontros = d.encontros.filter((e) => e.consultoriaId !== id);
       d.pagamentos = d.pagamentos.filter((e) => e.consultoriaId !== id);
       d.orcamentos.forEach((o) => o.consultoriaId === id && (o.consultoriaId = ''));
     });
     ir('consultorias');
+    avisar(`Consultoria excluída: ${nome}.`, () => {
+      desfazer();
+      ir(`consultorias/${id}`);
+    });
   };
 
   const extra = () => setAberto({ consultoria: c, cliente: cli, data: h, horario: c.horario, origem: '' });

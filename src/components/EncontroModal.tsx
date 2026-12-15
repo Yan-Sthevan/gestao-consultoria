@@ -5,7 +5,7 @@ import { removerEncontro, salvarEncontro } from '../lib/actions';
 import { fmtExtenso, DIAS_LONGOS, weekday } from '../lib/dates';
 import { CORES, MODALIDADE_LABEL } from '../lib/catalog';
 import { cap } from '../lib/format';
-import { Badge, btn, Button, Field, Modal } from './ui';
+import { avisar, Badge, btn, Button, Field, Modal } from './ui';
 import { Icon } from './Icon';
 
 const STATUS_TEXTO: Record<StatusEncontro, string> = { previsto: 'Previsto', realizado: 'Realizado', cancelado: 'Cancelado' };
@@ -44,8 +44,9 @@ export function EncontroModal({ ev, onClose }: { ev: EventoBase; onClose: () => 
               className="left"
               icon={extra ? 'trash' : 'repeat'}
               onClick={() => {
-                removerEncontro(e.id);
+                const desfazer = removerEncontro(e.id);
                 onClose();
+                avisar(extra ? 'Encontro excluído.' : 'Registro do encontro limpo.', desfazer);
               }}
             >
               {extra ? 'Excluir encontro' : 'Limpar registro'}

@@ -70,7 +70,7 @@ export default function Painel() {
         }
       />
 
-      <div className="grid cols-4" style={{ marginBottom: 16 }}>
+      <div className="grid cols-4 stats" style={{ marginBottom: 16 }}>
         <Stat label="Consultorias em andamento" value={ativas.length} sub={plural(db.clientes.filter((c) => c.status === 'ativo').length, 'cliente ativo', 'clientes ativos')} />
         <Stat label="Receita mensal recorrente" value={mrr} moeda sub="Soma das mensalidades ativas" />
         <Stat label="Encontros nesta semana" value={semana.length} sub={`${semana.reduce((s, e) => s + horasNoDia(e.consultoria, e.origem || e.data), 0)}h de agenda`} />
