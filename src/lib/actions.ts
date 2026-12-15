@@ -1,6 +1,6 @@
 import type { Consultoria, Encontro, Orcamento } from './types';
 import { fimDoContrato, type Evento } from './schedule';
-import { getDB, update } from './store';
+import { getDB, update, updateComDesfazer } from './store';
 import { hoje } from './dates';
 import { uid } from './format';
 
@@ -19,8 +19,9 @@ export function salvarEncontro(ev: Pick<Evento, 'consultoria' | 'origem' | 'enco
   });
 }
 
+/** Devolve a função que desfaz. */
 export function removerEncontro(id: string) {
-  update((d) => {
+  return updateComDesfazer((d) => {
     d.encontros = d.encontros.filter((e) => e.id !== id);
   });
 }

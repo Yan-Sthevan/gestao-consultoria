@@ -1,0 +1,32 @@
+name: Verificar
+
+# Roda em todo pull request: tipos, testes, build e o arquivo da agenda (ical.js) em dia.
+on:
+  pull_request:
+  workflow_call:
+
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+
+      - name: Agenda (ical.js) gerada a partir de src/lib/ical.ts
+        run: |
+          npm run build:fn
+          if ! git diff --quiet -- supabase/functions/agenda-ics/ical.js; then
+            echo "::error::src/lib/ical.ts mudou e supabase/functions/agenda-ics/ical.js não foi gerado de novo. Rode: npm run build:fn"
+            git diff --stat -- supabase/functions/agenda-ics/ical.js
+            exit 1
+          fi
+
+      - run: npm run build

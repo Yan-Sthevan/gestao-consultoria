@@ -4,7 +4,7 @@ import { normalizar, iniciais } from '../lib/format';
 import { STATUS_CLIENTE } from '../lib/labels';
 import { ir } from '../lib/router';
 import type { StatusCliente } from '../lib/types';
-import { Avatar, Badge, Button, Card, Empty, PageHeader, Segmented } from '../components/ui';
+import { Avatar, Badge, Button, Card, Empty, PageHeader, Segmented, linhaLink } from '../components/ui';
 import { ClienteModal } from '../components/ClienteModal';
 import { Icon } from '../components/Icon';
 
@@ -63,7 +63,7 @@ export default function Clientes() {
                   const ct = c.contatos[0];
                   const ncons = db.consultorias.filter((x) => x.clienteId === c.id && x.status === 'andamento').length;
                   return (
-                    <tr key={c.id} className="click" onClick={() => ir(`clientes/${c.id}`)}>
+                    <tr key={c.id} {...linhaLink(`clientes/${c.id}`)}>
                       <td>
                         <div className="row" style={{ gap: 10 }}>
                           <Avatar texto={iniciais(c.nome)} />

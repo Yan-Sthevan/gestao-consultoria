@@ -39,3 +39,14 @@ export const normalizarUrl = (s: string) => {
 export const cap = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s);
 
 export const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
+
+export const fmtMoeda = (n: number) => (Number.isFinite(n) ? n : 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+/** Lê um valor digitado no jeito brasileiro: "1.000,50", "1000,5", "1000" e também "1000.50". */
+export function lerMoeda(s: string) {
+  let t = s.replace(/[^\d,.]/g, '');
+  if (t.includes(',')) t = t.replace(/\./g, '').replace(',', '.');
+  else if (!/^\d+\.\d{1,2}$/.test(t)) t = t.replace(/\./g, ''); // "1.000" = mil; "1000.5" = decimal
+  const n = Number(t);
+  return Number.isFinite(n) ? Math.round(n * 100) / 100 : 0;
+}

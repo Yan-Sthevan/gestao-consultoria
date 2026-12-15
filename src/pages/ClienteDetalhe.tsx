@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { update, useDB } from '../lib/store';
+import { updateComDesfazer, useDB } from '../lib/store';
 import { fmtBRL0 } from '../lib/format';
 import { fmtCurta, fmtData } from '../lib/dates';
 import { STATUS_CLIENTE, STATUS_CONSULTORIA, STATUS_ORCAMENTO } from '../lib/labels';
@@ -7,7 +7,7 @@ import { CORES } from '../lib/catalog';
 import { progresso, textoFrequencia } from '../lib/schedule';
 import { novoOrcamento, valorFinal } from '../lib/actions';
 import { ir } from '../lib/router';
-import { Badge, Button, Card, confirmar, Empty, PageHeader, Progress, btn } from '../components/ui';
+import { avisar, Badge, Button, Card, Empty, PageHeader, Progress, btn, linhaLink } from '../components/ui';
 import { ClienteModal } from '../components/ClienteModal';
 import { ConsultoriaModal } from '../components/ConsultoriaModal';
 import { Icon } from '../components/Icon';
@@ -31,14 +31,17 @@ export default function ClienteDetalhe({ id }: { id: string }) {
 
   const excluir = () => {
     if (consultorias.length || orcamentos.length) {
-      alert('Este cliente tem consultorias ou orçamentos. Marque como inativo em vez de excluir.');
+      avisar('Este cliente tem consultorias ou orçamentos. Marque como inativo em vez de excluir.');
       return;
     }
-    if (!confirmar(`Excluir ${c.nome}?`)) return;
-    update((d) => {
+    const desfazer = updateComDesfazer((d) => {
       d.clientes = d.clientes.filter((x) => x.id !== id);
     });
     ir('clientes');
+    avisar(`Cliente excluído: ${c.nome}.`, () => {
+      desfazer();
+      ir(`clientes/${id}`);
+    });
   };
 
   return (
@@ -94,7 +97,7 @@ export default function ClienteDetalhe({ id }: { id: string }) {
               <table className="table">
                 <tbody>
                   {orcamentos.map((o) => (
-                    <tr key={o.id} className="click" onClick={() => ir(`orcamentos/${o.id}`)}>
+                    <tr key={o.id} {...linhaLink(`orcamentos/${o.id}`)}>
                       <td className="mono">{o.numero}</td>
                       <td>
                         <div className="cell-main">{o.titulo}</div>

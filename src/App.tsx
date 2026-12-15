@@ -1,26 +1,32 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { useRota } from './lib/router';
 import { sair, tentarDeNovo, useDB, useMeta } from './lib/store';
 import { Carregando, Login, NovaSenha, PrimeiroAcesso } from './pages/Acesso';
 import { agenda, atrasadas } from './lib/schedule';
 import { addDays, hoje } from './lib/dates';
 import { iniciais } from './lib/format';
+import { NOME_TEMA, proximoTema, setTema, useTema } from './lib/tema';
 import { Icon } from './components/Icon';
+import { ErroTela } from './components/ErroTela';
+import { Avisos, confirmar } from './components/Avisos';
 import Painel from './pages/Painel';
-import Clientes from './pages/Clientes';
-import ClienteDetalhe from './pages/ClienteDetalhe';
-import Consultorias from './pages/Consultorias';
-import ConsultoriaDetalhe from './pages/ConsultoriaDetalhe';
-import Orcamentos from './pages/Orcamentos';
-import OrcamentoEditor from './pages/OrcamentoEditor';
-import OrcamentoImprimir from './pages/OrcamentoImprimir';
-import Financeiro from './pages/Financeiro';
-import Configuracoes from './pages/Configuracoes';
+
+// As outras telas só são baixadas quando abertas: o app abre mais rápido.
+const Clientes = lazy(() => import('./pages/Clientes'));
+const ClienteDetalhe = lazy(() => import('./pages/ClienteDetalhe'));
+const Consultorias = lazy(() => import('./pages/Consultorias'));
+const ConsultoriaDetalhe = lazy(() => import('./pages/ConsultoriaDetalhe'));
+const Orcamentos = lazy(() => import('./pages/Orcamentos'));
+const OrcamentoEditor = lazy(() => import('./pages/OrcamentoEditor'));
+const OrcamentoImprimir = lazy(() => import('./pages/OrcamentoImprimir'));
+const Financeiro = lazy(() => import('./pages/Financeiro'));
+const Configuracoes = lazy(() => import('./pages/Configuracoes'));
 
 export default function App() {
   const rota = useRota();
   const db = useDB();
   const meta = useMeta();
+  const tema = useTema();
   const [menu, setMenu] = useState(false);
   const [sec, id, acao] = rota;
 
@@ -38,7 +44,14 @@ export default function App() {
   if (meta.sinc === 'erro' && !db.config.nome) return <Carregando texto="Não foi possível falar com o servidor. Verifique a internet." />;
 
   // Documento de impressão ocupa a tela toda, sem menu
-  if (sec === 'orcamentos' && id && acao === 'imprimir') return <OrcamentoImprimir id={id} />;
+  if (sec === 'orcamentos' && id && acao === 'imprimir')
+    return (
+      <ErroTela chave={rota.join('/')} telaCheia>
+        <Suspense fallback={null}>
+          <OrcamentoImprimir id={id} />
+        </Suspense>
+      </ErroTela>
+    );
 
   const pendentes = agenda(db, addDays(hoje(), -30), addDays(hoje(), -1)).filter((e) => e.situacao === 'pendente').length;
   const enviados = db.orcamentos.filter((o) => o.status === 'enviado').length;
@@ -147,15 +160,23 @@ export default function App() {
               {db.config.nome}
               <small title={meta.email}>{meta.email || db.config.assinatura}</small>
             </span>
+            <button type="button" className="tema-btn" onClick={() => setTema(proximoTema(tema))} aria-label={`${NOME_TEMA[tema]}. Trocar`} title={`${NOME_TEMA[tema]} · clique para trocar`}>
+              <Icon name={tema === 'claro' ? 'sun' : tema === 'escuro' ? 'moon' : 'monitor'} size={15} />
+            </button>
             {meta.email && (
-              <button type="button" className="sair" onClick={() => sair()} aria-label="Sair" title="Sair">
+              <button type="button" className="sair" onClick={() => sair((msg) => confirmar(msg, { titulo: 'Sair', ok: 'Sair mesmo assim', perigo: true }))} aria-label="Sair" title="Sair">
                 <Icon name="logout" size={15} />
               </button>
             )}
           </div>
         </div>
       </aside>
-      <main className="main">{pagina}</main>
+      <main className="main">
+        <ErroTela chave={rota.join('/')}>
+          <Suspense fallback={<div className="carregando-tela" aria-busy="true" />}>{pagina}</Suspense>
+        </ErroTela>
+      </main>
+      <Avisos />
     </div>
   );
 }

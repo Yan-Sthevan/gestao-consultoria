@@ -6,7 +6,7 @@ import { STATUS_ORCAMENTO } from '../lib/labels';
 import { novoOrcamento, valorFinal, valorTotal } from '../lib/actions';
 import type { StatusOrcamento } from '../lib/types';
 import { ir } from '../lib/router';
-import { Badge, Button, Card, Empty, PageHeader, Segmented, Stat, btn } from '../components/ui';
+import { Badge, Button, Card, Empty, PageHeader, Segmented, Stat, btn, linhaLink } from '../components/ui';
 import { Icon } from '../components/Icon';
 
 export default function Orcamentos() {
@@ -33,7 +33,7 @@ export default function Orcamentos() {
         sub="Monte a proposta, imprima no padrão do site e, quando aprovada, transforme em consultoria."
         actions={<Button variant="primary" icon="plus" onClick={() => ir(`orcamentos/${novoOrcamento()}`)}>Novo orçamento</Button>}
       />
-      <div className="grid cols-3" style={{ marginBottom: 16 }}>
+      <div className="grid cols-3 stats" style={{ marginBottom: 16 }}>
         <Stat label="Aguardando resposta" value={enviados.length} sub={`${fmtBRL0(enviados.reduce((s, o) => s + valorTotal(o), 0))} em contratos`} />
         <Stat label="Taxa de aprovação" value={taxa} sufixo="%" sub={`${aprovados.length} de ${decididos.length} respondidos`} />
         <Stat label="Contratado via orçamentos" value={aprovados.reduce((s, o) => s + valorTotal(o), 0)} moeda sub="Valor total dos aprovados" />
@@ -75,7 +75,7 @@ export default function Orcamentos() {
                   const vence = addDays(o.data, o.validadeDias);
                   const vencido = o.status === 'enviado' && vence < h;
                   return (
-                    <tr key={o.id} className="click" onClick={() => ir(`orcamentos/${o.id}`)}>
+                    <tr key={o.id} {...linhaLink(`orcamentos/${o.id}`)}>
                       <td className="mono">{o.numero}</td>
                       <td>
                         <div className="cell-main">{cliente(o.clienteId)?.nome ?? <span className="muted">Sem cliente</span>}</div>

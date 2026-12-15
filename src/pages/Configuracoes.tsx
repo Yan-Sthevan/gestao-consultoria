@@ -1,16 +1,19 @@
 import { useRef, useState } from 'react';
-import { getDB, limparTudo, restaurarExemplo, substituir, update, useDB, useMeta } from '../lib/store';
+import { limparTudo, restaurarExemplo, substituir, update, updateComDesfazer, useDB, useMeta } from '../lib/store';
+import { baixarBackup } from '../components/ErroTela';
+import { BackupsNuvem } from '../components/BackupsNuvem';
+import { setTema, useTema } from '../lib/tema';
 import type { Config, DB } from '../lib/types';
 import { CATALOGO_PADRAO } from '../lib/catalog';
 import { uid } from '../lib/format';
 import { DIA_INTEIRO, fmtHoras, MEIO_PERIODO } from '../lib/horas';
 import { Icon } from '../components/Icon';
-import { hoje } from '../lib/dates';
-import { Badge, Button, Card, confirmar, Field, fmtMoeda, MoneyInput, NumberInput, PageHeader } from '../components/ui';
+import { avisar, Badge, Button, Card, confirmar, Field, Segmented, fmtMoeda, MoneyInput, NumberInput, PageHeader } from '../components/ui';
 
 export default function Configuracoes() {
   const db = useDB();
   const meta = useMeta();
+  const tema = useTema();
   const cfg = db.config;
   const arquivo = useRef<HTMLInputElement>(null);
   const [msg, setMsg] = useState('');
@@ -20,22 +23,16 @@ export default function Configuracoes() {
       d.config[k] = v;
     });
 
-  const exportar = () => {
-    const blob = new Blob([JSON.stringify(getDB(), null, 2)], { type: 'application/json' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = `yb-gestao-backup-${hoje()}.json`;
-    a.click();
-    URL.revokeObjectURL(a.href);
-  };
+  const exportar = baixarBackup;
 
   const importar = async (f: File) => {
     try {
       const dados = JSON.parse(await f.text()) as DB;
       if (!Array.isArray(dados.clientes) || !dados.config) throw new Error('formato');
-      if (!confirmar('Substituir todos os dados atuais pelo backup?')) return;
-      substituir(dados);
+      if (!(await confirmar('Todos os dados atuais serão trocados pelos do arquivo.', { titulo: 'Importar backup?', ok: 'Substituir', perigo: true }))) return;
+      const desfazer = substituir(dados);
       setMsg(`Backup importado: ${dados.clientes.length} clientes, ${dados.consultorias?.length ?? 0} consultorias.`);
+      avisar('Backup importado.', desfazer);
     } catch {
       setMsg('Arquivo inválido. Use um backup exportado por este app.');
     }
@@ -82,6 +79,21 @@ export default function Configuracoes() {
         </div>
 
         <div className="stack">
+          <Card title="Aparência">
+            <div className="row-between" style={{ flexWrap: 'wrap' }}>
+              <span className="muted">Tema deste aparelho</span>
+              <Segmented
+                value={tema}
+                onChange={setTema}
+                options={[
+                  { value: 'claro', label: 'Claro' },
+                  { value: 'escuro', label: 'Escuro' },
+                  { value: 'sistema', label: 'Automático' },
+                ]}
+              />
+            </div>
+          </Card>
+
           <Card title="Padrões do orçamento">
             <div className="form-grid">
               <Field label="Validade (dias)">
@@ -116,11 +128,12 @@ export default function Configuracoes() {
               <Button icon="upload" onClick={() => arquivo.current?.click()}>Importar backup</Button>
               <input ref={arquivo} type="file" accept="application/json" hidden onChange={(e) => e.target.files?.[0] && importar(e.target.files[0])} />
               {msg && <p className="field-hint">{msg}</p>}
+              <BackupsNuvem />
               <hr style={{ border: 0, borderTop: '1px solid var(--line-2)', margin: '6px 0' }} />
-              <Button variant="danger" icon="trash" onClick={() => confirmar('Apagar clientes, consultorias, orçamentos e pagamentos? Suas configurações ficam.') && limparTudo()}>
+              <Button variant="danger" icon="trash" onClick={async () => (await confirmar('Clientes, consultorias, encontros, orçamentos e pagamentos serão apagados. Suas configurações ficam.', { titulo: 'Começar do zero?', ok: 'Apagar tudo', perigo: true })) && avisar('Dados apagados.', limparTudo())}>
                 Começar do zero
               </Button>
-              <Button variant="ghost" icon="repeat" onClick={() => confirmar('Substituir tudo pelos dados de exemplo?') && restaurarExemplo()}>
+              <Button variant="ghost" icon="repeat" onClick={async () => (await confirmar('Seus clientes, consultorias e orçamentos serão trocados pelos de exemplo.', { titulo: 'Carregar exemplo?', ok: 'Carregar exemplo', perigo: true })) && avisar('Dados de exemplo carregados.', restaurarExemplo())}>
                 Carregar exemplo
               </Button>
             </div>
@@ -160,19 +173,17 @@ function CatalogoEditor({ db }: { db: DB }) {
   const apagar = (i: number) => {
     const c = cfg.catalogo[i];
     const n = usos(c.id);
-    const aviso = n
-      ? `Apagar a categoria "${c.nome}"? Ela está em ${n} orçamento(s) ou consultoria(s): os itens continuam lá, mas passam a aparecer como "Outros".`
-      : `Apagar a categoria "${c.nome}"?`;
-    if (confirmar(aviso)) mexer((cat) => void cat.splice(i, 1));
+    const desfazer = updateComDesfazer((d) => void d.config.catalogo.splice(i, 1));
+    avisar(n ? `Categoria "${c.nome}" apagada. Nos ${n} orçamentos e consultorias que a usam, os itens passam a aparecer como "Outros".` : `Categoria "${c.nome}" apagada.`, desfazer);
   };
   const nova = () => {
     const id = uid();
     mexer((cat) => void cat.push({ id, nome: 'Nova categoria', resumo: '', itens: [], horas: {} }));
     setAbertas((a) => new Set(a).add(id));
   };
-  const restaurar = () => {
-    if (!confirmar('Trocar suas categorias, itens e horas pela lista padrão? Orçamentos e consultorias já criados não mudam.')) return;
-    mexer((cat) => void cat.splice(0, cat.length, ...structuredClone(CATALOGO_PADRAO)));
+  const restaurar = async () => {
+    if (!(await confirmar('Suas categorias, itens e horas serão trocados pela lista padrão. Orçamentos e consultorias já criados não mudam.', { titulo: 'Restaurar a lista padrão?', ok: 'Restaurar' }))) return;
+    avisar('Lista padrão restaurada.', updateComDesfazer((d) => void d.config.catalogo.splice(0, d.config.catalogo.length, ...structuredClone(CATALOGO_PADRAO))));
   };
 
   const renomearItem = (i: number, antigo: string, texto: string) => {
