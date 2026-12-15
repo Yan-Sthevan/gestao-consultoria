@@ -763,3 +763,4 @@ html.dark .sinc i { background: #5FA37A; }
 /* Botão de tema no rodapé do menu */
 .tema-btn { margin-left: auto; display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--muted); cursor: pointer; flex: none; transition: background-color .16s, color .16s; }
 .tema-btn:hover { background: var(--surface-muted); color: var(--text); }
+.situacao-botoes { flex-wrap: wrap; gap: 10px; }
