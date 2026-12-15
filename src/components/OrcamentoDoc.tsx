@@ -28,7 +28,7 @@ export function OrcamentoDoc({ o, db }: { o: Orcamento; db: DB }) {
         </div>
         <h1 className="doc-title">
           {o.titulo || 'Proposta de consultoria'}
-          {cli && <em>para {cli.nome}</em>}
+          {cli && <em>para <span className="doc-title-cliente">{cli.nome}</span></em>}
         </h1>
         <svg className="doc-curve" width="230" height="10" viewBox="0 0 300 12" aria-hidden="true">
           <path d="M4 8 C 80 2, 160 2, 296 6" fill="none" stroke="#B5643C" strokeWidth="2" strokeLinecap="round" />

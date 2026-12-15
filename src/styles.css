@@ -392,7 +392,8 @@ html .itens-tabela-linha input[type=number] { text-align: right; }
 .doc-yb { font-family: var(--serif); font-size: 20pt; line-height: 1; }
 .doc-tag { font-size: 7.5pt; letter-spacing: .3em; text-transform: uppercase; color: #BDBDBD; font-weight: 300; }
 .doc-title { margin-top: 22mm; font-family: var(--serif); font-weight: 400; font-size: 34pt; line-height: 1.02; letter-spacing: -0.01em; }
-.doc-title em { color: var(--copper); display: block; }
+.doc-title em { color: var(--paper); display: block; }
+.doc-title-cliente { color: var(--copper); }
 .doc-curve { display: block; margin-top: 7mm; }
 .doc-cover-meta { margin-top: 10mm; display: grid; grid-template-columns: repeat(3, auto); justify-content: start; gap: 0 14mm; }
 .doc-cover-meta span { display: block; font-size: 7pt; letter-spacing: .24em; text-transform: uppercase; color: #9A9A9A; font-weight: 300; margin-bottom: 1.5mm; }
