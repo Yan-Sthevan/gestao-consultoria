@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="pt-BR" class="arc">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#FAFAFA" />
+    <script>
+      // Kindle: vai direto para a versão leve (o navegador dele não roda o app completo)
+      if (/Kindle|KFAPWI/i.test(navigator.userAgent) && !/[?&]completo/.test(location.search)) location.replace('kindle/' + location.hash);
+      // tema escuro antes de o app carregar (sem piscar em branco); a escolha fica em src/lib/tema.ts
+      try {
+        var t = localStorage.getItem('yb-gestao:tema');
+        if (t === 'escuro' || (t !== 'claro' && matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.classList.add('dark');
+      } catch (e) {}
+    </script>
+    <title>Caderno · YB</title>
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Inter:wght@300;400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap" />
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/caderno/main.tsx"></script>
+  </body>
+</html>

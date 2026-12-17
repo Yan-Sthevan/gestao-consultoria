@@ -4,7 +4,7 @@ import { aplicar, diferencas, iguais, semMudancas } from '../sinc';
 import { CONFIG_PADRAO } from '../catalog';
 import type { DB } from '../types';
 
-const vazio = (): DB => ({ versao: 1, exemplo: false, clientes: [], consultorias: [], encontros: [], pagamentos: [], orcamentos: [], config: structuredClone(CONFIG_PADRAO) });
+const vazio = (): DB => ({ versao: 1, exemplo: false, clientes: [], consultorias: [], encontros: [], pagamentos: [], orcamentos: [], cadernos: [], folhas: [], config: structuredClone(CONFIG_PADRAO) });
 const pg = (id: string, valor = 100) => ({ id, consultoriaId: 'c', competencia: '2026-12', valor, pagoEm: '' });
 
 describe('iguais', () => {

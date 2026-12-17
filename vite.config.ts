@@ -10,6 +10,12 @@ export default defineConfig({
   resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
   build: {
     rolldownOptions: {
+      // Páginas: o app (/), o caderno (/caderno/) e a versão leve do caderno para o Kindle (/caderno/kindle/)
+      input: {
+        main: fileURLToPath(new URL('./index.html', import.meta.url)),
+        caderno: fileURLToPath(new URL('./caderno/index.html', import.meta.url)),
+        kindle: fileURLToPath(new URL('./caderno/kindle/index.html', import.meta.url)),
+      },
       output: {
         // Bibliotecas em arquivos próprios: mudam pouco, então o navegador as guarda entre uma versão e outra do app.
         codeSplitting: {

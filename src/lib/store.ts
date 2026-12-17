@@ -38,6 +38,8 @@ export function vazio(): DB {
     encontros: [],
     pagamentos: [],
     orcamentos: [],
+    cadernos: [],
+    folhas: [],
     config: structuredClone(CONFIG_PADRAO),
   };
 }
@@ -115,7 +117,7 @@ function gravar(chave: string, valor: DB | null) {
 
 /* ── Estado em memória ─────────────────────────────────────────── */
 
-export type Sinc = 'local' | 'carregando' | 'vazio' | 'salvo' | 'salvando' | 'pendente' | 'erro';
+export type Sinc = 'local' | 'carregando' | 'salvo' | 'salvando' | 'pendente' | 'erro';
 export type Sessao = 'verificando' | 'fora' | 'dentro' | 'recuperacao';
 interface Meta {
   sinc: Sinc;
@@ -183,7 +185,16 @@ async function baixar(): Promise<DB | null> {
     sb.from('configuracao').select('data').maybeSingle(),
     ...COLECOES.map((c) => sb.from(c).select('id, data').order('criado_em')),
   ]);
-  for (const r of [cfg, ...cols]) if (r.error) throw r.error;
+  // As tabelas do caderno vieram depois: se a migração ainda não foi aplicada, a gestão segue funcionando.
+  const opcional = (c: Colecao) => c === 'cadernos' || c === 'folhas';
+  if (cfg.error) throw cfg.error;
+  cols.forEach((r, i) => {
+    if (r.error && opcional(COLECOES[i]) && /does not exist|schema cache|PGRST205|42P01/i.test(`${r.error.code} ${r.error.message}`)) {
+      semCaderno = true;
+      Object.assign(r, { error: null, data: [] });
+    }
+  });
+  for (const r of cols) if (r.error) throw r.error;
   const vazioServidor = !cfg.data && cols.every((r) => !r.data?.length);
   if (vazioServidor) return null;
   const d = vazio();
@@ -196,11 +207,15 @@ async function baixar(): Promise<DB | null> {
   return migrar(d);
 }
 
+/** O banco ainda não tem as tabelas do caderno (migração 20261217000000_caderno.sql não aplicada). */
+let semCaderno = false;
+export const cadernoIndisponivel = () => semCaderno;
+
 let enviando = false;
 let timer: ReturnType<typeof setTimeout> | undefined;
 
 function agendarEnvio(ms = 700) {
-  if (!supabase || !userId || meta.sinc === 'vazio') return;
+  if (!supabase || !userId) return;
   clearTimeout(timer);
   timer = setTimeout(enviar, ms);
 }
@@ -223,6 +238,7 @@ async function enviar() {
     for (const c of COLECOES) {
       const mc = m.colecoes[c];
       if (!mc) continue;
+      if (semCaderno && (c === 'cadernos' || c === 'folhas')) continue;
       if (mc.gravar.length) {
         const { error } = await supabase.from(c).upsert(
           mc.gravar.map((r) => ({ user_id: userId, id: r.id, data: r })),
@@ -263,7 +279,7 @@ let atualizarDepois = false;
 /** Traz o que mudou em outro aparelho. O que foi alterado aqui e ainda não subiu
  *  é reaplicado por cima (vence o deste aparelho, registro a registro). */
 async function atualizarDoServidor(forcar = false) {
-  if (!supabase || !userId || meta.sinc === 'vazio' || meta.sinc === 'carregando') return;
+  if (!supabase || !userId || meta.sinc === 'carregando') return;
   if (enviando) {
     atualizarDepois = true;
     return;
@@ -348,8 +364,11 @@ async function entrar(id: string, email: string) {
         setMeta({ sinc: 'salvando' });
         return enviar();
       }
+      // conta nova: começa vazia
       db = vazio();
-      return setMeta({ sinc: 'vazio' });
+      instantaneo = vazio();
+      salvarLocal();
+      return setMeta({ sinc: 'salvo' });
     }
     const pendente = local && instantaneo ? diferencas(instantaneo, local) : null;
     db = pendente && !semMudancas(pendente) ? aplicar(pendente, remoto, local!) : remoto;
@@ -370,22 +389,6 @@ function sairLocal() {
   instantaneo = null;
   db = vazio();
   setMeta({ sessao: 'fora', email: '', sinc: 'carregando', erro: '' });
-}
-
-/** Primeiro acesso: o banco está vazio e a pessoa escolhe como começar. */
-export function comecar(como: 'zero' | 'exemplo' | 'navegador') {
-  const doNavegador = ler(CHAVE_LOCAL);
-  db = como === 'exemplo' ? migrar(dadosExemplo()) : como === 'navegador' && doNavegador ? doNavegador : vazio();
-  instantaneo = vazio();
-  salvarLocal();
-  setMeta({ sinc: 'salvando' });
-  enviar();
-}
-
-/** Há dados de uma versão sem login neste navegador? */
-export function temDadosNoNavegador() {
-  const d = ler(CHAVE_LOCAL);
-  return !!d && !d.exemplo && (d.clientes.length > 0 || d.orcamentos.length > 0);
 }
 
 export async function sair(perguntar: (msg: string) => Promise<boolean> = async (msg) => window.confirm(msg)) {
@@ -459,23 +462,15 @@ export function updateComDesfazer(fn: (d: DB) => void): () => void {
   };
 }
 
-/** Troca todos os dados (backup importado). Devolve a função que desfaz. */
+/** Troca todos os dados (backup importado). Devolve a função que desfaz.
+ *  Backup de antes do caderno (sem cadernos e folhas): o caderno atual fica como está. */
 export function substituir(novo: DB) {
   const dados = migrar(novo);
+  if (!('cadernos' in novo)) {
+    dados.cadernos = db.cadernos;
+    dados.folhas = db.folhas;
+  }
   return updateComDesfazer((d) => void Object.assign(d, dados));
-}
-
-/** Apaga clientes, consultorias, encontros, pagamentos e orçamentos (as configurações ficam). Devolve a função que desfaz. */
-export function limparTudo() {
-  return updateComDesfazer((d) => {
-    for (const c of COLECOES) (d as unknown as Record<Colecao, unknown[]>)[c] = [];
-    d.exemplo = false;
-  });
-}
-
-export function restaurarExemplo() {
-  const ex = migrar(dadosExemplo());
-  return updateComDesfazer((d) => void Object.assign(d, ex));
 }
 
 // Sincroniza entre abas abertas (modo local)

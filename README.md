@@ -15,6 +15,8 @@ O visual junta a estrutura dos apps V3 (menu lateral, neutros pedra, cartões fi
 | **Orçamentos** | Editor com prévia ao vivo. O escopo sai do catálogo de categorias (Estratégia, Financeiro, Pessoas, Comercial, Marketing, Operações, Compras e estoque, Tecnologia, Governança): você marca a categoria e escolhe item por item (ou "Marcar todos"), e ainda pode digitar itens só daquele cliente. Um quadro **Horas estimadas** (só no editor, nunca no orçamento impresso) soma as horas dos itens (a lista do escopo já mostra cada item com o fator do porte do cliente) e sugere formatos por prazo: você escolhe em quanto tempo (2 a 12 meses) e vê as combinações que cobrem as horas com menos sobra, como "1 dia inteiro + 1 meio período por semana" (6h + 3h; os turnos são de 3h e 6h), "2 meios períodos por semana" ou "1 dia inteiro a cada 15 dias", com um botão para usar a sugestão. No 2× por semana cada dia pode ter a sua duração. Com o valor da hora (e, se quiser, do meio período e da diária) em Configurações, cada sugestão mostra o preço por mês e no total, e o quadro Investimento sugere o valor para o formato atual, calculado pelas horas de encontro contratadas. Os valores em reais aparecem no formato 1.000,00. Imprime em A4 no padrão do site (capa preta, títulos em serifa com destaque cobre, rodapé "Vamos começar?"). Aprovado, vira consultoria com escopo, frequência e valor. |
 | **Assinar na agenda** | Link iCal pessoal para o Google Agenda, Apple Calendário ou Outlook. Cada consultoria vira um evento recorrente, com cancelamentos, remarcações e anotações, e a agenda se atualiza sozinha. |
 | **Financeiro** | Mensalidades geradas pelo valor de cada consultoria, com vencimento, atrasos (do mês e de todos os meses) e os últimos seis meses. A baixa registra a data em que o dinheiro entrou, o valor recebido e uma anotação, e pode ser corrigida ou desfeita depois. No celular, a tabela vira lista. |
+| **Caderno** (`/caderno`) | Página própria em [gestao.yan.pro.br/caderno](https://gestao.yan.pro.br/caderno): um menu com os cadernos, e cada caderno com quantas folhas quiser. A folha é um editor de texto simples, como um Word enxuto: título, texto, títulos e subtítulos, negrito, itálico, sublinhado, listas, citação e link. Salva sozinho enquanto você escreve (mesma nuvem e mesmo login da gestão), colar do Word ou de sites traz só a formatação básica, e a folha imprime ou vira PDF. No celular, o menu vira a primeira tela. |
+| **Caderno no Kindle** (`/caderno/kindle/`) | Versão leve para o navegador do Kindle Paperwhite: preto no branco, letras e botões grandes, sem animação, sem bibliotecas (JavaScript antigo, ES5). Mesmo login e mesmos cadernos da versão completa. Se o teclado do Kindle não abrir no editor com formatação, o **modo só texto** edita a folha numa caixa de texto comum. O Kindle que abre `/caderno` vai direto para ela. |
 | **Configurações** | Seus dados (saem no orçamento), tema (claro, escuro ou automático), padrões de validade, pagamento e condições, numeração, categorias de serviço com as horas de cada item (criar, renomear, reordenar, apagar e restaurar a lista padrão), faixas de porte por número de funcionários com o fator de horas, backup em arquivo e cópias na nuvem (uma automática por semana, com restaurar). |
 
 ## No ar
@@ -41,9 +43,12 @@ Excluir uma consultoria, um cliente, um orçamento, um encontro ou uma categoria
 | `clientes`, `consultorias`, `encontros`, `pagamentos`, `orcamentos` | Um registro do app por linha (`id`, `data` em JSON) |
 | `configuracao` | Seus dados, catálogo e padrões do orçamento |
 | `agenda_token` | O token secreto do link da agenda |
+| `cadernos`, `folhas` | O caderno (mesmo formato: `id`, `data` em JSON). O texto da folha é HTML simples |
 | `backups` | Cópias completas: uma por semana (pg_cron, segunda às 3h de Brasília) e as feitas pelo app; ficam as 12 mais recentes |
 
-A estrutura está em `supabase/migrations/`. A migração `20261215000000_tempo_real_backup.sql` liga o tempo real e cria o backup semanal.
+A estrutura está em `supabase/migrations/`. A migração `20261215000000_tempo_real_backup.sql` liga o tempo real e cria o backup semanal; a `20261217000000_caderno.sql` cria as tabelas do caderno (aplique antes de publicar: sem ela a gestão continua funcionando, mas o caderno avisa que não está ativo).
+
+Importar um backup de antes do caderno não mexe nele. Uma conta nova abre direto, vazia.
 
 ## Agenda por assinatura
 
@@ -99,6 +104,7 @@ O arquivo `.env` aponta para o Supabase (os dois valores são públicos; a prote
 ```
 src/
   App.tsx                 menu lateral e rotas (#/clientes, #/consultorias/:id …)
+  caderno/                a página /caderno (Caderno.tsx, Editor.tsx, acoes.ts, caderno.css)
   styles.css              design: tokens, componentes e o layout A4 do orçamento
   lib/
     types.ts              modelo de dados
@@ -110,9 +116,12 @@ src/
     catalog.ts            categorias e itens padrão, textos padrão
     actions.ts            orçamento → consultoria, duplicar, encontros
     ical.ts               gerador iCal da agenda por assinatura
+    html.ts               limpeza do HTML das folhas do caderno
     seed.ts               dados de exemplo
   components/             botões, modais, calendário, documento do orçamento
   pages/                  uma tela por arquivo (Acesso.tsx = login)
+caderno/index.html        entrada da página /caderno
+caderno/kindle/index.html versão leve do caderno (um arquivo só, ES5)
 supabase/
   migrations/             estrutura do banco
   functions/agenda-ics/   link da agenda por assinatura
