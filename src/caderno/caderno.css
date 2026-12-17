@@ -56,6 +56,9 @@ html.dark .cad-folha.on { background: oklch(28% 0.03 50); color: var(--text); }
 .cad-indice { max-width: 980px; margin: 0 auto; }
 .cad-indice h1 { margin-top: 14px; font-family: var(--serif); font-weight: 400; font-size: 44px; line-height: 1.05; }
 .cad-indice h1 em { color: var(--copper); }
+/* nome do caderno: o título da página é o próprio campo para renomear */
+.cad .cad-indice input.cad-nome:not([type=file]) { display: block; width: 100%; height: auto; margin-top: 14px; padding: 0; border: 0; border-radius: 0; box-shadow: none; background: transparent; outline: none; font-family: var(--serif); font-weight: 400; font-size: 44px; line-height: 1.1; letter-spacing: -.01em; color: var(--text); }
+.cad .cad-indice input.cad-nome:not([type=file])::placeholder { color: var(--border-strong); }
 .cad-indice > p { margin-top: 8px; }
 .cad-vazio { padding-top: 40px; }
 .cad-vazio .cad-voltar { display: none; }
@@ -115,7 +118,7 @@ html.dark .cad-texto a { color: var(--on-ink-copper); }
   .cad-barra-grupo { padding-right: 4px; }
   .cad .cad-papel input.cad-titulo:not([type=file]) { font-size: 30px; padding-top: 22px; }
   .cad-texto { font-size: 17px; }
-  .cad-indice h1 { font-size: 34px; }
+  .cad-indice h1, .cad .cad-indice input.cad-nome:not([type=file]) { font-size: 34px; }
   .cad-cartoes { grid-template-columns: 1fr 1fr; gap: 10px; }
   .cad-vazio .cad-voltar { display: inline-flex; }
 }

@@ -54,9 +54,14 @@ function Tela() {
   const campo = useRef<HTMLDivElement>(null);
   const tituloRef = useRef<HTMLInputElement>(null);
 
-  // Sem endereço: volta para a última folha aberta (ou o primeiro caderno)
+  // Ao abrir a página sem endereço, retoma a última folha aberta (uma vez só:
+  // depois, "Cadernos" mostra a lista de cadernos normalmente)
+  const retomar = useRef(!cId);
   useEffect(() => {
-    if (cId) return;
+    if (!retomar.current) return;
+    if (cId) return void (retomar.current = false);
+    if (!db.cadernos.length) return; // ainda carregando
+    retomar.current = false;
     let ultima: { c?: string; f?: string } = {};
     try {
       ultima = JSON.parse(localStorage.getItem(CHAVE_ULTIMA) || '{}');
@@ -64,7 +69,6 @@ function Tela() {
       /* nada salvo */
     }
     if (ultima.c && db.cadernos.some((c) => c.id === ultima.c)) ir(ultima.f && db.folhas.some((f) => f.id === ultima.f) ? `${ultima.c}/${ultima.f}` : ultima.c);
-    else if (cadernos[0]) ir(cadernos[0].id);
   }, [cId, db.cadernos.length]);
 
   useEffect(() => {
@@ -75,8 +79,7 @@ function Tela() {
   const criarCaderno = () => {
     if (cadernoIndisponivel()) return avisar('O caderno ainda não está ativo no servidor.');
     const id = novoCaderno();
-    ir(id);
-    setRenomeando(id);
+    ir(id); // o nome se digita no título da página do caderno, que já abre com o cursor nele
   };
   const criarFolha = (cadernoId: string) => {
     const id = novaFolha(cadernoId);
@@ -204,7 +207,22 @@ function Tela() {
             <a className="cad-voltar" href="#/">
               <Icon name="back" size={15} /> Cadernos
             </a>
-            <h1>{caderno.nome}</h1>
+            <input
+              key={caderno.id}
+              className="cad-nome"
+              defaultValue={caderno.nome === 'Novo caderno' ? '' : caderno.nome}
+              placeholder="Nome do caderno"
+              aria-label="Nome do caderno"
+              autoFocus={caderno.nome === 'Novo caderno'}
+              onBlur={(e) => e.target.value.trim() && e.target.value.trim() !== caderno.nome && renomearCaderno(caderno.id, e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
+                if (e.key === 'Escape') {
+                  (e.target as HTMLInputElement).value = caderno.nome === 'Novo caderno' ? '' : caderno.nome;
+                  (e.target as HTMLInputElement).blur();
+                }
+              }}
+            />
             <p className="muted">{folhas.length ? `${folhas.length} ${folhas.length === 1 ? 'folha' : 'folhas'}` : 'Nenhuma folha ainda.'}</p>
             <div className="cad-cartoes">
               {folhas.map((f) => (
@@ -229,7 +247,7 @@ function Tela() {
               {cadernos.map((c) => (
                 <a key={c.id} className="cad-cartao" href={`#/${c.id}`}>
                   <b>{c.nome}</b>
-                  <small>{db.folhas.filter((f) => f.cadernoId === c.id).length} folhas</small>
+                  <small>{((n) => `${n} ${n === 1 ? 'folha' : 'folhas'}`)(db.folhas.filter((f) => f.cadernoId === c.id).length)}</small>
                 </a>
               ))}
               <button type="button" className="cad-cartao novo" onClick={criarCaderno}>
