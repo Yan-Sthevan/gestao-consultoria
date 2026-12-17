@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { limparTudo, restaurarExemplo, substituir, update, updateComDesfazer, useDB, useMeta } from '../lib/store';
+import { substituir, update, updateComDesfazer, useDB, useMeta } from '../lib/store';
 import { baixarBackup } from '../components/ErroTela';
 import { BackupsNuvem } from '../components/BackupsNuvem';
 import { setTema, useTema } from '../lib/tema';
@@ -117,7 +117,7 @@ export default function Configuracoes() {
           <PorteEditor cfg={cfg} />
           <ValoresEditor cfg={cfg} />
 
-          <Card title="Dados" action={db.exemplo && <Badge tom="copper">Com dados de exemplo</Badge>}>
+          <Card title="Dados">
             <p className="muted" style={{ marginBottom: 12 }}>
               {meta.email
                 ? <>Tudo fica salvo na nuvem, na conta <b>{meta.email}</b>, e acessível no computador e no celular. O backup é uma cópia extra.</>
@@ -129,13 +129,6 @@ export default function Configuracoes() {
               <input ref={arquivo} type="file" accept="application/json" hidden onChange={(e) => e.target.files?.[0] && importar(e.target.files[0])} />
               {msg && <p className="field-hint">{msg}</p>}
               <BackupsNuvem />
-              <hr style={{ border: 0, borderTop: '1px solid var(--line-2)', margin: '6px 0' }} />
-              <Button variant="danger" icon="trash" onClick={async () => (await confirmar('Clientes, consultorias, encontros, orçamentos e pagamentos serão apagados. Suas configurações ficam.', { titulo: 'Começar do zero?', ok: 'Apagar tudo', perigo: true })) && avisar('Dados apagados.', limparTudo())}>
-                Começar do zero
-              </Button>
-              <Button variant="ghost" icon="repeat" onClick={async () => (await confirmar('Seus clientes, consultorias e orçamentos serão trocados pelos de exemplo.', { titulo: 'Carregar exemplo?', ok: 'Carregar exemplo', perigo: true })) && avisar('Dados de exemplo carregados.', restaurarExemplo())}>
-                Carregar exemplo
-              </Button>
             </div>
           </Card>
         </div>

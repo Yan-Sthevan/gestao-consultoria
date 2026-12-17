@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { supabase, voltarPara } from '../lib/supabase';
-import { comecar, sessaoRecuperada, temDadosNoNavegador, useMeta } from '../lib/store';
+import { sessaoRecuperada } from '../lib/store';
 
 function Tela({ children, titulo, italico }: { children: React.ReactNode; titulo: string; italico?: string }) {
   return (
@@ -116,33 +116,6 @@ export function NovaSenha() {
         {erro && <p className="acesso-msg erro">{erro}</p>}
         <button type="submit" className="acesso-btn">Salvar e entrar</button>
       </form>
-    </Tela>
-  );
-}
-
-/** Banco vazio: escolher como começar. */
-export function PrimeiroAcesso() {
-  const { email } = useMeta();
-  const doNavegador = temDadosNoNavegador();
-  return (
-    <Tela titulo="Tudo" italico="pronto">
-      <p className="acesso-texto">
-        Sua conta <b>{email}</b> está criada e os dados vão ficar salvos na nuvem, disponíveis no computador e no celular. Como você quer começar?
-      </p>
-      <div className="acesso-opcoes">
-        {doNavegador && (
-          <button type="button" className="acesso-btn" onClick={() => comecar('navegador')}>
-            Trazer os dados deste navegador
-          </button>
-        )}
-        <button type="button" className={doNavegador ? 'acesso-btn ghost' : 'acesso-btn'} onClick={() => comecar('zero')}>
-          Começar do zero
-        </button>
-        <button type="button" className="acesso-btn ghost" onClick={() => comecar('exemplo')}>
-          Ver com empresas de exemplo
-        </button>
-      </div>
-      <p className="acesso-msg" style={{ marginTop: 14 }}>Os exemplos podem ser apagados depois em Configurações.</p>
     </Tela>
   );
 }

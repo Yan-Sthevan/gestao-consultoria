@@ -7,7 +7,7 @@ import type { OrcFrente } from './types';
 import { dadosExemplo } from './seed';
 import { fimDoContrato, fimEmVigor, mesesEntre } from './schedule';
 import { supabase } from './supabase';
-import { aplicar, COLECOES, COLECOES_GESTAO, diferencas, iguais, semMudancas, type Colecao } from './sinc';
+import { aplicar, COLECOES, diferencas, iguais, semMudancas, type Colecao } from './sinc';
 
 /* ────────────────────────────────────────────────────────────────
    Dados do app.
@@ -117,7 +117,7 @@ function gravar(chave: string, valor: DB | null) {
 
 /* ── Estado em memória ─────────────────────────────────────────── */
 
-export type Sinc = 'local' | 'carregando' | 'vazio' | 'salvo' | 'salvando' | 'pendente' | 'erro';
+export type Sinc = 'local' | 'carregando' | 'salvo' | 'salvando' | 'pendente' | 'erro';
 export type Sessao = 'verificando' | 'fora' | 'dentro' | 'recuperacao';
 interface Meta {
   sinc: Sinc;
@@ -215,7 +215,7 @@ let enviando = false;
 let timer: ReturnType<typeof setTimeout> | undefined;
 
 function agendarEnvio(ms = 700) {
-  if (!supabase || !userId || meta.sinc === 'vazio') return;
+  if (!supabase || !userId) return;
   clearTimeout(timer);
   timer = setTimeout(enviar, ms);
 }
@@ -279,7 +279,7 @@ let atualizarDepois = false;
 /** Traz o que mudou em outro aparelho. O que foi alterado aqui e ainda não subiu
  *  é reaplicado por cima (vence o deste aparelho, registro a registro). */
 async function atualizarDoServidor(forcar = false) {
-  if (!supabase || !userId || meta.sinc === 'vazio' || meta.sinc === 'carregando') return;
+  if (!supabase || !userId || meta.sinc === 'carregando') return;
   if (enviando) {
     atualizarDepois = true;
     return;
@@ -364,8 +364,11 @@ async function entrar(id: string, email: string) {
         setMeta({ sinc: 'salvando' });
         return enviar();
       }
+      // conta nova: começa vazia
       db = vazio();
-      return setMeta({ sinc: 'vazio' });
+      instantaneo = vazio();
+      salvarLocal();
+      return setMeta({ sinc: 'salvo' });
     }
     const pendente = local && instantaneo ? diferencas(instantaneo, local) : null;
     db = pendente && !semMudancas(pendente) ? aplicar(pendente, remoto, local!) : remoto;
@@ -386,22 +389,6 @@ function sairLocal() {
   instantaneo = null;
   db = vazio();
   setMeta({ sessao: 'fora', email: '', sinc: 'carregando', erro: '' });
-}
-
-/** Primeiro acesso: o banco está vazio e a pessoa escolhe como começar. */
-export function comecar(como: 'zero' | 'exemplo' | 'navegador') {
-  const doNavegador = ler(CHAVE_LOCAL);
-  db = como === 'exemplo' ? migrar(dadosExemplo()) : como === 'navegador' && doNavegador ? doNavegador : vazio();
-  instantaneo = vazio();
-  salvarLocal();
-  setMeta({ sinc: 'salvando' });
-  enviar();
-}
-
-/** Há dados de uma versão sem login neste navegador? */
-export function temDadosNoNavegador() {
-  const d = ler(CHAVE_LOCAL);
-  return !!d && !d.exemplo && (d.clientes.length > 0 || d.orcamentos.length > 0);
 }
 
 export async function sair(perguntar: (msg: string) => Promise<boolean> = async (msg) => window.confirm(msg)) {
@@ -484,19 +471,6 @@ export function substituir(novo: DB) {
     dados.folhas = db.folhas;
   }
   return updateComDesfazer((d) => void Object.assign(d, dados));
-}
-
-/** Apaga clientes, consultorias, encontros, pagamentos e orçamentos (as configurações e o caderno ficam). Devolve a função que desfaz. */
-export function limparTudo() {
-  return updateComDesfazer((d) => {
-    for (const c of COLECOES_GESTAO) (d as unknown as Record<Colecao, unknown[]>)[c] = [];
-    d.exemplo = false;
-  });
-}
-
-export function restaurarExemplo() {
-  const ex = migrar(dadosExemplo());
-  return updateComDesfazer((d) => void Object.assign(d, { ...ex, cadernos: d.cadernos, folhas: d.folhas }));
 }
 
 // Sincroniza entre abas abertas (modo local)

@@ -48,7 +48,7 @@ Excluir uma consultoria, um cliente, um orçamento, um encontro ou uma categoria
 
 A estrutura está em `supabase/migrations/`. A migração `20261215000000_tempo_real_backup.sql` liga o tempo real e cria o backup semanal; a `20261217000000_caderno.sql` cria as tabelas do caderno (aplique antes de publicar: sem ela a gestão continua funcionando, mas o caderno avisa que não está ativo).
 
-"Começar do zero" em Configurações apaga só os dados da gestão: o caderno fica. Importar um backup de antes do caderno também não mexe nele.
+Importar um backup de antes do caderno não mexe nele. Uma conta nova abre direto, vazia.
 
 ## Agenda por assinatura
 

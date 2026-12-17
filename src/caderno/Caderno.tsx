@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useRota, ir } from '../lib/router';
 import { cadernoIndisponivel, tentarDeNovo, useDB, useMeta } from '../lib/store';
-import { Carregando, Login, NovaSenha, PrimeiroAcesso } from '../pages/Acesso';
+import { Carregando, Login, NovaSenha } from '../pages/Acesso';
 import { Avisos, avisar, confirmar } from '../components/Avisos';
 import { Icon } from '../components/Icon';
 import { NOME_TEMA, proximoTema, setTema, useTema } from '../lib/tema';
@@ -31,7 +31,6 @@ export default function CadernoApp() {
   if (meta.sessao === 'verificando') return <Carregando texto="" />;
   if (meta.sessao === 'fora') return <Login />;
   if (meta.sessao === 'recuperacao') return <NovaSenha />;
-  if (meta.sinc === 'vazio') return <PrimeiroAcesso />;
   if (meta.sinc === 'carregando' && !db.cadernos.length && !db.config.nome) return <Carregando texto="Abrindo o caderno…" />;
   if (meta.sinc === 'erro' && !db.config.nome) return <Carregando texto="Não foi possível falar com o servidor. Verifique a internet." />;
   return (
