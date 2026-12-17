@@ -7,7 +7,7 @@ import type { OrcFrente } from './types';
 import { dadosExemplo } from './seed';
 import { fimDoContrato, fimEmVigor, mesesEntre } from './schedule';
 import { supabase } from './supabase';
-import { aplicar, COLECOES, diferencas, iguais, semMudancas, type Colecao } from './sinc';
+import { aplicar, COLECOES, COLECOES_GESTAO, diferencas, iguais, semMudancas, type Colecao } from './sinc';
 
 /* ────────────────────────────────────────────────────────────────
    Dados do app.
@@ -38,6 +38,8 @@ export function vazio(): DB {
     encontros: [],
     pagamentos: [],
     orcamentos: [],
+    cadernos: [],
+    folhas: [],
     config: structuredClone(CONFIG_PADRAO),
   };
 }
@@ -183,7 +185,16 @@ async function baixar(): Promise<DB | null> {
     sb.from('configuracao').select('data').maybeSingle(),
     ...COLECOES.map((c) => sb.from(c).select('id, data').order('criado_em')),
   ]);
-  for (const r of [cfg, ...cols]) if (r.error) throw r.error;
+  // As tabelas do caderno vieram depois: se a migração ainda não foi aplicada, a gestão segue funcionando.
+  const opcional = (c: Colecao) => c === 'cadernos' || c === 'folhas';
+  if (cfg.error) throw cfg.error;
+  cols.forEach((r, i) => {
+    if (r.error && opcional(COLECOES[i]) && /does not exist|schema cache|PGRST205|42P01/i.test(`${r.error.code} ${r.error.message}`)) {
+      semCaderno = true;
+      Object.assign(r, { error: null, data: [] });
+    }
+  });
+  for (const r of cols) if (r.error) throw r.error;
   const vazioServidor = !cfg.data && cols.every((r) => !r.data?.length);
   if (vazioServidor) return null;
   const d = vazio();
@@ -195,6 +206,10 @@ async function baixar(): Promise<DB | null> {
   });
   return migrar(d);
 }
+
+/** O banco ainda não tem as tabelas do caderno (migração 20261217000000_caderno.sql não aplicada). */
+let semCaderno = false;
+export const cadernoIndisponivel = () => semCaderno;
 
 let enviando = false;
 let timer: ReturnType<typeof setTimeout> | undefined;
@@ -223,6 +238,7 @@ async function enviar() {
     for (const c of COLECOES) {
       const mc = m.colecoes[c];
       if (!mc) continue;
+      if (semCaderno && (c === 'cadernos' || c === 'folhas')) continue;
       if (mc.gravar.length) {
         const { error } = await supabase.from(c).upsert(
           mc.gravar.map((r) => ({ user_id: userId, id: r.id, data: r })),
@@ -459,23 +475,28 @@ export function updateComDesfazer(fn: (d: DB) => void): () => void {
   };
 }
 
-/** Troca todos os dados (backup importado). Devolve a função que desfaz. */
+/** Troca todos os dados (backup importado). Devolve a função que desfaz.
+ *  Backup de antes do caderno (sem cadernos e folhas): o caderno atual fica como está. */
 export function substituir(novo: DB) {
   const dados = migrar(novo);
+  if (!('cadernos' in novo)) {
+    dados.cadernos = db.cadernos;
+    dados.folhas = db.folhas;
+  }
   return updateComDesfazer((d) => void Object.assign(d, dados));
 }
 
-/** Apaga clientes, consultorias, encontros, pagamentos e orçamentos (as configurações ficam). Devolve a função que desfaz. */
+/** Apaga clientes, consultorias, encontros, pagamentos e orçamentos (as configurações e o caderno ficam). Devolve a função que desfaz. */
 export function limparTudo() {
   return updateComDesfazer((d) => {
-    for (const c of COLECOES) (d as unknown as Record<Colecao, unknown[]>)[c] = [];
+    for (const c of COLECOES_GESTAO) (d as unknown as Record<Colecao, unknown[]>)[c] = [];
     d.exemplo = false;
   });
 }
 
 export function restaurarExemplo() {
   const ex = migrar(dadosExemplo());
-  return updateComDesfazer((d) => void Object.assign(d, ex));
+  return updateComDesfazer((d) => void Object.assign(d, { ...ex, cadernos: d.cadernos, folhas: d.folhas }));
 }
 
 // Sincroniza entre abas abertas (modo local)

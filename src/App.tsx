@@ -57,13 +57,14 @@ export default function App() {
   const enviados = db.orcamentos.filter((o) => o.status === 'enviado').length;
   const emAtraso = atrasadas(db).length;
 
-  type Item = { k: string; label: string; icon: string; n?: number; alert?: boolean };
+  type Item = { k: string; label: string; icon: string; n?: number; alert?: boolean; href?: string };
   const grupos: { nome: string; itens: Item[] }[] = [
     {
       nome: 'Acompanhar',
       itens: [
         { k: '', label: 'Painel', icon: 'painel' },
         { k: 'consultorias', label: 'Consultorias', icon: 'consultorias', n: pendentes, alert: true },
+        { k: 'caderno', label: 'Caderno', icon: 'caderno', href: './caderno/' },
       ],
     },
     {
@@ -132,7 +133,7 @@ export default function App() {
             <div className="nav-group" key={g.nome}>
               <p className="nav-label">{g.nome}</p>
               {g.itens.map((it) => (
-                <a key={it.k} href={`#/${it.k}`} className={`nav-item ${(sec ?? '') === it.k ? 'on' : ''}`} aria-current={(sec ?? '') === it.k ? 'page' : undefined}>
+                <a key={it.k} href={it.href ?? `#/${it.k}`} className={`nav-item ${(sec ?? '') === it.k ? 'on' : ''}`} aria-current={(sec ?? '') === it.k ? 'page' : undefined}>
                   <Icon name={it.icon} size={16} />
                   <span>{it.label}</span>
                   {!!it.n && <span className={`nav-count ${it.alert ? 'alert' : ''}`}>{it.n}</span>}

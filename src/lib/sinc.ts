@@ -3,7 +3,9 @@ import type { DB } from './types';
 /* Comparação entre duas versões dos dados: o que gravar e o que apagar no servidor.
    Sem dependências do navegador nem do Supabase, para poder ser testado. */
 
-export const COLECOES = ['clientes', 'consultorias', 'encontros', 'pagamentos', 'orcamentos'] as const;
+export const COLECOES = ['clientes', 'consultorias', 'encontros', 'pagamentos', 'orcamentos', 'cadernos', 'folhas'] as const;
+/** Coleções da gestão (sem o caderno): as que "Começar do zero" apaga. */
+export const COLECOES_GESTAO = ['clientes', 'consultorias', 'encontros', 'pagamentos', 'orcamentos'] as const;
 export type Colecao = (typeof COLECOES)[number];
 type Registro = { id: string };
 

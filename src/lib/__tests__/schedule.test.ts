@@ -37,6 +37,8 @@ const db = (x: Partial<DB> = {}): DB => ({
   encontros: [],
   pagamentos: [],
   orcamentos: [],
+  cadernos: [],
+  folhas: [],
   config: structuredClone(CONFIG_PADRAO),
   ...x,
 });

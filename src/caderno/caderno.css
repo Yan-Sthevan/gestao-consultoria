@@ -1,0 +1,135 @@
+/* ── Caderno (gestao.yan.pro.br/caderno) ─────────
+   Menu de cadernos à esquerda, folha no meio como uma página de papel.
+   Usa os tokens e as cores do app (styles.css). */
+
+:root { --cad-papel: #FFFFFF; --cad-texto: #1A1A1A; --cad-serif: 'Source Serif 4', Georgia, 'Times New Roman', serif; }
+html.dark { --cad-papel: oklch(21% 0 0); --cad-texto: oklch(92% 0 0); }
+
+.cad { display: grid; grid-template-columns: 290px 1fr; min-height: 100vh; }
+
+/* Menu */
+.cad-menu { position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; gap: 18px; padding: 22px 12px 14px; border-right: 1px solid var(--line); background: var(--bg); overflow: hidden; }
+.cad-topo { display: flex; align-items: center; justify-content: space-between; padding: 0 8px; }
+.cad-marca { display: flex; align-items: center; gap: 12px; text-decoration: none; font-weight: 600; font-size: 15px; }
+.cad-marca > span:last-child { display: flex; flex-direction: column; line-height: 1.25; }
+.cad-marca small { font-weight: 400; font-size: 12.5px; color: var(--muted); }
+.cad-marca:hover small { color: var(--copper-ink); }
+
+.cad-icone { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--muted); cursor: pointer; flex: none; transition: background-color .16s, color .16s; }
+.cad-icone:hover { background: var(--surface-muted); color: var(--text); }
+
+.cad-lista { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; margin: 0 -4px; padding: 0 4px; }
+.cad-caderno-linha { display: flex; align-items: center; gap: 2px; }
+.cad-caderno-nome { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: var(--r); text-decoration: none; font-size: 14.5px; font-weight: 500; color: var(--text-2); }
+.cad-caderno-nome span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cad-caderno-nome small { font-size: 12px; color: var(--muted); font-weight: 400; }
+.cad-caderno-nome svg { color: var(--muted); flex: none; }
+.cad-caderno-nome:hover { background: var(--surface-muted); color: var(--text); }
+.cad-caderno.on .cad-caderno-nome { color: var(--text); font-weight: 600; }
+.cad-acoes { display: flex; }
+.cad-renomear { width: 100%; height: 38px; padding: 0 10px; border: 1px solid var(--copper); border-radius: var(--r); background: var(--surface); font-size: 14.5px; outline: none; }
+
+.cad-folhas { display: flex; flex-direction: column; gap: 1px; margin: 2px 0 10px 17px; padding-left: 10px; border-left: 1px solid var(--line); }
+.cad-folha { display: flex; align-items: baseline; gap: 8px; padding: 6px 10px; border-radius: var(--r); text-decoration: none; font-size: 14px; color: var(--text-2); }
+.cad-folha span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cad-folha i { color: var(--muted); }
+.cad-folha small { font-size: 11.5px; color: var(--muted); flex: none; }
+.cad-folha:hover { background: var(--surface-muted); color: var(--text); }
+.cad-folha.on { background: var(--copper-soft); color: var(--ink); font-weight: 500; }
+html.dark .cad-folha.on { background: oklch(28% 0.03 50); color: var(--text); }
+.cad-nova-folha, .cad-novo { display: flex; align-items: center; gap: 7px; padding: 7px 10px; border: 0; border-radius: var(--r); background: none; color: var(--muted); font-size: 13.5px; cursor: pointer; text-align: left; }
+.cad-nova-folha:hover, .cad-novo:hover { background: var(--surface-muted); color: var(--copper-ink); }
+.cad-novo { margin-top: 6px; font-weight: 500; color: var(--text-2); }
+
+.cad-pe { display: flex; flex-direction: column; gap: 4px; }
+.cad-pe .sinc { padding: 0 10px; }
+.cad-kindle { padding: 4px 10px; font-size: 12.5px; color: var(--muted); text-decoration: none; }
+.cad-kindle:hover { color: var(--copper-ink); text-decoration: underline; }
+
+/* Área principal */
+.cad-main { min-width: 0; padding: 28px 40px 60px; }
+.cad-alerta { max-width: 820px; margin: 0 auto 18px; padding: 12px 16px; border-radius: var(--r); background: var(--amber-bg); color: var(--amber); font-size: 14px; }
+.cad-voltar { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; color: var(--muted); text-decoration: none; }
+.cad-voltar:hover { color: var(--text); }
+
+/* Índice de um caderno / de todos */
+.cad-indice { max-width: 980px; margin: 0 auto; }
+.cad-indice h1 { margin-top: 14px; font-family: var(--serif); font-weight: 400; font-size: 44px; line-height: 1.05; }
+.cad-indice h1 em { color: var(--copper); }
+.cad-indice > p { margin-top: 8px; }
+.cad-vazio { padding-top: 40px; }
+.cad-vazio .cad-voltar { display: none; }
+.cad-cartoes { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; margin-top: 28px; }
+.cad-cartao { display: flex; flex-direction: column; gap: 8px; min-height: 150px; padding: 18px; border: 1px solid var(--line); border-radius: var(--radius-card, 14px); background: var(--surface); text-decoration: none; color: var(--text); cursor: pointer; font: inherit; text-align: left; transition: border-color .16s, box-shadow .16s; }
+.cad-cartao b { font-family: var(--serif); font-weight: 400; font-size: 21px; line-height: 1.15; }
+.cad-cartao span { flex: 1; font-size: 13.5px; color: var(--text-2); line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.cad-cartao small { font-size: 12px; color: var(--muted); margin-top: auto; }
+.cad-cartao:hover { border-color: var(--border-strong); box-shadow: var(--shadow); }
+.cad-cartao.novo { align-items: center; justify-content: center; flex-direction: row; border-style: dashed; background: transparent; color: var(--muted); font-size: 14.5px; }
+.cad-cartao.novo:hover { color: var(--copper-ink); border-color: var(--copper); }
+
+/* Folha aberta */
+.cad-folha-aberta { max-width: 860px; margin: 0 auto; }
+.cad-cabeca { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+.cad-cabeca-acoes { display: flex; gap: 2px; }
+.cad-papel { position: relative; background: var(--cad-papel); color: var(--cad-texto); border: 1px solid var(--line); border-radius: 6px; box-shadow: var(--shadow); padding: 0 72px 80px; min-height: calc(100vh - 150px); }
+.cad .cad-papel input.cad-titulo:not([type=file]), .cad .cad-papel input.cad-titulo:not([type=file]):hover, .cad .cad-papel input.cad-titulo:not([type=file]):focus { display: block; width: 100%; height: auto; margin: 0; padding: 36px 0 10px; border: 0; border-radius: 0; box-shadow: none; background: transparent; outline: none; font-family: var(--serif); font-size: 40px; line-height: 1.15; letter-spacing: -.01em; color: var(--cad-texto); }
+.cad .cad-papel input.cad-titulo:not([type=file])::placeholder { color: var(--border-strong); }
+
+.cad-barra { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 6px; margin: 0 -72px 26px; padding: 10px 72px; background: var(--cad-papel); border-bottom: 1px solid var(--line); }
+.cad-barra-grupo { display: flex; gap: 2px; padding-right: 6px; border-right: 1px solid var(--line); }
+.cad-barra-grupo:last-child { border-right: 0; }
+.cad-barra button { min-width: 32px; height: 32px; padding: 0 9px; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 7px; background: transparent; color: var(--text-2); font-size: 13.5px; cursor: pointer; }
+.cad-barra button b, .cad-barra button i, .cad-barra button u { font-family: var(--cad-serif); font-size: 16px; }
+.cad-barra button:hover { background: var(--surface-muted); color: var(--text); }
+.cad-barra button.on { background: var(--copper-soft); color: var(--ink); }
+html.dark .cad-barra button.on { background: oklch(30% 0.04 50); color: var(--text); }
+
+/* Texto da folha */
+.cad-texto { min-height: 50vh; outline: none; font-family: var(--cad-serif); font-size: 18px; line-height: 1.7; letter-spacing: 0; word-wrap: break-word; caret-color: var(--copper); }
+.cad-texto:empty::before { content: attr(data-vazio); color: var(--border-strong); pointer-events: none; }
+.cad-texto > * + * { margin-top: .7em; }
+.cad-texto p, .cad-texto ul, .cad-texto ol, .cad-texto blockquote { margin: 0; }
+.cad-texto * + p, .cad-texto * + ul, .cad-texto * + ol { margin-top: .7em; }
+.cad-texto h2 { font-family: var(--serif); font-weight: 400; font-size: 30px; line-height: 1.2; margin: 1.1em 0 .3em; }
+.cad-texto h3 { font-family: var(--sans); font-weight: 600; font-size: 19px; line-height: 1.35; margin: 1em 0 .2em; letter-spacing: -.01em; }
+.cad-texto h2:first-child, .cad-texto h3:first-child { margin-top: 0; }
+.cad-texto ul, .cad-texto ol { padding-left: 1.5em; }
+.cad-texto li + li { margin-top: .25em; }
+.cad-texto blockquote { padding: 4px 0 4px 18px; border-left: 3px solid var(--copper); color: var(--text-2); font-style: italic; }
+.cad-texto a { color: var(--copper-ink); }
+html.dark .cad-texto a { color: var(--on-ink-copper); }
+.cad-texto hr { border: 0; border-top: 1px solid var(--line); margin: 1.4em 0; }
+
+.cad-rodape { margin-top: 12px; text-align: right; font-size: 12.5px; color: var(--muted); }
+
+/* Celular: o menu é a primeira tela; abrir um caderno ou folha troca pela folha */
+@media (max-width: 860px) {
+  .cad { grid-template-columns: 1fr; }
+  .cad-menu { position: static; height: auto; min-height: 100vh; border-right: 0; }
+  .cad.aberto .cad-menu { display: none; }
+  .cad:not(.aberto) .cad-main { display: none; }
+  .cad-main { padding: 14px 10px 40px; }
+  .cad-papel { padding: 0 20px 60px; border-radius: 4px; min-height: calc(100vh - 110px); }
+  .cad-barra { margin: 0 -20px 20px; padding: 8px 12px; gap: 4px; }
+  .cad-barra-grupo { padding-right: 4px; }
+  .cad .cad-papel input.cad-titulo:not([type=file]) { font-size: 30px; padding-top: 22px; }
+  .cad-texto { font-size: 17px; }
+  .cad-indice h1 { font-size: 34px; }
+  .cad-cartoes { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .cad-vazio .cad-voltar { display: inline-flex; }
+}
+
+/* Impressão: só a folha */
+@page { size: A4; margin: 18mm 16mm; }
+@page :first { margin: 18mm 16mm; }
+@media print {
+  html.dark { --cad-papel: #fff; --cad-texto: #111; }
+  .cad { display: block; }
+  .cad-menu, .cad-cabeca, .cad-barra, .cad-rodape, .cad-alerta, .toasts { display: none !important; }
+  .cad-main { padding: 0; }
+  .cad-papel { border: 0; box-shadow: none; padding: 0; min-height: 0; background: #fff; color: #111; }
+  .cad .cad-papel input.cad-titulo:not([type=file]) { padding-top: 0; color: #111; }
+  .cad-texto { font-size: 12pt; min-height: 0; color: #111; }
+  .cad-texto:empty::before { content: none; }
+}

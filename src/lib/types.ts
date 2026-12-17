@@ -175,6 +175,25 @@ export interface Config {
   faixasPorte: FaixaPorte[];
 }
 
+/** Caderno de anotações (página /caderno). */
+export interface Caderno {
+  id: string;
+  nome: string;
+  ordem: number;
+  criadoEm: string; // ISO
+}
+
+/** Folha de um caderno. O texto é HTML simples (parágrafos, títulos, negrito, itálico, listas). */
+export interface Folha {
+  id: string;
+  cadernoId: string;
+  titulo: string;
+  html: string;
+  ordem: number;
+  criadoEm: string; // ISO
+  atualizadoEm: string; // ISO
+}
+
 export interface DB {
   versao: 1;
   exemplo: boolean;
@@ -183,5 +202,7 @@ export interface DB {
   encontros: Encontro[];
   pagamentos: Pagamento[];
   orcamentos: Orcamento[];
+  cadernos: Caderno[];
+  folhas: Folha[];
   config: Config;
 }

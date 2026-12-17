@@ -148,5 +148,5 @@ export function dadosExemplo(): DB {
   cNog.orcamentoId = orcamentos[2].id;
   config.proximoNumero = 4;
 
-  return { versao: 1, exemplo: true, clientes, consultorias, encontros, pagamentos, orcamentos, config };
+  return { versao: 1, exemplo: true, clientes, consultorias, encontros, pagamentos, orcamentos, cadernos: [], folhas: [], config };
 }

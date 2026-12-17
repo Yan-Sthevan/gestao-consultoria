@@ -5,6 +5,7 @@ const P: Record<string, React.ReactNode> = {
   orcamentos: (<><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><path d="M14 2v6h6M8 13h8M8 17h5" /></>),
   financeiro: (<><rect x="2" y="6" width="20" height="14" rx="2" /><path d="M2 10h20M6 15h4" /></>),
   config: (<><path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4" /></>),
+  caderno: (<><path d="M4 4a2 2 0 0 1 2-2h13v18H6a2 2 0 0 0-2 2z" /><path d="M4 22V4M8 7h7M8 11h5" /></>),
   plus: <path d="M12 5v14M5 12h14" />,
   search: (<><circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" /></>),
   left: <path d="m15 18-6-6 6-6" />,
