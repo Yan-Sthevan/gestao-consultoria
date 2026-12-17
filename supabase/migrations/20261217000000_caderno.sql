@@ -1,3 +1,4 @@
+-- aplicada no projeto em 17/12/2026 (caderno)
 -- YB Gestão: Caderno (gestao.yan.pro.br/caderno).
 -- Cadernos e as folhas de cada um, no mesmo formato das outras coleções: um documento JSON por linha.
 
