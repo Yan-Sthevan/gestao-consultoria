@@ -60,7 +60,9 @@ var SB_URL = '%VITE_SUPABASE_URL%';
 var SB_KEY = '%VITE_SUPABASE_KEY%';
 var NUVEM = SB_URL.indexOf('http') === 0 && SB_KEY.indexOf('%') !== 0;
 
-var CH_SESSAO = 'yb-kindle:sessao';
+/* O login fica na mesma chave que a versão completa usa (a do Supabase): quem entrou numa já está
+   dentro da outra, no mesmo navegador. Formato: o mesmo que o supabase-js grava. */
+var CH_SESSAO = NUVEM ? 'sb-' + SB_URL.split('//')[1].split('.')[0] + '-auth-token' : 'yb-kindle:sem-nuvem';
 var CH_PENDENTES = 'yb-kindle:pendentes';
 var CH_LOCAL = 'yb-kindle:local';     /* sem Supabase: tudo neste aparelho */
 var CH_MODO = 'yb-kindle:modo-texto';
@@ -153,8 +155,8 @@ function pedir(metodo, caminho, corpo, extras, pronto) {
   x.open(metodo, SB_URL + caminho, true);
   x.setRequestHeader('apikey', SB_KEY);
   x.setRequestHeader('Content-Type', 'application/json');
-  var s = ler(CH_SESSAO, null);
-  if (s && s.access_token && caminho.indexOf('/auth/') !== 0) x.setRequestHeader('Authorization', 'Bearer ' + s.access_token);
+  var s = sessao();
+  if (s && caminho.indexOf('/auth/') !== 0) x.setRequestHeader('Authorization', 'Bearer ' + s.access_token);
   else x.setRequestHeader('Authorization', 'Bearer ' + SB_KEY);
   for (var k in extras) if (extras.hasOwnProperty(k)) x.setRequestHeader(k, extras[k]);
   x.timeout = 20000;
@@ -168,22 +170,44 @@ function pedir(metodo, caminho, corpo, extras, pronto) {
   x.send(corpo == null ? null : JSON.stringify(corpo));
 }
 
-function guardarSessao(d) {
-  gravar(CH_SESSAO, { access_token: d.access_token, refresh_token: d.refresh_token, expira: Date.now() + (d.expires_in || 3600) * 1000, user_id: d.user && d.user.id, email: d.user && d.user.email });
+/* A sessão como esta página usa: { access_token, refresh_token, expira (ms), user_id } */
+function sessao() {
+  var d = ler(CH_SESSAO, null);
+  if (!d || !d.access_token || !d.refresh_token) return null;
+  return { access_token: d.access_token, refresh_token: d.refresh_token, expira: (d.expires_at || 0) * 1000, user_id: d.user && d.user.id };
 }
+/* Grava a resposta do login como o supabase-js grava (a versão completa lê daqui). */
+function guardarSessao(d) {
+  if (!d.expires_at) d.expires_at = Math.floor(Date.now() / 1000) + (d.expires_in || 3600);
+  gravar(CH_SESSAO, { access_token: d.access_token, token_type: d.token_type || 'bearer', expires_in: d.expires_in, expires_at: d.expires_at, refresh_token: d.refresh_token, user: d.user });
+}
+function vencerSessao() {
+  var d = ler(CH_SESSAO, null);
+  if (d) { d.expires_at = 0; gravar(CH_SESSAO, d); }
+}
+/* Login feito antes nesta página, na chave antiga: passa para a chave comum. */
+(function () {
+  var velha = ler('yb-kindle:sessao', null);
+  if (!velha) return;
+  if (NUVEM && !sessao() && velha.refresh_token) {
+    gravar(CH_SESSAO, { access_token: velha.access_token, token_type: 'bearer', expires_in: 3600, expires_at: Math.floor((velha.expira || 0) / 1000), refresh_token: velha.refresh_token, user: { id: velha.user_id, email: velha.email } });
+  }
+  gravar('yb-kindle:sessao', null);
+})();
 
 /* Renova o acesso antes de vencer; sem sessão válida, volta para o login. */
 function comSessao(fn) {
-  var s = ler(CH_SESSAO, null);
+  var s = sessao();
   if (!s) return telaLogin();
-  if (s.expira - Date.now() > 60000) return fn(s);
+  /* a versão completa renova antes (90 s): aberta noutra aba, ela renova e esta só lê o token novo */
+  if (s.expira - Date.now() > 45000) return fn(s);
   pedir('POST', '/auth/v1/token?grant_type=refresh_token', { refresh_token: s.refresh_token }, {}, function (erro, d) {
     if (erro) {
       if (erro.status === 400 || erro.status === 401) { gravar(CH_SESSAO, null); return telaLogin('Entre de novo.'); }
       return fn(s); /* sem internet: tenta com o que tem */
     }
     guardarSessao(d);
-    fn(ler(CH_SESSAO, null));
+    fn(sessao());
   });
 }
 
@@ -192,8 +216,7 @@ function api(metodo, caminho, corpo, extras, pronto) {
   comSessao(function () {
     pedir(metodo, '/rest/v1/' + caminho, corpo, extras || {}, function (erro, d) {
       if (erro && erro.status === 401) {
-        var s = ler(CH_SESSAO, null);
-        if (s) { s.expira = 0; gravar(CH_SESSAO, s); }
+        vencerSessao();
       }
       pronto(erro, d);
     });
@@ -206,7 +229,7 @@ function enviarRegistro(tabela, reg, pronto) {
   pend[tabela + ':' + reg.id] = { tabela: tabela, data: reg };
   gravar(CH_PENDENTES, pend);
   if (!NUVEM) { salvarLocal(tabela, reg); return pronto && pronto(null); }
-  var s = ler(CH_SESSAO, {});
+  var s = sessao() || {};
   api('POST', tabela + '?on_conflict=user_id,id', { user_id: s.user_id, id: reg.id, data: reg }, { Prefer: 'resolution=merge-duplicates,return=minimal' }, function (erro) {
     if (!erro) {
       var p = ler(CH_PENDENTES, {});
@@ -302,8 +325,9 @@ function entrar() {
 
 function sair() {
   if (estado.sujo && !confirm('Há texto que ainda não foi salvo. Sair mesmo assim?')) return;
-  var s = ler(CH_SESSAO, null);
-  if (s) pedir('POST', '/auth/v1/logout', null, { Authorization: 'Bearer ' + s.access_token }, function () {});
+  var s = sessao();
+  /* scope=local: encerra só esta sessão (os outros aparelhos continuam dentro) */
+  if (s) pedir('POST', '/auth/v1/logout?scope=local', null, { Authorization: 'Bearer ' + s.access_token }, function () {});
   gravar(CH_SESSAO, null);
   gravar(CH_PENDENTES, null);
   estado.cadernos = estado.folhas = null;
@@ -540,7 +564,7 @@ function mostrar() {
 }
 
 function abrir() {
-  if (NUVEM && !ler(CH_SESSAO, null)) return telaLogin();
+  if (NUVEM && !sessao()) return telaLogin();
   if (estado.cadernos) return mostrar();
   app.innerHTML = topo() + '<p>Carregando…</p>';
   carregarCadernos(function (erro) {
