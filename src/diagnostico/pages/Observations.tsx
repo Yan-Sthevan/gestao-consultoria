@@ -1,0 +1,155 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ConfirmDialog } from '../components/ConfirmDialog';
+import { ObservationForm } from '../components/ObservationForm';
+import { ErrorText, field, LoadError, Loading, secondaryButton } from '../components/ui';
+import { formatDateTime } from '../lib/dates';
+import { errorMessage } from '../lib/errors';
+import { deleteObservation, listObservations, photoLinks, type Observation } from '../lib/observations';
+import { AREA_IDS, AREAS, type Area } from '../lib/radar';
+import { useDiagnostic } from './DiagnosticLayout';
+
+export function Observations() {
+  const { diagnostic } = useDiagnostic();
+  const [items, setItems] = useState<Observation[] | null>(null);
+  const [links, setLinks] = useState<Record<string, string>>({});
+  const [error, setError] = useState('');
+  const [filter, setFilter] = useState<Area | ''>('');
+  const [editing, setEditing] = useState('');
+  // Trocar a chave limpa o formulário; a última área fica escolhida para o próximo registro.
+  const [draft, setDraft] = useState<{ key: number; area?: Area }>({ key: 0 });
+
+  const load = useCallback(async () => {
+    setError('');
+    try {
+      const list = await listObservations(diagnostic.id);
+      setItems(list);
+      setLinks(await photoLinks(list.flatMap((o) => o.foto_caminho ?? [])));
+    } catch (err) {
+      setError(errorMessage(err));
+    }
+  }, [diagnostic.id]);
+  useEffect(() => void load(), [load]);
+
+  const used = AREA_IDS.filter((a) => items?.some((o) => o.area === a));
+  const active = filter && used.includes(filter) ? filter : '';
+  const shown = items?.filter((o) => !active || o.area === active) ?? [];
+
+  return (
+    <div className="flex flex-col gap-4">
+      <h2 className="font-serif text-2xl">Observações</h2>
+      <ObservationForm
+        key={draft.key}
+        initialArea={draft.area}
+        onSaved={(area) => {
+          setDraft((d) => ({ key: d.key + 1, area }));
+          setFilter('');
+          void load();
+        }}
+      />
+      {!items && !error && <Loading />}
+      {!items && error && <LoadError message={error} retry={load} />}
+      {items && error && <ErrorText>A lista pode estar desatualizada. {error}</ErrorText>}
+      {items?.length === 0 && <p className="py-6 text-center text-muted">Nenhuma observação ainda.</p>}
+      {used.length > 1 && (
+        <label className="flex items-center gap-3">
+          <span className="shrink-0 font-medium">Mostrar</span>
+          <select className={field} value={active} onChange={(e) => setFilter(e.target.value as Area | '')}>
+            <option value="">Todas as áreas</option>
+            {used.map((a) => (
+              <option key={a} value={a}>
+                {AREAS[a]}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      <ul className="flex flex-col gap-3">
+        {shown.map((o) => {
+          const url = o.foto_caminho ? links[o.foto_caminho] : undefined;
+          return (
+            <li key={o.id}>
+              {editing === o.id ? (
+                <ObservationForm
+                  observation={o}
+                  photoUrl={url}
+                  onCancel={() => setEditing('')}
+                  onSaved={() => {
+                    setEditing('');
+                    void load();
+                  }}
+                />
+              ) : (
+                <Card observation={o} url={url} onEdit={() => setEditing(o.id)} onDeleted={() => setItems((list) => list!.filter((x) => x.id !== o.id))} />
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
+function Card({ observation, url, onEdit, onDeleted }: { observation: Observation; url?: string; onEdit: () => void; onDeleted: () => void }) {
+  const removal = useRef<HTMLDialogElement>(null);
+  return (
+    <article className="rounded-2xl border border-line bg-white p-4">
+      <p className="flex flex-wrap justify-between gap-x-4 text-sm text-muted">
+        <span className="font-medium text-ink">{AREAS[observation.area]}</span>
+        {formatDateTime(observation.criado_em)}
+      </p>
+      <p className="mt-2 whitespace-pre-wrap wrap-anywhere">{observation.texto}</p>
+      {observation.foto_caminho && <Photo path={observation.foto_caminho} url={url} />}
+      <div className="mt-3 flex gap-3">
+        <button type="button" className={secondaryButton} onClick={onEdit}>
+          Editar
+        </button>
+        <button type="button" className="min-h-11 px-3 text-bad underline" onClick={() => removal.current?.showModal()}>
+          Excluir
+        </button>
+      </div>
+      <ConfirmDialog
+        ref={removal}
+        title="Excluir observação?"
+        action="Excluir"
+        busyLabel="Excluindo…"
+        onConfirm={async () => {
+          await deleteObservation(observation);
+          onDeleted();
+        }}
+      >
+        <p>{observation.foto_caminho ? 'O texto e a foto serão apagados.' : 'O texto será apagado.'} Não é possível desfazer.</p>
+      </ConfirmDialog>
+    </article>
+  );
+}
+
+function Photo({ path, url }: { path: string; url?: string }) {
+  const viewer = useRef<HTMLDialogElement>(null);
+  const [fresh, setFresh] = useState<string>();
+  const [failed, setFailed] = useState(false);
+  const src = fresh ?? url;
+
+  // O link vale 10 minutos. Se venceu antes de a imagem carregar, pede outro uma vez.
+  const renew = async () => {
+    if (fresh) return setFailed(true);
+    const link = await photoLinks([path]).then((l) => l[path], () => undefined);
+    if (link) setFresh(link);
+    else setFailed(true);
+  };
+
+  if (failed) return <p className="mt-3 text-muted">Foto indisponível. Atualize a página.</p>;
+  if (!src) return <div className="mt-3 size-28 rounded-xl border border-line bg-bg" />;
+  return (
+    <>
+      <button type="button" aria-label="Ampliar foto" className="mt-3 block" onClick={() => viewer.current?.showModal()}>
+        <img src={src} alt="" loading="lazy" onError={renew} className="size-28 rounded-xl border border-line object-cover" />
+      </button>
+      <dialog ref={viewer} aria-label="Foto ampliada" className="m-auto max-w-[calc(100%-1rem)] rounded-2xl bg-white p-3 backdrop:bg-black/80">
+        <img src={src} alt="Foto da observação" className="max-h-[80dvh] max-w-full rounded-xl" />
+        <button type="button" className={`${secondaryButton} mt-3 w-full`} onClick={() => viewer.current?.close()}>
+          Fechar
+        </button>
+      </dialog>
+    </>
+  );
+}

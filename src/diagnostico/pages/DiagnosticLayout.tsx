@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { Link, Outlet, useOutletContext, useParams, useSearchParams } from 'react-router-dom';
+import { Link, Outlet, useLocation, useOutletContext, useParams, useSearchParams } from 'react-router-dom';
 import { LoadError, Loading } from '../components/ui';
 import { formatDate } from '../lib/dates';
 import { getDiagnostic, TYPES, type Diagnostic } from '../lib/diagnostics';
@@ -57,7 +57,7 @@ const BackLink = () => (
 function Content({ initial, reload }: { initial: Loaded; reload: () => void }) {
   const [{ diagnostic, measurements }, setData] = useState(initial);
   const [params] = useSearchParams();
-  const { save, saving, errors } = useSaveQueue();
+  const { save, saving, errors } = useSaveQueue(diagnostic.clientName);
 
   const chosen = params.get('medicao');
   const measurement = measurements.find((m) => m.id === chosen) ?? measurements[0];
@@ -105,11 +105,43 @@ function Content({ initial, reload }: { initial: Loaded; reload: () => void }) {
     <>
       <BackLink />
       <h1 className="font-serif text-3xl wrap-anywhere">{diagnostic.clientName}</h1>
-      <p className="mb-8 text-muted">
+      <p className="mb-5 text-muted">
         {TYPES[diagnostic.tipo].label} · {formatDate(diagnostic.data)}
         {diagnostic.clientMissing && ' · Cliente excluído na Gestão'}
       </p>
-      <Outlet context={context} />
+      <div className="gap-8 md:grid md:grid-cols-[11rem_minmax(0,1fr)]">
+        <Menu base={`/diagnosticos/${diagnostic.id}`} search={context.search} />
+        <div className="min-w-0">
+          <Outlet context={context} />
+        </div>
+      </div>
     </>
+  );
+}
+
+/** Lateral no computador; no celular, uma faixa que desliza. Só entram telas prontas. */
+function Menu({ base, search }: { base: string; search: string }) {
+  const { pathname } = useLocation();
+  const inObservations = pathname.endsWith('/observacoes');
+  const items = [
+    { label: 'Radar', to: base, active: !inObservations },
+    { label: 'Observações', to: `${base}/observacoes`, active: inObservations },
+  ];
+  return (
+    <nav aria-label="Menu do diagnóstico" className="-mx-4 mb-6 overflow-x-auto px-4 md:mx-0 md:mb-0 md:px-0">
+      <ul className="flex gap-2 py-1 md:flex-col">
+        {items.map((item) => (
+          <li key={item.to} className="shrink-0">
+            <Link
+              to={item.to + search}
+              aria-current={item.active ? 'page' : undefined}
+              className={`flex min-h-11 items-center rounded-xl border px-4 font-medium ${item.active ? 'border-ink bg-ink text-white' : 'border-line bg-white hover:border-field'}`}
+            >
+              {item.label}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </nav>
   );
 }

@@ -52,7 +52,7 @@ function DiagnosticForm({ clients }: { clients: Client[] }) {
   };
 
   return (
-    <form className="flex flex-col gap-6" onSubmit={submit}>
+    <form className="flex max-w-2xl flex-col gap-6" onSubmit={submit}>
       <label className="flex flex-col gap-1.5 font-medium">
         Cliente
         <select className={`${field} font-normal`} required value={clientId} onChange={(e) => setClientId(e.target.value)}>

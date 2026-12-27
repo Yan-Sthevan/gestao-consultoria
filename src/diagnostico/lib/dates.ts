@@ -6,3 +6,6 @@ export function today(now = new Date()): string {
 
 /** AAAA-MM-DD → DD/MM/AAAA. */
 export const formatDate = (iso: string) => iso.split('-').reverse().join('/');
+
+/** Data e hora do registro, no fuso do aparelho. */
+export const formatDateTime = (iso: string) => new Date(iso).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
