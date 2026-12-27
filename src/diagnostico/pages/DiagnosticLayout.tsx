@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link, Outlet, useLocation, useOutletContext, useParams, useSearchParams } from 'react-router-dom';
+import { Link, Outlet, useLocation, useOutletContext, useParams } from 'react-router-dom';
 import { LoadError, Loading } from '../components/ui';
 import { formatDate } from '../lib/dates';
-import { getDiagnostic, TYPES, type Diagnostic, type DiagnosticStatus } from '../lib/diagnostics';
+import { diagnosticName, getDiagnostic, TYPES, type Diagnostic } from '../lib/diagnostics';
 import { errorMessage } from '../lib/errors';
 import { listFindings, type Finding } from '../lib/findings';
 import { listMeasurements, saveAnswer, saveConsultantGrade, type Measurement } from '../lib/measurements';
@@ -16,16 +16,13 @@ interface Loaded {
 }
 
 export interface DiagnosticContext extends Loaded {
-  /** Medição em exibição: a do endereço (?medicao=) ou a mais recente. */
+  /** As respostas. Cada diagnóstico tem uma medição; `undefined` se o Radar não foi começado. */
   measurement: Measurement | undefined;
-  /** Mantém a medição escolhida ao trocar de tela. */
-  search: string;
   saving: boolean;
   errors: Record<string, string>;
   answer: (questionId: string, value: Answer | null) => void;
   grade: (area: Area, value: number | null) => void;
   setWeight: (weight: number) => void;
-  setStatus: (status: DiagnosticStatus) => void;
   reload: () => void;
   /** `null` enquanto não carregou. Uma falha aqui não impede o uso do Radar. */
   findings: Finding[] | null;
@@ -49,28 +46,26 @@ export function DiagnosticLayout() {
   if (!state.data)
     return (
       <>
-        <BackLink />
+        <BackLink to="/">Todas as empresas</BackLink>
         <h1 className="font-serif text-4xl">Diagnóstico não encontrado</h1>
       </>
     );
   return <Content initial={state.data} reload={retry} />;
 }
 
-const BackLink = () => (
-  <Link to="/" className="inline-flex min-h-11 items-center text-accent-ink underline">
-    Todos os diagnósticos
+const BackLink = ({ to, children }: { to: string; children: string }) => (
+  <Link to={to} className="inline-flex min-h-11 items-center text-accent-ink underline">
+    {children}
   </Link>
 );
 
 function Content({ initial, reload }: { initial: Loaded; reload: () => void }) {
   const [{ diagnostic, measurements }, setData] = useState(initial);
-  const [params] = useSearchParams();
   const { save, saving, errors } = useSaveQueue(diagnostic.clientName);
 
   const { findings, findingsError, reloadFindings } = useFindings(diagnostic.id);
 
-  const chosen = params.get('medicao');
-  const measurement = measurements.find((m) => m.id === chosen) ?? measurements[0];
+  const [measurement] = measurements as [Measurement?];
 
   const change = (measurementId: string, update: (m: Measurement) => Measurement) =>
     setData((d) => ({ ...d, measurements: d.measurements.map((m) => (m.id === measurementId ? update(m) : m)) }));
@@ -102,13 +97,11 @@ function Content({ initial, reload }: { initial: Loaded; reload: () => void }) {
     diagnostic,
     measurements,
     measurement,
-    search: measurement && measurement.id === chosen ? `?medicao=${chosen}` : '',
     saving,
     errors,
     answer,
     grade,
     setWeight: (peso_consultor) => setData((d) => ({ ...d, diagnostic: { ...d.diagnostic, peso_consultor } })),
-    setStatus: (situacao) => setData((d) => ({ ...d, diagnostic: { ...d.diagnostic, situacao } })),
     reload,
     findings,
     findingsError,
@@ -117,14 +110,15 @@ function Content({ initial, reload }: { initial: Loaded; reload: () => void }) {
 
   return (
     <>
-      <BackLink />
+      <BackLink to={`/empresas/${encodeURIComponent(diagnostic.cliente_id)}`}>Voltar para a empresa</BackLink>
       <h1 className="font-serif text-3xl wrap-anywhere">{diagnostic.clientName}</h1>
-      <p className="mb-5 text-muted">
+      <p className="mb-5 text-muted wrap-anywhere">
+        {measurement && `${diagnosticName(diagnostic, measurement)} · `}
         {TYPES[diagnostic.tipo].label} · {formatDate(diagnostic.data)}
         {diagnostic.clientMissing && ' · Cliente excluído na Gestão'}
       </p>
       <div className="gap-8 md:grid md:grid-cols-[11rem_minmax(0,1fr)]">
-        <Menu base={`/diagnosticos/${diagnostic.id}`} search={context.search} />
+        <Menu base={`/diagnosticos/${diagnostic.id}`} />
         <div className="min-w-0">
           <Outlet context={context} />
         </div>
@@ -154,13 +148,12 @@ function useFindings(diagnosticId: string) {
 }
 
 /** Lateral no computador; no celular, uma faixa que desliza. Só entram telas prontas. */
-function Menu({ base, search }: { base: string; search: string }) {
+function Menu({ base }: { base: string }) {
   const { pathname } = useLocation();
   const nav = useRef<HTMLElement>(null);
   const section = pathname.slice(base.length + 1).split('/')[0];
   const sections = [
-    // Áreas e medições fazem parte do Radar.
-    { label: 'Radar', path: 'radar', also: ['areas', 'medicoes'] },
+    { label: 'Radar', path: 'radar', also: ['areas'] },
     { label: 'Observações', path: 'observacoes' },
     { label: 'Achados', path: 'achados' },
     { label: 'Plano de ação', path: 'plano' },
@@ -182,7 +175,7 @@ function Menu({ base, search }: { base: string; search: string }) {
         {items.map((item) => (
           <li key={item.to} className="shrink-0">
             <Link
-              to={item.to + search}
+              to={item.to}
               aria-current={item.active ? 'page' : undefined}
               className={`flex min-h-11 items-center rounded-xl border px-4 font-medium ${item.active ? 'border-ink bg-ink text-white' : 'border-line bg-white hover:border-field'}`}
             >

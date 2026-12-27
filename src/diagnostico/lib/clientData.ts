@@ -39,7 +39,6 @@ export async function loadClientData(clientId: string): Promise<ClientData | nul
 
 export const countClientData = ({ diagnostics }: ClientData) => ({
   diagnostics: diagnostics.length,
-  measurements: diagnostics.reduce((n, d) => n + d.measurements.length, 0),
   observations: diagnostics.reduce((n, d) => n + d.observations.length, 0),
   photos: photoPaths(diagnostics).length,
   findings: diagnostics.reduce((n, d) => n + d.findings.length, 0),

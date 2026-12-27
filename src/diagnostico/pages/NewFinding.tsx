@@ -23,7 +23,7 @@ export function NewFinding() {
 }
 
 function Form({ observations }: { observations: Observation[] }) {
-  const { diagnostic, search, saving, reloadFindings } = useDiagnostic();
+  const { diagnostic, saving, reloadFindings } = useDiagnostic();
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const options = useEvidenceOptions(observations);
@@ -48,7 +48,7 @@ function Form({ observations }: { observations: Observation[] }) {
       onSave={async (fields) => {
         await createFinding(id, diagnostic.id, fields, selected);
         await reloadFindings();
-        navigate(`${base}/${id}${search}`, { replace: true });
+        navigate(`${base}/${id}`, { replace: true });
       }}
     >
       <fieldset>

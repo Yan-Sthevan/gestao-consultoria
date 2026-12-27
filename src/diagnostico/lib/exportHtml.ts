@@ -1,6 +1,6 @@
 import type { ClientData, DiagnosticData } from './clientData';
 import { formatDate, formatDateTime } from './dates';
-import { STATUSES, TYPES } from './diagnostics';
+import { diagnosticName, STATUSES, statusOf, TYPES } from './diagnostics';
 import { ACTION_STATUSES, describeEvidence, FINDING_STATUSES } from './findings';
 import { measurementResult, type Measurement } from './measurements';
 import { formatMoney } from './money';
@@ -27,7 +27,7 @@ function measurementHtml(m: Measurement, weight: number) {
       .map((q) => `<tr><td>${e(q.texto)}</td><td>${q.resposta ? ANSWERS[q.resposta] : 'Sem resposta'}</td></tr>`);
     return `<h4>${AREAS[a.area]}: ${gradeText(a.grade)}</h4>${consultant ? `<p class="m">Nota do consultor: ${formatGrade(consultant.nota)}</p>` : ''}<table>${rows.join('')}</table>`;
   });
-  return `<h3>Radar: ${e(m.nome)}</h3><p class="m">${formatDate(m.data)} · ${m.situacao === 'concluida' ? 'Concluída' : 'Em andamento'} · ${result.answered} de ${result.total} respondidas</p>
+  return `<h3>Radar</h3><p class="m">${result.answered} de ${result.total} respondidas</p>
 <p>Nota geral: <strong>${gradeText(result.overall)}</strong></p>${areas.join('')}`;
 }
 
@@ -51,7 +51,7 @@ function diagnosticHtml({ diagnostic, measurements, observations, findings }: Di
 <p>Evidências</p><ul>${evidence.join('')}</ul>${actions.length ? `<p>Ações</p><ul>${actions.join('')}</ul>` : '<p>Sem ações</p>'}</article>`;
   });
   return [
-    `<h2>${TYPES[diagnostic.tipo].label}, ${formatDate(diagnostic.data)}</h2><p>${STATUSES[diagnostic.situacao]}</p>`,
+    `<h2>${e(diagnosticName(diagnostic, measurements[0]))}</h2><p>${TYPES[diagnostic.tipo].label} · ${formatDate(diagnostic.data)} · ${STATUSES[statusOf(measurements[0])]}</p>`,
     ...measurements.map((m) => measurementHtml(m, diagnostic.peso_consultor)),
     `<h3>Observações</h3>${observationHtml.join('') || '<p>Nenhuma.</p>'}`,
     `<h3>Achados e ações</h3>${findingHtml.join('') || '<p>Nenhum.</p>'}`,

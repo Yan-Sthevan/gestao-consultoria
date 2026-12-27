@@ -1,5 +1,6 @@
 import { listClients, type Client } from './clients';
-import { measurementResult, newestFirst, SUMMARY_COLUMNS, type MeasurementSummary } from './measurements';
+import { finishMeasurement, measurementResult, newestFirst, SUMMARY_COLUMNS, type MeasurementSummary } from './measurements';
+import type { RadarResult } from './radar';
 import { supabase } from './supabase';
 
 export const TYPES = {
@@ -20,6 +21,7 @@ export interface DiagnosticRow {
   situacao: DiagnosticStatus;
   data: string;
   peso_consultor: number;
+  criado_em: string;
 }
 
 export interface Diagnostic extends DiagnosticRow {
@@ -28,7 +30,7 @@ export interface Diagnostic extends DiagnosticRow {
   clientMissing: boolean;
 }
 
-const COLUMNS = 'id, cliente_id, cliente_nome, tipo, situacao, data, peso_consultor';
+const COLUMNS = 'id, cliente_id, cliente_nome, tipo, situacao, data, peso_consultor, criado_em';
 
 /** Usa o nome atual do cliente e, se ele não existir mais, a cópia do diagnóstico. */
 export function withClientNames<T extends DiagnosticRow>(rows: T[], clients: Client[]): (T & Diagnostic)[] {
@@ -42,24 +44,35 @@ export function withClientNames<T extends DiagnosticRow>(rows: T[], clients: Cli
 
 type ListRow = DiagnosticRow & { medicoes: MeasurementSummary[] };
 
-/** Nota geral da medição mais recente. */
-export function latestGrade(row: Pick<ListRow, 'medicoes' | 'peso_consultor'>): number | null {
-  const [latest] = newestFirst(row.medicoes);
-  return latest ? measurementResult(latest, row.peso_consultor).overall : null;
+export interface DiagnosticSummary extends Diagnostic {
+  name: string;
+  /** `null` se o Radar ainda não foi começado. */
+  result: RadarResult | null;
 }
 
-export async function listDiagnostics(): Promise<(Diagnostic & { grade: number | null })[]> {
-  const [rows, clients] = await Promise.all([
-    supabase
-      .from('diagnosticos')
-      .select(`${COLUMNS}, medicoes(${SUMMARY_COLUMNS})`)
-      .order('data', { ascending: false })
-      .order('criado_em', { ascending: false })
-      .returns<ListRow[]>(),
-    listClients(),
-  ]);
+/** O nome fica junto das respostas. Sem Radar começado, usa o tipo. */
+export const diagnosticName = (d: Pick<DiagnosticRow, 'tipo'>, measurement: { nome: string } | undefined) => measurement?.nome ?? TYPES[d.tipo].label;
+
+/** Concluir trava as respostas. É essa trava que vale, e não o campo do diagnóstico. */
+export const statusOf = (measurement: Pick<MeasurementSummary, 'situacao'> | undefined): DiagnosticStatus =>
+  measurement?.situacao === 'concluida' ? 'concluido' : 'em_andamento';
+
+export function summarize(row: Diagnostic & ListRow): DiagnosticSummary {
+  const [measurement] = newestFirst(row.medicoes);
+  return {
+    ...row,
+    name: diagnosticName(row, measurement),
+    situacao: statusOf(measurement),
+    result: measurement ? measurementResult(measurement, row.peso_consultor) : null,
+  };
+}
+
+/** Todos, ou só os de um cliente. */
+export async function listDiagnostics(clientId?: string): Promise<DiagnosticSummary[]> {
+  const query = supabase.from('diagnosticos').select(`${COLUMNS}, medicoes(${SUMMARY_COLUMNS})`);
+  const [rows, clients] = await Promise.all([(clientId === undefined ? query : query.eq('cliente_id', clientId)).returns<ListRow[]>(), listClients()]);
   if (rows.error) throw rows.error;
-  return withClientNames(rows.data, clients).map((d) => ({ ...d, grade: latestGrade(d) }));
+  return withClientNames(rows.data, clients).map(summarize);
 }
 
 export async function getDiagnostic(id: string): Promise<Diagnostic | null> {
@@ -85,14 +98,19 @@ export async function getDiagnosticsOf(clientId: string, clients: Client[]): Pro
   return withClientNames(data, clients);
 }
 
-/** Muda só o status: medições, achados e ações seguem as próprias regras. */
-export async function saveStatus(id: string, situacao: DiagnosticStatus) {
-  const { error } = await supabase.from('diagnosticos').update({ situacao }).eq('id', id).select('id').single();
-  if (error) throw error;
+/** Trava as respostas e a nota, sem volta. Observações, achados e ações continuam editáveis. */
+export async function finishDiagnostic(id: string, measurementId: string) {
+  await finishMeasurement(measurementId);
+  // Só mantém o campo do diagnóstico em dia. Se falhar, a conclusão já vale: ver `statusOf`.
+  await supabase.from('diagnosticos').update({ situacao: 'concluido' }).eq('id', id);
 }
 
-export async function createDiagnostic(input: { cliente_id: string; tipo: DiagnosticType; data: string }): Promise<string> {
-  const { data, error } = await supabase.from('diagnosticos').insert(input).select('id').single<{ id: string }>();
-  if (error) throw error;
-  return data.id;
+/** O id é escolhido na tela, para repetir o envio sem duplicar. */
+export async function createDiagnostic(input: { id: string; cliente_id: string; tipo: DiagnosticType; data: string }) {
+  const { error } = await supabase.from('diagnosticos').insert(input);
+  if (error?.code === '23505') {
+    const { id, ...fields } = input;
+    const { error: failed } = await supabase.from('diagnosticos').update(fields).eq('id', id).select('id').single();
+    if (failed) throw failed;
+  } else if (error) throw error;
 }

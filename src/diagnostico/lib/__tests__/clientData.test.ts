@@ -112,6 +112,6 @@ describe('exportação', () => {
     expect(exportFileName('***', '2026-12-27')).toBe('diagnostico-cliente-2026-12-27.html');
   });
   it('conta o que será apagado', () => {
-    expect(countClientData(data)).toEqual({ diagnostics: 1, measurements: 1, observations: 2, photos: 2, findings: 1, actions: 1 });
+    expect(countClientData(data)).toEqual({ diagnostics: 1, observations: 2, photos: 2, findings: 1, actions: 1 });
   });
 });

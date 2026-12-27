@@ -15,12 +15,12 @@ export function ClientDataPage() {
   const { state, retry } = useLoad(useCallback(() => loadClientData(cliente), [cliente]));
   return (
     <div className="flex max-w-2xl flex-col gap-4">
-      <Link to="/" className="flex min-h-11 items-center self-start text-accent-ink underline">
-        Todos os diagnósticos
+      <Link to={`/empresas/${encodeURIComponent(cliente)}`} className="flex min-h-11 items-center self-start text-accent-ink underline">
+        Voltar para a empresa
       </Link>
       {state.status === 'loading' && <Loading />}
       {state.status === 'error' && <LoadError message={state.message} retry={retry} />}
-      {state.status === 'ready' && (state.data ? <Content data={state.data} /> : <p>Não há diagnósticos deste cliente.</p>)}
+      {state.status === 'ready' && (state.data ? <Content data={state.data} /> : <p>Não há diagnósticos desta empresa.</p>)}
     </div>
   );
 }
@@ -29,7 +29,6 @@ function Content({ data }: { data: ClientData }) {
   const count = countClientData(data);
   const items = [
     plural(count.diagnostics, 'diagnóstico', 'diagnósticos'),
-    plural(count.measurements, 'medição do Radar', 'medições do Radar'),
     plural(count.observations, 'observação', 'observações'),
     plural(count.photos, 'foto', 'fotos'),
     plural(count.findings, 'achado', 'achados'),
@@ -111,7 +110,7 @@ function Removal({ data, items }: { data: ClientData; items: string[] }) {
       </button>
       <ConfirmDialog
         ref={dialog}
-        title="Excluir todos os diagnósticos deste cliente?"
+        title="Excluir todos os diagnósticos desta empresa?"
         action="Excluir tudo"
         busyLabel="Excluindo…"
         disabled={normalize(typed) !== normalize(data.clientName)}

@@ -1,28 +1,25 @@
 import { useState, type FormEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { today } from '../lib/dates';
+import { suggestName } from '../lib/companies';
 import { errorMessage } from '../lib/errors';
-import { createMeasurement } from '../lib/measurements';
+import { startRadar } from '../lib/measurements';
 import { useDiagnostic } from '../pages/DiagnosticLayout';
 import { ErrorText, field, primaryButton } from './ui';
 
-export function MeasurementForm() {
-  const { diagnostic, measurements, reload } = useDiagnostic();
-  const navigate = useNavigate();
-  const [name, setName] = useState(measurements.length ? '90 dias' : 'Inicial');
-  const [date, setDate] = useState(today);
+/** Para o diagnóstico que ficou sem perguntas: criação interrompida ou feita antes desta versão. */
+export function StartRadar() {
+  const { diagnostic, reload } = useDiagnostic();
+  const [name, setName] = useState(suggestName(diagnostic.data));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (busy) return;
-    if (!name.trim()) return setError('Dê um nome para a medição.');
+    if (!name.trim()) return setError('Dê um nome para o diagnóstico.');
     setBusy(true);
     setError('');
     try {
-      const id = await createMeasurement({ diagnostico_id: diagnostic.id, nome: name.trim(), data: date });
-      navigate(`/diagnosticos/${diagnostic.id}/radar?medicao=${id}`);
+      await startRadar(diagnostic.id, name.trim(), diagnostic.data);
       reload();
     } catch (err) {
       setError(errorMessage(err));
@@ -32,18 +29,14 @@ export function MeasurementForm() {
 
   return (
     <form className="flex flex-col gap-4 rounded-2xl border border-line bg-white p-4" onSubmit={submit}>
-      <h2 className="font-serif text-2xl">Nova medição</h2>
+      <h2 className="font-serif text-2xl">Radar</h2>
       <label className="flex flex-col gap-1.5 font-medium">
-        Nome
+        Nome do diagnóstico
         <input className={`${field} font-normal`} required maxLength={60} value={name} onChange={(e) => setName(e.target.value)} />
-      </label>
-      <label className="flex flex-col gap-1.5 font-medium">
-        Data
-        <input className={`${field} font-normal`} type="date" required value={date} onChange={(e) => setDate(e.target.value)} />
       </label>
       {error && <ErrorText>{error}</ErrorText>}
       <button className={primaryButton} disabled={busy}>
-        {busy ? 'Criando…' : 'Iniciar medição'}
+        {busy ? 'Criando…' : 'Começar o Radar'}
       </button>
     </form>
   );

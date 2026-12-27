@@ -16,7 +16,7 @@ const SELECTED: Record<Answer, string> = {
 
 export function AreaPage() {
   const { area = '' } = useParams();
-  const { diagnostic, measurement, search, saving, errors } = useDiagnostic();
+  const { diagnostic, measurement, saving, errors } = useDiagnostic();
 
   // Com chaves: scrollTo devolve uma Promise nos navegadores novos, e o React a tomaria por função de limpeza.
   useEffect(() => {
@@ -24,7 +24,7 @@ export function AreaPage() {
   }, [area]);
 
   const base = `/diagnosticos/${diagnostic.id}`;
-  if (!measurement || !isArea(area)) return <Navigate to={`${base}/radar${search}`} replace />;
+  if (!measurement || !isArea(area)) return <Navigate to={`${base}/radar`} replace />;
 
   const locked = measurement.situacao === 'concluida';
   const result = measurementResult(measurement, diagnostic.peso_consultor).areas.find((a) => a.area === area)!;
@@ -46,7 +46,7 @@ export function AreaPage() {
             {result.answered} de {result.total}
           </span>
           <span role="status">
-            {locked ? 'Medição concluída' : saving ? 'Salvando…' : Object.keys(errors).length ? 'Há respostas não salvas' : result.answered ? 'Salvo' : ''}
+            {locked ? 'Diagnóstico concluído' : saving ? 'Salvando…' : Object.keys(errors).length ? 'Há respostas não salvas' : result.answered ? 'Salvo' : ''}
           </span>
         </p>
       </div>
@@ -61,11 +61,11 @@ export function AreaPage() {
 
       <div className="mt-6 flex flex-wrap gap-3">
         {next && (
-          <Link to={`${base}/areas/${next}${search}`} className={primaryButton}>
+          <Link to={`${base}/areas/${next}`} className={primaryButton}>
             Próxima: {AREAS[next]}
           </Link>
         )}
-        <Link to={`${base}/radar${search}`} className={next ? secondaryButton : primaryButton}>
+        <Link to={`${base}/radar`} className={next ? secondaryButton : primaryButton}>
           Ver o Radar
         </Link>
       </div>

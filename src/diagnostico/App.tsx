@@ -6,11 +6,11 @@ import { SignIn } from './pages/Access';
 import { ActionPlan } from './pages/ActionPlan';
 import { AreaPage } from './pages/AreaPage';
 import { ClientDataPage } from './pages/ClientDataPage';
+import { CompanyList } from './pages/CompanyList';
+import { CompanyPage } from './pages/CompanyPage';
 import { DiagnosticLayout } from './pages/DiagnosticLayout';
-import { DiagnosticList } from './pages/DiagnosticList';
 import { FindingPage } from './pages/FindingPage';
 import { Findings } from './pages/Findings';
-import { Measurements } from './pages/Measurements';
 import { NewDiagnostic } from './pages/NewDiagnostic';
 import { NewFinding } from './pages/NewFinding';
 import { Observations } from './pages/Observations';
@@ -25,7 +25,7 @@ export function App() {
     <HashRouter>
       <Routes>
         <Route element={<Layout />}>
-          <Route index element={<DiagnosticList />} />
+          <Route index element={<CompanyList />} />
           <Route path="diagnosticos/novo" element={<NewDiagnostic />} />
           <Route path="diagnosticos/:id" element={<DiagnosticLayout />}>
             <Route index element={<Overview />} />
@@ -35,10 +35,10 @@ export function App() {
             <Route path="achados/novo" element={<NewFinding />} />
             <Route path="achados/:achado" element={<FindingPage />} />
             <Route path="plano" element={<ActionPlan />} />
-            <Route path="medicoes" element={<Measurements />} />
             <Route path="areas/:area" element={<AreaPage />} />
           </Route>
-          <Route path="clientes/:cliente" element={<ClientDataPage />} />
+          <Route path="empresas/:cliente" element={<CompanyPage />} />
+          <Route path="empresas/:cliente/dados" element={<ClientDataPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
       </Routes>

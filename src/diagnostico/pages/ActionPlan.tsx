@@ -6,14 +6,14 @@ import { ACTION_STATUSES, sortActions, type ActionStatus } from '../lib/findings
 import { useDiagnostic } from './DiagnosticLayout';
 
 export function ActionPlan() {
-  const { diagnostic, findings, findingsError, reloadFindings, search } = useDiagnostic();
+  const { diagnostic, findings, findingsError, reloadFindings } = useDiagnostic();
   const [filter, setFilter] = useState<ActionStatus | ''>('');
   useEffect(() => void reloadFindings(), [reloadFindings]);
 
   const base = `/diagnosticos/${diagnostic.id}/achados`;
   const all = sortActions(findings?.flatMap((f) => f.acoes) ?? []);
   const shown = all.filter((a) => !filter || a.situacao === filter);
-  const origin = (findingId: string) => ({ title: findings!.find((f) => f.id === findingId)!.titulo, to: `${base}/${findingId}${search}` });
+  const origin = (findingId: string) => ({ title: findings!.find((f) => f.id === findingId)!.titulo, to: `${base}/${findingId}` });
 
   return (
     <div className="flex flex-col gap-4">
@@ -24,7 +24,7 @@ export function ActionPlan() {
       {findings && !all.length && (
         <div className="py-6 text-center">
           <p className="mb-4 text-muted">Nenhuma ação ainda. Crie a primeira dentro de um achado.</p>
-          <Link to={base + search} className={secondaryButton}>
+          <Link to={base} className={secondaryButton}>
             Ver achados
           </Link>
         </div>

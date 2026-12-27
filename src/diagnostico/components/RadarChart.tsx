@@ -16,16 +16,19 @@ const point = (index: number, total: number, radius: number) => {
  * Uma área sem nota fica sem ponto e a linha se interrompe nela, para não parecer zero.
  * A lista de áreas ao lado traz os mesmos valores em texto.
  */
-export function RadarChart({ areas }: { areas: AreaResult[] }) {
+export function RadarChart({ areas, previous }: { areas: AreaResult[]; /** Avaliação anterior, tracejada para comparar. */ previous?: AreaResult[] }) {
   const n = areas.length;
-  const points = areas.map((a, i) => (a.grade === null ? null : { ...point(i, n, (a.grade / 10) * R), ...a, grade: a.grade }));
+  const place = (list: AreaResult[]) => list.map((a, i) => (a.grade === null ? null : { ...point(i, n, (a.grade / 10) * R), ...a, grade: a.grade }));
+  const points = place(areas);
+  const before = previous ? place(previous) : [];
   const complete = points.every(Boolean);
   const ring = (value: number) =>
     areas
       .map((_, i) => point(i, n, (value / 10) * R))
       .map((p) => `${p.x},${p.y}`)
       .join(' ');
-  const summary = areas.map((a) => `${AREAS[a.area]}: ${formatGrade(a.grade)}`).join('; ');
+  const describe = (list: AreaResult[]) => list.map((a) => `${AREAS[a.area]}: ${formatGrade(a.grade)}`).join('; ');
+  const summary = describe(areas) + (previous ? `. Anterior: ${describe(previous)}` : '');
 
   return (
     <svg viewBox="0 0 310 218" className="mx-auto block w-full max-w-md" role="img" aria-label={`Gráfico de radar. ${summary}`}>
@@ -39,6 +42,12 @@ export function RadarChart({ areas }: { areas: AreaResult[] }) {
         })}
       </g>
       {complete && <polygon points={points.map((p) => `${p!.x},${p!.y}`).join(' ')} className="fill-accent/15" />}
+      <g className="stroke-muted" strokeWidth={2} strokeDasharray="4 4">
+        {before.map((p, i) => {
+          const next = before[(i + 1) % n];
+          return p && next && <line key={p.area} x1={p.x} y1={p.y} x2={next.x} y2={next.y} />;
+        })}
+      </g>
       <g className="stroke-accent" strokeWidth={2} strokeLinecap="round">
         {points.map((p, i) => {
           const next = points[(i + 1) % n];

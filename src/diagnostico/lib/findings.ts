@@ -95,7 +95,7 @@ export function describeEvidence(evidence: Evidence, measurements: Measurement[]
   if (evidence.observacoes) return { origin: 'Observação', text: evidence.observacoes.texto, area: evidence.observacoes.area, review: false };
   for (const m of measurements) {
     const q = m.respostas.find((r) => r.id === evidence.resposta_id);
-    if (q) return { origin: `Radar, ${m.nome}: ${q.resposta ? ANSWERS[q.resposta] : 'Sem resposta'}`, text: q.texto, area: q.area, review: !isProblem(q.resposta) };
+    if (q) return { origin: `Radar: ${q.resposta ? ANSWERS[q.resposta] : 'Sem resposta'}`, text: q.texto, area: q.area, review: !isProblem(q.resposta) };
   }
   return { origin: 'Evidência', text: 'Atualize a página para ver esta evidência.', review: false };
 }

@@ -68,9 +68,9 @@ describe('evidências', () => {
   const evidence = { id: 'e', resposta_id: 'q', observacao_id: null, observacoes: null };
   const measurement = (resposta: string | null) => [{ nome: 'Inicial', respostas: [{ id: 'q', area: 'compras', texto: 'Conta o estoque?', resposta }] }] as never;
   it('avisa quando a resposta deixou de ser um problema', () => {
-    expect(f.describeEvidence(evidence, measurement('parcial'))).toMatchObject({ origin: 'Radar, Inicial: Parcial', review: false });
+    expect(f.describeEvidence(evidence, measurement('parcial'))).toMatchObject({ origin: 'Radar: Parcial', review: false });
     expect(f.describeEvidence(evidence, measurement('sim')).review).toBe(true);
-    expect(f.describeEvidence(evidence, measurement(null))).toMatchObject({ origin: 'Radar, Inicial: Sem resposta', review: true });
+    expect(f.describeEvidence(evidence, measurement(null))).toMatchObject({ origin: 'Radar: Sem resposta', review: true });
   });
   it('inclui só as que faltam', async () => {
     results['select evidencias'] = { data: [{ id: 'e', resposta_id: 'q', observacao_id: null }] };
