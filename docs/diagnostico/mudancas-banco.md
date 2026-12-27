@@ -6,6 +6,7 @@
 | 2. Radar de Maturidade | 2 | Aplicada: `20261227100000_radar.sql` |
 | 3. Observações com foto | 3 | Aplicada: `20261227200000_observacoes.sql` |
 | 4. Achados e plano de ação | 4 | Aplicada: `20261228000000_achados.sql` |
+| 5. Ações direto de respostas e observações | Depois da 6 | **Proposta, ainda não aplicada:** `20261228100000_acoes_diretas.sql` |
 
 `diagnosticos` não tem chave estrangeira para `clientes` de propósito. O "Desfazer" e a restauração de backup do gestão apagam e recriam o cliente com o mesmo `id`: com cascata, os diagnósticos seriam perdidos; com bloqueio, a sincronização falharia. Um gatilho confere o cliente na criação e guarda uma cópia do nome.
 
@@ -58,6 +59,34 @@ drop function public.exigir_causa();
 drop function public.exigir_evidencia();
 drop function public.conferir_evidencia();
 alter table public.observacoes drop constraint observacoes_no_diagnostico;
+```
+
+## 5. Ações direto de respostas e observações
+
+Altera só a tabela `acoes`. O achado passa a ser opcional.
+
+- **Origem:** toda ação vem de uma resposta, uma observação ou um achado, sempre uma só, e isso não muda depois.
+- **Resposta:** precisa estar como "Não" ou "Parcial" ao criar a ação. Se mudar depois, a ação continua.
+- **Observação:** o banco recusa excluir uma observação que tenha ações. A tela deve conferir antes de apagar a foto.
+- **Diagnóstico:** cada ação passa a guardar o diagnóstico, preenchido pelo banco a partir da origem.
+- **Ações existentes:** continuam ligadas aos achados delas.
+- A versão do site de antes desta mudança continua funcionando.
+
+Testada em banco local, com dados fictícios: 9 cenários, desfazer e reaplicar. Não foram testadas duas alterações ao mesmo tempo.
+
+### Como desfazer
+
+Apaga as ações que não vieram de um achado. Antes, volte o site à versão anterior.
+
+```sql
+delete from public.acoes where achado_id is null;
+drop trigger conferir_origem on public.acoes;
+drop function public.conferir_origem_acao();
+alter table public.acoes
+  drop column resposta_id,
+  drop column observacao_id,
+  drop column diagnostico_id,
+  alter column achado_id set not null;
 ```
 
 ## Pontos para as próximas etapas
