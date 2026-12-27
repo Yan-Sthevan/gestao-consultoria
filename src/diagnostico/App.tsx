@@ -5,6 +5,7 @@ import { useSessionStatus } from './lib/session';
 import { SignIn } from './pages/Access';
 import { ActionPlan } from './pages/ActionPlan';
 import { AreaPage } from './pages/AreaPage';
+import { ClientDataPage } from './pages/ClientDataPage';
 import { DiagnosticLayout } from './pages/DiagnosticLayout';
 import { DiagnosticList } from './pages/DiagnosticList';
 import { FindingPage } from './pages/FindingPage';
@@ -13,6 +14,7 @@ import { Measurements } from './pages/Measurements';
 import { NewDiagnostic } from './pages/NewDiagnostic';
 import { NewFinding } from './pages/NewFinding';
 import { Observations } from './pages/Observations';
+import { Overview } from './pages/Overview';
 import { Radar } from './pages/Radar';
 
 export function App() {
@@ -26,7 +28,8 @@ export function App() {
           <Route index element={<DiagnosticList />} />
           <Route path="diagnosticos/novo" element={<NewDiagnostic />} />
           <Route path="diagnosticos/:id" element={<DiagnosticLayout />}>
-            <Route index element={<Radar />} />
+            <Route index element={<Overview />} />
+            <Route path="radar" element={<Radar />} />
             <Route path="observacoes" element={<Observations />} />
             <Route path="achados" element={<Findings />} />
             <Route path="achados/novo" element={<NewFinding />} />
@@ -35,6 +38,7 @@ export function App() {
             <Route path="medicoes" element={<Measurements />} />
             <Route path="areas/:area" element={<AreaPage />} />
           </Route>
+          <Route path="clientes/:cliente" element={<ClientDataPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
       </Routes>

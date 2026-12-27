@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, Outlet, useLocation, useOutletContext, useParams, useSearchParams } from 'react-router-dom';
 import { LoadError, Loading } from '../components/ui';
 import { formatDate } from '../lib/dates';
-import { getDiagnostic, TYPES, type Diagnostic } from '../lib/diagnostics';
+import { getDiagnostic, TYPES, type Diagnostic, type DiagnosticStatus } from '../lib/diagnostics';
 import { errorMessage } from '../lib/errors';
 import { listFindings, type Finding } from '../lib/findings';
 import { listMeasurements, saveAnswer, saveConsultantGrade, type Measurement } from '../lib/measurements';
@@ -25,6 +25,7 @@ export interface DiagnosticContext extends Loaded {
   answer: (questionId: string, value: Answer | null) => void;
   grade: (area: Area, value: number | null) => void;
   setWeight: (weight: number) => void;
+  setStatus: (status: DiagnosticStatus) => void;
   reload: () => void;
   /** `null` enquanto não carregou. Uma falha aqui não impede o uso do Radar. */
   findings: Finding[] | null;
@@ -107,6 +108,7 @@ function Content({ initial, reload }: { initial: Loaded; reload: () => void }) {
     answer,
     grade,
     setWeight: (peso_consultor) => setData((d) => ({ ...d, diagnostic: { ...d.diagnostic, peso_consultor } })),
+    setStatus: (situacao) => setData((d) => ({ ...d, diagnostic: { ...d.diagnostic, situacao } })),
     reload,
     findings,
     findingsError,
@@ -157,13 +159,15 @@ function Menu({ base, search }: { base: string; search: string }) {
   const nav = useRef<HTMLElement>(null);
   const section = pathname.slice(base.length + 1).split('/')[0];
   const sections = [
+    // Áreas e medições fazem parte do Radar.
+    { label: 'Radar', path: 'radar', also: ['areas', 'medicoes'] },
     { label: 'Observações', path: 'observacoes' },
     { label: 'Achados', path: 'achados' },
     { label: 'Plano de ação', path: 'plano' },
   ];
   const items = [
-    { label: 'Radar', to: base, active: !sections.some((s) => s.path === section) },
-    ...sections.map((s) => ({ label: s.label, to: `${base}/${s.path}`, active: s.path === section })),
+    { label: 'Visão geral', to: base, active: !section },
+    ...sections.map((s) => ({ label: s.label, to: `${base}/${s.path}`, active: s.path === section || !!s.also?.includes(section) })),
   ];
 
   // Na faixa do celular, traz o item atual para a vista.

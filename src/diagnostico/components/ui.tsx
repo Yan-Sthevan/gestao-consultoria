@@ -7,6 +7,8 @@ export const primaryButton =
   'inline-flex min-h-11 items-center justify-center rounded-xl bg-ink px-5 font-medium text-white hover:bg-black/80 disabled:opacity-60';
 export const secondaryButton =
   'inline-flex min-h-11 items-center justify-center rounded-xl border border-line bg-white px-5 font-medium hover:border-field';
+export const dangerButton =
+  'inline-flex min-h-11 items-center justify-center rounded-xl border border-bad bg-white px-5 font-medium text-bad hover:bg-bad-bg';
 export const dangerLink = 'min-h-11 px-3 whitespace-nowrap text-bad underline disabled:opacity-60';
 export const field = 'min-h-11 w-full min-w-0 rounded-xl border border-field bg-white px-3 text-base';
 

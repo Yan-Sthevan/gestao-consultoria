@@ -16,14 +16,14 @@ export function Measurements() {
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="font-serif text-2xl">Medições</h2>
-        <Link to={`/diagnosticos/${diagnostic.id}${search}`} className={secondaryButton}>
+        <Link to={`/diagnosticos/${diagnostic.id}/radar${search}`} className={secondaryButton}>
           Ver o Radar
         </Link>
       </div>
       <ul className="flex flex-col gap-3">
         {measurements.map((m) => (
           <li key={m.id} className="rounded-2xl border border-line bg-white p-4">
-            <Link to={`/diagnosticos/${diagnostic.id}?medicao=${m.id}`} className="flex min-h-11 flex-wrap items-center justify-between gap-3">
+            <Link to={`/diagnosticos/${diagnostic.id}/radar?medicao=${m.id}`} className="flex min-h-11 flex-wrap items-center justify-between gap-3">
               <span>
                 <span className="block font-medium underline wrap-anywhere">{m.nome}</span>
                 <span className="block text-muted">{formatDate(m.data)}</span>

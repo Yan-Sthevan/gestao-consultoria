@@ -24,7 +24,7 @@ export function AreaPage() {
   }, [area]);
 
   const base = `/diagnosticos/${diagnostic.id}`;
-  if (!measurement || !isArea(area)) return <Navigate to={base + search} replace />;
+  if (!measurement || !isArea(area)) return <Navigate to={`${base}/radar${search}`} replace />;
 
   const locked = measurement.situacao === 'concluida';
   const result = measurementResult(measurement, diagnostic.peso_consultor).areas.find((a) => a.area === area)!;
@@ -65,7 +65,7 @@ export function AreaPage() {
             Próxima: {AREAS[next]}
           </Link>
         )}
-        <Link to={base + search} className={next ? secondaryButton : primaryButton}>
+        <Link to={`${base}/radar${search}`} className={next ? secondaryButton : primaryButton}>
           Ver o Radar
         </Link>
       </div>

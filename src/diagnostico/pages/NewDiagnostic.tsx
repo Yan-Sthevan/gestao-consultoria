@@ -44,7 +44,7 @@ function DiagnosticForm({ clients }: { clients: Client[] }) {
     setError('');
     try {
       const id = await createDiagnostic({ cliente_id: clientId, tipo: type, data: date });
-      navigate(`/diagnosticos/${id}`, { replace: true });
+      navigate(`/diagnosticos/${id}/radar`, { replace: true });
     } catch (err) {
       setError(errorMessage(err));
       setBusy(false);

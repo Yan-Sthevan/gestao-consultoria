@@ -22,7 +22,7 @@ export function MeasurementForm() {
     setError('');
     try {
       const id = await createMeasurement({ diagnostico_id: diagnostic.id, nome: name.trim(), data: date });
-      navigate(`/diagnosticos/${diagnostic.id}?medicao=${id}`);
+      navigate(`/diagnosticos/${diagnostic.id}/radar?medicao=${id}`);
       reload();
     } catch (err) {
       setError(errorMessage(err));

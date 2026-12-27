@@ -73,6 +73,24 @@ export async function getDiagnostic(id: string): Promise<Diagnostic | null> {
   return row.data ? withClientNames([row.data], clients)[0] : null;
 }
 
+/** Todos os diagnósticos de um cliente, mais recentes primeiro. */
+export async function getDiagnosticsOf(clientId: string, clients: Client[]): Promise<Diagnostic[]> {
+  const { data, error } = await supabase
+    .from('diagnosticos')
+    .select(COLUMNS)
+    .eq('cliente_id', clientId)
+    .order('data', { ascending: false })
+    .returns<DiagnosticRow[]>();
+  if (error) throw error;
+  return withClientNames(data, clients);
+}
+
+/** Muda só o status: medições, achados e ações seguem as próprias regras. */
+export async function saveStatus(id: string, situacao: DiagnosticStatus) {
+  const { error } = await supabase.from('diagnosticos').update({ situacao }).eq('id', id).select('id').single();
+  if (error) throw error;
+}
+
 export async function createDiagnostic(input: { cliente_id: string; tipo: DiagnosticType; data: string }): Promise<string> {
   const { data, error } = await supabase.from('diagnosticos').insert(input).select('id').single<{ id: string }>();
   if (error) throw error;

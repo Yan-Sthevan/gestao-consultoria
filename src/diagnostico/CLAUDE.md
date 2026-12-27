@@ -59,7 +59,7 @@ O nome do cliente fica visível em todas as telas.
 3. **Observações**: registro rápido com texto, área e foto opcional.
 4. **Achados**: lista ordenada por prioridade, com as evidências de cada um.
 5. **Plano de ação**: ações com responsável, prazo e status.
-6. **Necessidades**: itens de escopo sugeridos, com motivo e prioridade.
+6. **Necessidades**: suspensa (etapa 5).
 
 Não construir sem pedido nem mostrar como "em breve": Entrevistas, Documentos, Apresentação, acesso do cliente, inteligência artificial, áudio e uso sem internet.
 
@@ -135,8 +135,8 @@ O app guarda informações financeiras e relatos sobre clientes.
 2. Radar: perguntas nas 9 áreas, respostas, notas, gráfico e testes. **Pronta.**
 3. Observações com foto. **Pronta.**
 4. Achados e plano de ação. **Pronta.**
-5. Ligação com o escopo e lista de necessidades.
-6. Visão geral.
+5. Ligação com o escopo e lista de necessidades. **Suspensa: não construir sem pedido.**
+6. Visão geral, conclusão, exportação e exclusão de dados. **Pronta.**
 7. Futuro, não construir ainda: sugestão de ações por IA via Edge Function. Chave em segredo do Supabase, dados sem nomes de pessoas ou empresas, textos tratados como dados e nunca como instruções, no máximo 7 sugestões, cada uma ligada a um achado. Nada entra no plano sem aprovação.
 
-A versão 1 está pronta quando for possível, pelo celular, escolher um cliente, responder ao Radar, registrar uma observação, criar um achado e uma ação, e concluir uma lista de necessidades que o Orçamento consiga ler.
+A versão 1 está pronta quando for possível, pelo celular, escolher um cliente, responder ao Radar, registrar uma observação, criar um achado e uma ação, e ver o resumo na Visão geral. A lista de necessidades está suspensa.

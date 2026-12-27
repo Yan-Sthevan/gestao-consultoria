@@ -14,7 +14,6 @@ Aprovadas em 27/12/2026. Onde houver diferença, valem sobre `src/diagnostico/CL
 - **Base visual:** Tailwind, com as cores e fontes do Orçamento, que usa CSS próprio com a biblioteca Arc.
 - **Radar:** medição pode ser concluída com perguntas em branco, após confirmação, e não reabre. Só uma fica aberta por vez, e cada nova começa sem respostas.
 - **"Criar achado":** entra na etapa 4. O menu do diagnóstico mostra só telas prontas.
-- **Exportar e excluir dados de um cliente:** etapa 6.
 - **Observações:** texto e área obrigatórios, com uma foto opcional. Pertencem ao diagnóstico, não a uma medição, e continuam editáveis depois de concluí-la.
 - **Fotos:** reduzidas no aparelho para até 1600 px, sem a localização da original. Abrem por link de 10 minutos.
 - **Status do achado:** Aberto, Em tratamento e Resolvido, mudado só pelo consultor. Resolvidos vão para o fim da lista.
@@ -23,3 +22,8 @@ Aprovadas em 27/12/2026. Onde houver diferença, valem sobre `src/diagnostico/CL
 - **Evidências:** todo achado tem pelo menos uma. A observação que for a única evidência de um achado não pode ser excluída.
 - **Resposta alterada:** se uma resposta usada como evidência mudar para "Sim", o achado continua, com aviso para revisar.
 - **Achados e ações:** pertencem ao diagnóstico e continuam editáveis depois de concluir a medição.
+- **Etapa 5 suspensa:** nada de catálogo, ligação com o escopo ou lista de necessidades por enquanto. As decisões acima sobre necessidades só valem se ela for retomada.
+- **Visão geral:** primeira tela do diagnóstico. Mostra os 3 achados abertos de maior prioridade e as 5 próximas ações, com as atrasadas primeiro.
+- **Concluir diagnóstico:** só muda o status, e pode ser desfeito. Achados e ações continuam editáveis.
+- **Exportar:** um arquivo HTML por cliente, com as fotos dentro. Se alguma foto não baixar, o arquivo e a tela avisam.
+- **Excluir:** apaga todos os diagnósticos do cliente, com as fotos primeiro, para poder repetir se parar no meio. Exige digitar o nome. Não toca no cliente nem nos orçamentos.
