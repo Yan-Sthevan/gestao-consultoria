@@ -75,6 +75,13 @@ export const sortActions = <T extends Pick<Action, 'situacao' | 'prazo' | 'criad
 export const isLate = (action: Pick<Action, 'situacao' | 'prazo'>, today: string) =>
   action.situacao !== 'concluida' && action.prazo !== null && action.prazo < today;
 
+/** Abertos ou em tratamento, já na ordem de prioridade. */
+export const topFindings = (findings: Finding[], limit = 3) => sortFindings(findings.filter((f) => f.situacao !== 'resolvido')).slice(0, limit);
+
+/** Não concluídas, de todos os achados. O prazo mais antigo vem antes, então as atrasadas aparecem primeiro. */
+export const nextActions = (findings: Finding[], limit = 5) =>
+  sortActions(findings.flatMap((f) => f.acoes).filter((a) => a.situacao !== 'concluida')).slice(0, limit);
+
 export const sourceOf = (e: Pick<Evidence, 'resposta_id' | 'observacao_id'>): Source =>
   e.resposta_id ? { type: 'resposta', id: e.resposta_id } : { type: 'observacao', id: e.observacao_id! };
 
@@ -88,7 +95,7 @@ export function describeEvidence(evidence: Evidence, measurements: Measurement[]
   if (evidence.observacoes) return { origin: 'Observação', text: evidence.observacoes.texto, area: evidence.observacoes.area, review: false };
   for (const m of measurements) {
     const q = m.respostas.find((r) => r.id === evidence.resposta_id);
-    if (q) return { origin: `Radar, ${m.nome}: ${q.resposta ? ANSWERS[q.resposta] : 'Sem resposta'}`, text: q.texto, area: q.area, review: !isProblem(q.resposta) };
+    if (q) return { origin: `Radar: ${q.resposta ? ANSWERS[q.resposta] : 'Sem resposta'}`, text: q.texto, area: q.area, review: !isProblem(q.resposta) };
   }
   return { origin: 'Evidência', text: 'Atualize a página para ver esta evidência.', review: false };
 }

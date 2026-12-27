@@ -1,10 +1,12 @@
 import { useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ErrorText, field, LoadError, Loading, primaryButton, secondaryButton } from '../components/ui';
 import { listClients, type Client } from '../lib/clients';
+import { suggestName } from '../lib/companies';
 import { today } from '../lib/dates';
 import { createDiagnostic, TYPES, type DiagnosticType } from '../lib/diagnostics';
 import { errorMessage } from '../lib/errors';
+import { startRadar } from '../lib/measurements';
 import { useLoad } from '../lib/useLoad';
 
 export function NewDiagnostic() {
@@ -31,20 +33,28 @@ export function NewDiagnostic() {
 
 function DiagnosticForm({ clients }: { clients: Client[] }) {
   const navigate = useNavigate();
-  const [clientId, setClientId] = useState('');
+  const [params] = useSearchParams();
+  // Fixo durante a vida do formulário: repetir o envio não duplica.
+  const [id] = useState(() => crypto.randomUUID());
+  const [clientId, setClientId] = useState(() => clients.find((c) => c.id === params.get('empresa'))?.id ?? '');
+  // Até ser editado, o nome acompanha a data.
+  const [typedName, setName] = useState<string | null>(null);
   const [type, setType] = useState<DiagnosticType | ''>('');
   const [date, setDate] = useState(today);
+  const name = typedName ?? suggestName(date);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (!type || busy) return;
+    if (!name.trim()) return setError('Dê um nome para o diagnóstico.');
     setBusy(true);
     setError('');
     try {
-      const id = await createDiagnostic({ cliente_id: clientId, tipo: type, data: date });
-      navigate(`/diagnosticos/${id}`, { replace: true });
+      await createDiagnostic({ id, cliente_id: clientId, tipo: type, data: date });
+      await startRadar(id, name.trim(), date);
+      navigate(`/diagnosticos/${id}/radar`, { replace: true });
     } catch (err) {
       setError(errorMessage(err));
       setBusy(false);
@@ -54,15 +64,19 @@ function DiagnosticForm({ clients }: { clients: Client[] }) {
   return (
     <form className="flex max-w-2xl flex-col gap-6" onSubmit={submit}>
       <label className="flex flex-col gap-1.5 font-medium">
-        Cliente
+        Empresa
         <select className={`${field} font-normal`} required value={clientId} onChange={(e) => setClientId(e.target.value)}>
-          <option value="">Escolha o cliente</option>
+          <option value="">Escolha a empresa</option>
           {clients.map((c) => (
             <option key={c.id} value={c.id}>
               {c.name}
             </option>
           ))}
         </select>
+      </label>
+      <label className="flex flex-col gap-1.5 font-medium">
+        Nome
+        <input className={`${field} font-normal`} required maxLength={60} autoComplete="off" value={name} onChange={(e) => setName(e.target.value)} />
       </label>
       <fieldset className="flex flex-col gap-2">
         <legend className="mb-1.5 font-medium">Tipo</legend>
@@ -85,7 +99,7 @@ function DiagnosticForm({ clients }: { clients: Client[] }) {
         <button className={primaryButton} disabled={busy}>
           {busy ? 'Criando…' : 'Criar diagnóstico'}
         </button>
-        <Link to="/" className={secondaryButton}>
+        <Link to={params.get('empresa') ? `/empresas/${encodeURIComponent(params.get('empresa')!)}` : '/'} className={secondaryButton}>
           Cancelar
         </Link>
       </div>

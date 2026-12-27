@@ -50,7 +50,7 @@ Dados necessários: diagnósticos, medições, modelo de perguntas, respostas, n
 
 ## Versão 1
 
-Fora do menu: login e lista de diagnósticos (cliente, tipo, etapa, data e nota geral). O cliente é escolhido entre os já cadastrados no Orçamento.
+Fora do menu: login, lista de empresas e página da empresa (radar do último diagnóstico, evolução interativa e lista com nome, tipo, data, status e nota). O cliente é escolhido entre os já cadastrados no Orçamento.
 Ao abrir um diagnóstico, aparece o menu lateral. No celular, ele vira uma faixa que desliza no topo.
 O nome do cliente fica visível em todas as telas.
 
@@ -59,7 +59,7 @@ O nome do cliente fica visível em todas as telas.
 3. **Observações**: registro rápido com texto, área e foto opcional.
 4. **Achados**: lista ordenada por prioridade, com as evidências de cada um.
 5. **Plano de ação**: ações com responsável, prazo e status.
-6. **Necessidades**: itens de escopo sugeridos, com motivo e prioridade.
+6. **Necessidades**: suspensa (etapa 5).
 
 Não construir sem pedido nem mostrar como "em breve": Entrevistas, Documentos, Apresentação, acesso do cliente, inteligência artificial, áudio e uso sem internet.
 
@@ -76,8 +76,9 @@ Não construir sem pedido nem mostrar como "em breve": Entrevistas, Documentos, 
 - Nível: abaixo de 4, Crítico; de 4 até menos de 7, Em desenvolvimento; 7 ou mais, Estruturado.
 - Calcular com o valor completo e arredondar só na exibição, com uma casa decimal e vírgula.
 - Mostrar sempre quantas perguntas foram respondidas ("7 de 10").
-- Um diagnóstico pode ter várias medições (inicial, 90 dias). Uma medição concluída não pode ser alterada.
-- Cada medição guarda uma cópia do texto das perguntas. Mudar o modelo não altera medições antigas.
+- Cada avaliação é um novo diagnóstico, com seu próprio plano de ação. Não há várias medições no mesmo diagnóstico.
+- Concluir trava as respostas e a nota, sem volta.
+- Cada diagnóstico guarda uma cópia do texto das perguntas. Mudar o modelo não altera os antigos.
 - Em respostas "Não" ou "Parcial", oferecer o botão "Criar achado". Nunca criar automaticamente.
 
 ## Achados e ações
@@ -135,8 +136,8 @@ O app guarda informações financeiras e relatos sobre clientes.
 2. Radar: perguntas nas 9 áreas, respostas, notas, gráfico e testes. **Pronta.**
 3. Observações com foto. **Pronta.**
 4. Achados e plano de ação. **Pronta.**
-5. Ligação com o escopo e lista de necessidades.
-6. Visão geral.
+5. Ligação com o escopo e lista de necessidades. **Suspensa: não construir sem pedido.**
+6. Visão geral, página da empresa com evolução, conclusão, exportação e exclusão de dados. **Pronta.**
 7. Futuro, não construir ainda: sugestão de ações por IA via Edge Function. Chave em segredo do Supabase, dados sem nomes de pessoas ou empresas, textos tratados como dados e nunca como instruções, no máximo 7 sugestões, cada uma ligada a um achado. Nada entra no plano sem aprovação.
 
-A versão 1 está pronta quando for possível, pelo celular, escolher um cliente, responder ao Radar, registrar uma observação, criar um achado e uma ação, e concluir uma lista de necessidades que o Orçamento consiga ler.
+A versão 1 está pronta quando for possível, pelo celular, escolher um cliente, responder ao Radar, registrar uma observação, criar um achado e uma ação, e ver o resumo na Visão geral. A lista de necessidades está suspensa.

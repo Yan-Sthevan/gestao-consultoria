@@ -7,13 +7,15 @@ interface Props {
   title: string;
   action: string;
   busyLabel: string;
+  /** Falta algo para confirmar. */
+  disabled?: boolean;
   /** Se falhar, a janela continua aberta com o erro. */
   onConfirm: () => Promise<void>;
   children: ReactNode;
 }
 
 /** Abra com `ref.current?.showModal()`. */
-export function ConfirmDialog({ ref, title, action, busyLabel, onConfirm, children }: Props) {
+export function ConfirmDialog({ ref, title, action, busyLabel, disabled, onConfirm, children }: Props) {
   const titleId = useId();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -39,7 +41,7 @@ export function ConfirmDialog({ ref, title, action, busyLabel, onConfirm, childr
         {error && <ErrorText>{error}</ErrorText>}
       </div>
       <div className="flex flex-wrap gap-3">
-        <button type="button" className={primaryButton} disabled={busy} onClick={confirm}>
+        <button type="button" className={primaryButton} disabled={busy || disabled} onClick={confirm}>
           {busy ? busyLabel : action}
         </button>
         <button type="button" className={secondaryButton} disabled={busy} onClick={() => ref.current?.close()}>

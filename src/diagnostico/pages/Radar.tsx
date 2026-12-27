@@ -1,30 +1,20 @@
 import { Link } from 'react-router-dom';
-import { MeasurementForm } from '../components/MeasurementForm';
 import { RadarChart } from '../components/RadarChart';
-import { LevelBadge, secondaryButton } from '../components/ui';
-import { formatDate } from '../lib/dates';
+import { StartRadar } from '../components/StartRadar';
+import { LevelBadge } from '../components/ui';
+import { WeightForm } from '../components/WeightForm';
 import { measurementResult } from '../lib/measurements';
 import { AREAS, formatGrade } from '../lib/radar';
 import { useDiagnostic } from './DiagnosticLayout';
 
 export function Radar() {
-  const { diagnostic, measurement, search } = useDiagnostic();
-  if (!measurement) return <MeasurementForm />;
+  const { diagnostic, measurement } = useDiagnostic();
+  if (!measurement) return <StartRadar />;
   const result = measurementResult(measurement, diagnostic.peso_consultor);
 
   return (
     <>
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="font-serif text-2xl wrap-anywhere">Radar · {measurement.nome}</h2>
-          <p className="text-muted">
-            {formatDate(measurement.data)} · {measurement.situacao === 'concluida' ? 'Concluída' : 'Em andamento'}
-          </p>
-        </div>
-        <Link to={`/diagnosticos/${diagnostic.id}/medicoes${search}`} className={secondaryButton}>
-          Medições
-        </Link>
-      </div>
+      <h2 className="mb-4 font-serif text-2xl">Radar</h2>
 
       <section className="mb-6 rounded-2xl border border-line bg-white p-4" aria-label="Nota geral">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -44,7 +34,7 @@ export function Radar() {
         {result.areas.map((a) => (
           <li key={a.area}>
             <Link
-              to={`/diagnosticos/${diagnostic.id}/areas/${a.area}${search}`}
+              to={`/diagnosticos/${diagnostic.id}/areas/${a.area}`}
               className="flex items-center justify-between gap-4 rounded-2xl border border-line bg-white p-4 hover:border-field"
             >
               <span>
@@ -59,6 +49,11 @@ export function Radar() {
           </li>
         ))}
       </ul>
+      {measurement.situacao === 'em_andamento' && (
+        <div className="mt-6">
+          <WeightForm />
+        </div>
+      )}
     </>
   );
 }

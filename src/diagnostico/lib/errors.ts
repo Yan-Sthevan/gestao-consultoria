@@ -9,9 +9,10 @@ export function errorMessage(error: unknown): string {
   if (/^over_.*rate_limit$/.test(code)) return 'Muitas tentativas. Aguarde alguns minutos.';
   if (code === '23503' && /on table "(acoes|evidencias|achados|observacoes)"/.test(message)) return 'Este registro foi excluído. Atualize a página.';
   if (code === '23503') return 'Este cliente não existe mais na Gestão. Atualize a página e escolha outro.';
-  if (code === '23505') return 'Já existe uma medição aberta. Atualize a página.';
+  if (code === '23505') return 'Este registro já existe. Atualize a página.';
   if (code === 'PGRST116') return 'Este registro não existe mais. Atualize a página.';
   // Mensagens escritas por nós nos gatilhos do banco, já em português.
-  if (code === 'P0001') return message;
+  // Na tela, a medição é o próprio diagnóstico.
+  if (code === 'P0001') return message.replace('Esta medição já foi concluída e não pode ser alterada.', 'Este diagnóstico já foi concluído, e as respostas não podem mudar.');
   return 'Não foi possível concluir. Tente de novo.';
 }

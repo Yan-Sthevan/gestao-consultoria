@@ -64,5 +64,4 @@ alter table public.observacoes drop constraint observacoes_no_diagnostico;
 
 - **Catálogo sem identificador (etapa 5).** Os itens de escopo são textos dentro de um JSON. Renomear um item no Orçamento quebraria a ligação com as perguntas. Também não existe item "inativo": ele só some da lista.
 - **Catálogo junto com horas e preços (etapa 5).** Os itens ficam no mesmo registro das horas e valores. Uma visão no banco deve entregar ao Diagnóstico só categoria e item.
-- **Backup (etapa 6).** A cópia semanal do Orçamento lista as tabelas uma a uma e não incluirá os diagnósticos.
-- **Fotos na exclusão (etapa 6).** Excluir um diagnóstico apaga as observações, mas não os arquivos das fotos. A exclusão dos dados de um cliente precisa apagar os arquivos primeiro.
+- **Backup (pendente).** A cópia semanal do Orçamento lista as tabelas uma a uma e não incluirá os diagnósticos.

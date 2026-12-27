@@ -6,7 +6,7 @@ import { AREAS } from '../lib/radar';
 import { useDiagnostic } from './DiagnosticLayout';
 
 export function Findings() {
-  const { diagnostic, findings, findingsError, reloadFindings, search } = useDiagnostic();
+  const { diagnostic, findings, findingsError, reloadFindings } = useDiagnostic();
   useEffect(() => void reloadFindings(), [reloadFindings]);
   const base = `/diagnosticos/${diagnostic.id}/achados`;
 
@@ -14,7 +14,7 @@ export function Findings() {
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="font-serif text-2xl">Achados</h2>
-        <Link to={`${base}/novo${search}`} className={primaryButton}>
+        <Link to={`${base}/novo`} className={primaryButton}>
           Criar achado
         </Link>
       </div>
@@ -25,7 +25,7 @@ export function Findings() {
       <ul className="flex flex-col gap-3">
         {findings?.map((f) => (
           <li key={f.id}>
-            <FindingCard finding={f} to={`${base}/${f.id}${search}`} />
+            <FindingCard finding={f} to={`${base}/${f.id}`} />
           </li>
         ))}
       </ul>

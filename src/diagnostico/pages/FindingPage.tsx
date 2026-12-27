@@ -29,13 +29,13 @@ import { useDiagnostic } from './DiagnosticLayout';
 
 export function FindingPage() {
   const { achado } = useParams();
-  const { diagnostic, findings, findingsError, reloadFindings, search } = useDiagnostic();
+  const { diagnostic, findings, findingsError, reloadFindings } = useDiagnostic();
   useEffect(() => {
     window.scrollTo(0, 0);
     void reloadFindings();
   }, [achado, reloadFindings]);
 
-  const list = `/diagnosticos/${diagnostic.id}/achados${search}`;
+  const list = `/diagnosticos/${diagnostic.id}/achados`;
   const finding = findings?.find((f) => f.id === achado);
   if (!finding && findingsError) return <LoadError message={findingsError} retry={reloadFindings} />;
   if (!findings) return <Loading />;

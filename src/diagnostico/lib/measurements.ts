@@ -51,11 +51,17 @@ export async function listMeasurements(diagnosticId: string): Promise<Measuremen
   return newestFirst(data).map((m) => ({ ...m, respostas: [...m.respostas].sort((a, b) => a.ordem - b.ordem) }));
 }
 
-/** O banco copia as perguntas do modelo ao criar a medição. */
-export async function createMeasurement(input: { diagnostico_id: string; nome: string; data: string }): Promise<string> {
-  const { data, error } = await supabase.from('medicoes').insert(input).select('id').single<{ id: string }>();
-  if (error) throw error;
-  return data.id;
+/**
+ * Cada diagnóstico tem uma única medição, que guarda o nome e as respostas. Na tela ela não aparece.
+ * O banco copia as perguntas do modelo ao criá-la.
+ */
+export async function startRadar(diagnosticId: string, nome: string, data: string) {
+  const { error } = await supabase.from('medicoes').insert({ diagnostico_id: diagnosticId, nome, data });
+  if (error?.code === '23505') {
+    // Já existe: um envio anterior chegou, mas a resposta se perdeu.
+    const { error: failed } = await supabase.from('medicoes').update({ nome, data }).eq('diagnostico_id', diagnosticId).eq('situacao', 'em_andamento');
+    if (failed) throw failed;
+  } else if (error) throw error;
 }
 
 // `.single()` confirma que a linha foi mesmo alterada: sem ele, zero linhas passaria como sucesso.
@@ -80,5 +86,6 @@ export async function saveWeight(diagnosticId: string, weight: number) {
 
 export async function finishMeasurement(id: string) {
   const { error } = await supabase.from('medicoes').update({ situacao: 'concluida' }).eq('id', id).select('id').single();
-  if (error) throw error;
+  // Repetição de um envio que já tinha chegado: está concluída, como se queria.
+  if (error && !/já foi concluída/.test(error.message)) throw error;
 }
