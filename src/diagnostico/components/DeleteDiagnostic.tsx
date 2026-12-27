@@ -62,7 +62,7 @@ export function DeleteDiagnostic() {
           {diagnosticName(diagnostic, measurement)}, {formatDate(diagnostic.data)}
         </p>
         <p>Serão apagados: respostas, nota, {items}.</p>
-        <p>Não é possível desfazer. Para guardar uma cópia, exporte os dados antes, na página da empresa.</p>
+        <p>As fotos não voltam. O restante só pode ser restaurado se estiver em uma cópia de segurança.</p>
       </ConfirmDialog>
     </div>
   );

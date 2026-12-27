@@ -7,7 +7,7 @@
 | 3. Observações com foto | 3 | Aplicada: `20261227200000_observacoes.sql` |
 | 4. Achados e plano de ação | 4 | Aplicada: `20261228000000_achados.sql` |
 | 5. Ações direto de respostas e observações | Depois da 6 | Aplicada: `20261228100000_acoes_diretas.sql` |
-| 6. Cópias de segurança | Depois da 6 | **Proposta, ainda não aplicada:** `20261228200000_copias_diagnostico.sql` |
+| 6. Cópias de segurança | Depois da 6 | Aplicada: `20261228200000_copias_diagnostico.sql` |
 
 `diagnosticos` não tem chave estrangeira para `clientes` de propósito. O "Desfazer" e a restauração de backup do gestão apagam e recriam o cliente com o mesmo `id`: com cascata, os diagnósticos seriam perdidos; com bloqueio, a sincronização falharia. Um gatilho confere o cliente na criação e guarda uma cópia do nome.
 
@@ -100,7 +100,7 @@ Cria a tabela `copias_diagnostico`, separada de `backups`. Não altera nenhuma t
 - **Restaurar:** `restaurar_diagnostico(cópia, diagnóstico)` traz de volta um diagnóstico que não existe mais, igual ao da cópia. Recusa se ele ainda existir. Devolve quantas fotos não voltaram.
 - **Gatilhos na restauração:** ficam desligados só durante a operação, com as tabelas reservadas. Sem isso, as perguntas seriam copiadas de novo e as respostas concluídas seriam recusadas. Se algo falhar, tudo é desfeito.
 - **Exclusão definitiva:** `apagar_empresa_das_copias(cliente)` tira uma empresa de todas as cópias. Os diagnósticos atuais não mudam.
-- As três funções rodam com permissão própria e só alcançam a conta de quem chama. O verificador do Supabase deve apontar isso como aviso; é proposital.
+- As três funções rodam com permissão própria e só alcançam a conta de quem chama. O verificador do Supabase aponta isso em três avisos; é proposital.
 - Ao mudar as colunas das tabelas do Diagnóstico, conferir se as cópias antigas ainda podem ser restauradas.
 
 Testada em banco local, com dados fictícios: 14 cenários, também com um dono sem superusuário, como no Supabase, desfazer e reaplicar. Não foram testadas duas operações ao mesmo tempo.
