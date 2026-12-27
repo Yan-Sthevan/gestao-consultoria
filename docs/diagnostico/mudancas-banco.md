@@ -8,6 +8,7 @@
 | 4. Achados e plano de ação | 4 | Aplicada: `20261228000000_achados.sql` |
 | 5. Ações direto de respostas e observações | Depois da 6 | Aplicada: `20261228100000_acoes_diretas.sql` |
 | 6. Cópias de segurança | Depois da 6 | Aplicada: `20261228200000_copias_diagnostico.sql` |
+| 7. Causas do Ishikawa | Análises | **Proposta, não aplicada**: `20261229000000_causas_ishikawa.sql` |
 
 `diagnosticos` não tem chave estrangeira para `clientes` de propósito. O "Desfazer" e a restauração de backup do gestão apagam e recriam o cliente com o mesmo `id`: com cascata, os diagnósticos seriam perdidos; com bloqueio, a sincronização falharia. Um gatilho confere o cliente na criação e guarda uma cópia do nome.
 
@@ -118,6 +119,26 @@ drop function privado.copiar_diagnosticos_de_todos();
 drop function privado.copiar_diagnosticos(uuid, text);
 drop table public.copias_diagnostico;
 ```
+
+## 7. Causas do Ishikawa
+
+Cria a tabela `causas_possiveis`. Nenhum registro existente muda.
+
+- **Causa possível:** pertence a um achado, tem uma categoria (Método, Pessoas, Máquinas, Materiais, Medição ou Ambiente) e um texto de até 120 letras.
+- **Causa principal:** continua no campo `causa` do achado, e a regra de exigi-la antes da primeira ação não muda.
+- **Exclusão:** excluir o achado apaga as causas possíveis dele.
+- **Cópias de segurança:** as funções de guardar e de restaurar são trocadas para incluir a tabela. Cópias antigas continuam podendo ser restauradas.
+- Sem login, ou com outra conta, nada é visível.
+- A versão atual do site continua funcionando.
+
+Testada em banco local, com dados fictícios: 6 cenários novos, os 14 das cópias de segurança, desfazer e reaplicar. Não foram testadas duas alterações ao mesmo tempo.
+
+### Como desfazer
+
+Apaga todas as causas possíveis. Antes, volte o site à versão anterior.
+
+1. Recriar `privado.copiar_diagnosticos` e `public.restaurar_diagnostico` com o texto de `20261228200000_copias_diagnostico.sql`, trocando `create function` por `create or replace function`.
+2. `drop table public.causas_possiveis;`
 
 ## Pontos para as próximas etapas
 
