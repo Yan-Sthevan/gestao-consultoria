@@ -44,7 +44,7 @@ Excluir uma consultoria, um cliente, um orçamento, um encontro ou uma categoria
 | `configuracao` | Seus dados, catálogo e padrões do orçamento |
 | `agenda_token` | O token secreto do link da agenda |
 | `cadernos`, `folhas` | O caderno (mesmo formato: `id`, `data` em JSON). O texto da folha é HTML simples |
-| `diagnosticos` | Usada só pelo app de Diagnóstico, em repositório próprio. Fica fora do backup |
+| `diagnosticos`, `radar_perguntas`, `medicoes`, `respostas`, `notas_consultor` | Usadas só pelo app de Diagnóstico, em repositório próprio. Ficam fora do backup |
 | `backups` | Cópias completas: uma por semana (pg_cron, segunda às 3h de Brasília) e as feitas pelo app; ficam as 12 mais recentes |
 
 A estrutura está em `supabase/migrations/`. A migração `20261215000000_tempo_real_backup.sql` liga o tempo real e cria o backup semanal; a `20261217000000_caderno.sql` cria as tabelas do caderno (aplique antes de publicar: sem ela a gestão continua funcionando, mas o caderno avisa que não está ativo).
