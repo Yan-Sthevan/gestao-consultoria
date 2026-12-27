@@ -8,6 +8,7 @@ import { DiagnosticLayout } from './pages/DiagnosticLayout';
 import { DiagnosticList } from './pages/DiagnosticList';
 import { Measurements } from './pages/Measurements';
 import { NewDiagnostic } from './pages/NewDiagnostic';
+import { Observations } from './pages/Observations';
 import { Radar } from './pages/Radar';
 
 export function App() {
@@ -22,6 +23,7 @@ export function App() {
           <Route path="diagnosticos/novo" element={<NewDiagnostic />} />
           <Route path="diagnosticos/:id" element={<DiagnosticLayout />}>
             <Route index element={<Radar />} />
+            <Route path="observacoes" element={<Observations />} />
             <Route path="medicoes" element={<Measurements />} />
             <Route path="areas/:area" element={<AreaPage />} />
           </Route>

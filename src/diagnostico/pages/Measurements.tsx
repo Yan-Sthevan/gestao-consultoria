@@ -1,5 +1,6 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
+import { ConfirmDialog } from '../components/ConfirmDialog';
 import { MeasurementForm } from '../components/MeasurementForm';
 import { Badge, ErrorText, field, primaryButton, secondaryButton } from '../components/ui';
 import { formatDate } from '../lib/dates';
@@ -45,49 +46,26 @@ export function Measurements() {
 function Finish({ measurement }: { measurement: Measurement }) {
   const { saving, reload } = useDiagnostic();
   const dialog = useRef<HTMLDialogElement>(null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
   const missing = measurement.respostas.filter((q) => !q.resposta).length;
-
-  const finish = async () => {
-    setBusy(true);
-    setError('');
-    try {
-      await finishMeasurement(measurement.id);
-      reload();
-    } catch (err) {
-      setError(errorMessage(err));
-      setBusy(false);
-    }
-  };
 
   return (
     <>
       <button type="button" className={`${primaryButton} mt-4`} disabled={saving} onClick={() => dialog.current?.showModal()}>
         {saving ? 'Salvando respostas…' : 'Concluir medição'}
       </button>
-      <dialog ref={dialog} aria-labelledby="concluir-titulo" className="m-auto w-[calc(100%-2rem)] max-w-md rounded-2xl p-6 backdrop:bg-black/50">
-        <h3 id="concluir-titulo" className="mb-3 font-serif text-2xl">
-          Concluir medição?
-        </h3>
-        {missing > 0 && (
-          <p className="mb-3 font-medium">{missing === 1 ? 'Falta responder 1 pergunta.' : `Faltam responder ${missing} perguntas.`}</p>
-        )}
-        <p className="mb-5">Depois de concluída, ela não pode ser alterada nem reaberta.</p>
-        {error && (
-          <div className="mb-4">
-            <ErrorText>{error}</ErrorText>
-          </div>
-        )}
-        <div className="flex flex-wrap gap-3">
-          <button type="button" className={primaryButton} disabled={busy} onClick={finish}>
-            {busy ? 'Concluindo…' : 'Concluir'}
-          </button>
-          <button type="button" className={secondaryButton} disabled={busy} onClick={() => dialog.current?.close()}>
-            Voltar
-          </button>
-        </div>
-      </dialog>
+      <ConfirmDialog
+        ref={dialog}
+        title="Concluir medição?"
+        action="Concluir"
+        busyLabel="Concluindo…"
+        onConfirm={async () => {
+          await finishMeasurement(measurement.id);
+          reload();
+        }}
+      >
+        {missing > 0 && <p className="font-medium">{missing === 1 ? 'Falta responder 1 pergunta.' : `Faltam responder ${missing} perguntas.`}</p>}
+        <p>Depois de concluída, ela não pode ser alterada nem reaberta.</p>
+      </ConfirmDialog>
     </>
   );
 }

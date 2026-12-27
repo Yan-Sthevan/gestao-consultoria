@@ -133,7 +133,7 @@ O app guarda informações financeiras e relatos sobre clientes.
 
 1. Base do projeto, login compartilhado e lista de diagnósticos. **Pronta.**
 2. Radar: perguntas nas 9 áreas, respostas, notas, gráfico e testes. **Pronta.**
-3. Observações com foto.
+3. Observações com foto. **Pronta.**
 4. Achados e plano de ação.
 5. Ligação com o escopo e lista de necessidades.
 6. Visão geral.
