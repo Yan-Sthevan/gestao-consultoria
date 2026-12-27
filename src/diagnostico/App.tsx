@@ -6,6 +6,7 @@ import { SignIn } from './pages/Access';
 import { ActionPlan } from './pages/ActionPlan';
 import { AreaPage } from './pages/AreaPage';
 import { ClientDataPage } from './pages/ClientDataPage';
+import { Backups } from './pages/Backups';
 import { CompanyList } from './pages/CompanyList';
 import { CompanyPage } from './pages/CompanyPage';
 import { DiagnosticLayout } from './pages/DiagnosticLayout';
@@ -37,6 +38,7 @@ export function App() {
             <Route path="plano" element={<ActionPlan />} />
             <Route path="areas/:area" element={<AreaPage />} />
           </Route>
+          <Route path="copias" element={<Backups />} />
           <Route path="empresas/:cliente" element={<CompanyPage />} />
           <Route path="empresas/:cliente/dados" element={<ClientDataPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />

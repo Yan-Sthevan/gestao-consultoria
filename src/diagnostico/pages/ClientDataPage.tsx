@@ -3,7 +3,9 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { dangerButton, ErrorText, field, LoadError, Loading, primaryButton } from '../components/ui';
 import { countClientData, deleteClientData, downloadPhotos, loadClientData, photoPaths, type ClientData } from '../lib/clientData';
+import { removeCompanyFromBackups } from '../lib/backups';
 import { today } from '../lib/dates';
+import { downloadFile } from '../lib/download';
 import { errorMessage } from '../lib/errors';
 import { exportFileName, exportHtml } from '../lib/exportHtml';
 import { plural } from '../lib/findings';
@@ -66,12 +68,7 @@ function Export({ clientId }: { clientId: string }) {
       if (!data) throw { code: 'PGRST116' };
       const paths = photoPaths(data.diagnostics);
       const photos = await downloadPhotos(paths);
-      const url = URL.createObjectURL(new Blob([exportHtml(data, photos)], { type: 'text/html' }));
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = exportFileName(data.clientName, today());
-      link.click();
-      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+      downloadFile(exportFileName(data.clientName, today()), 'text/html', exportHtml(data, photos));
       const missing = paths.filter((p) => !photos[p]).length;
       if (missing) setError(`O arquivo foi gerado sem ${plural(missing, 'foto', 'fotos')}. Confira a internet e exporte de novo.`);
       else setDone('Arquivo gerado. Confira os downloads do aparelho.');
@@ -98,6 +95,7 @@ function Removal({ data, items }: { data: ClientData; items: string[] }) {
   const navigate = useNavigate();
   const dialog = useRef<HTMLDialogElement>(null);
   const [typed, setTyped] = useState('');
+  const [backupsToo, setBackupsToo] = useState(false);
   const [busy, setBusy] = useState(false);
   useUnsavedWarning(busy);
 
@@ -118,15 +116,21 @@ function Removal({ data, items }: { data: ClientData; items: string[] }) {
           setBusy(true);
           try {
             await deleteClientData(data.clientId);
+            if (backupsToo) await removeCompanyFromBackups(data.clientId);
           } catch (err) {
-            throw { code: 'P0001', message: `A exclusão não terminou, e parte das fotos pode já ter sido apagada. ${errorMessage(err)}` };
+            throw { code: 'P0001', message: `A exclusão não terminou, e parte dos dados pode já ter sido apagada. Tente de novo. ${errorMessage(err)}` };
           } finally {
             setBusy(false);
           }
           navigate('/', { replace: true });
         }}
       >
-        <p>Serão apagados: {items.join(', ')}. Não é possível desfazer.</p>
+        <p>Serão apagados: {items.join(', ')}.</p>
+        <label className="flex min-h-11 items-center gap-3">
+          <input type="checkbox" className="size-5 shrink-0 accent-accent" checked={backupsToo} onChange={(e) => setBackupsToo(e.target.checked)} />
+          Apagar também das cópias de segurança
+        </label>
+        <p>{backupsToo ? 'Não será possível restaurar.' : 'As fotos não voltam. O restante só pode ser restaurado se estiver em uma cópia de segurança.'}</p>
         <label className="flex flex-col gap-1.5 font-medium">
           <span>
             Digite <span className="wrap-anywhere">{data.clientName}</span> para confirmar

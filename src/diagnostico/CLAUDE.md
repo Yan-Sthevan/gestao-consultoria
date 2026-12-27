@@ -113,7 +113,7 @@ O app guarda informações financeiras e relatos sobre clientes.
 - Fotos em bucket privado, separadas por cliente e abertas por link temporário.
 - Nunca colocar a chave `service_role` no código do site nem no repositório.
 - Usar dados fictícios em testes. Nunca testar escrevendo sobre dados reais do Orçamento.
-- Permitir exportar e excluir os dados de diagnóstico de um cliente, com confirmação, sem apagar o cliente nem os orçamentos dele.
+- Permitir exportar e excluir os dados de diagnóstico de um cliente, com confirmação, sem apagar o cliente nem os orçamentos dele. A exclusão pode incluir as cópias de segurança.
 
 ## Visual
 

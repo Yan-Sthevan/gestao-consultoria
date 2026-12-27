@@ -32,3 +32,5 @@ Aprovadas em 27/12/2026. Onde houver diferença, valem sobre `src/diagnostico/CL
 - **Exportar:** um arquivo HTML por cliente, com as fotos dentro. Se alguma foto não baixar, o arquivo e a tela avisam.
 - **Excluir um diagnóstico:** na Visão geral, também nos concluídos. A confirmação informa o que será apagado. Os outros da empresa não são afetados.
 - **Excluir tudo da empresa:** apaga todos os diagnósticos do cliente, com as fotos primeiro, para poder repetir se parar no meio. Exige digitar o nome. Não toca no cliente nem nos orçamentos.
+- **Cópias de segurança:** próprias do Diagnóstico, em `/copias`: uma automática por semana e as feitas na hora, 12 no total. Restaurar só traz de volta o que foi excluído, sem as fotos, e nunca altera o que existe. O arquivo baixado é para guardar fora do app; não há importação.
+- **Exclusão definitiva:** ao excluir os dados de uma empresa, é possível apagá-la também das cópias. O mesmo pode ser feito depois, na tela de cópias.

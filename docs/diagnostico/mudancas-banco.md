@@ -7,6 +7,7 @@
 | 3. Observações com foto | 3 | Aplicada: `20261227200000_observacoes.sql` |
 | 4. Achados e plano de ação | 4 | Aplicada: `20261228000000_achados.sql` |
 | 5. Ações direto de respostas e observações | Depois da 6 | Aplicada: `20261228100000_acoes_diretas.sql` |
+| 6. Cópias de segurança | Depois da 6 | Aplicada: `20261228200000_copias_diagnostico.sql` |
 
 `diagnosticos` não tem chave estrangeira para `clientes` de propósito. O "Desfazer" e a restauração de backup do gestão apagam e recriam o cliente com o mesmo `id`: com cascata, os diagnósticos seriam perdidos; com bloqueio, a sincronização falharia. Um gatilho confere o cliente na criação e guarda uma cópia do nome.
 
@@ -89,8 +90,37 @@ alter table public.acoes
   alter column achado_id set not null;
 ```
 
+## 6. Cópias de segurança
+
+Cria a tabela `copias_diagnostico`, separada de `backups`. Não altera nenhuma tabela nem registro existente.
+
+- **Automática:** toda segunda, às 3h de Brasília, em tarefa separada da cópia da gestão. A primeira é feita ao aplicar.
+- **Manual:** `guardar_copia_diagnostico()`. As duas somadas ficam em 12; a mais antiga sai. Sem diagnósticos, nenhuma cópia é feita.
+- **Conteúdo:** tudo de cada diagnóstico, menos os arquivos das fotos. O app só lê e apaga cópias; não consegue gravar nem alterar o conteúdo.
+- **Restaurar:** `restaurar_diagnostico(cópia, diagnóstico)` traz de volta um diagnóstico que não existe mais, igual ao da cópia. Recusa se ele ainda existir. Devolve quantas fotos não voltaram.
+- **Gatilhos na restauração:** ficam desligados só durante a operação, com as tabelas reservadas. Sem isso, as perguntas seriam copiadas de novo e as respostas concluídas seriam recusadas. Se algo falhar, tudo é desfeito.
+- **Exclusão definitiva:** `apagar_empresa_das_copias(cliente)` tira uma empresa de todas as cópias. Os diagnósticos atuais não mudam.
+- As três funções rodam com permissão própria e só alcançam a conta de quem chama. O verificador do Supabase aponta isso em três avisos; é proposital.
+- Ao mudar as colunas das tabelas do Diagnóstico, conferir se as cópias antigas ainda podem ser restauradas.
+
+Testada em banco local, com dados fictícios: 14 cenários, também com um dono sem superusuário, como no Supabase, desfazer e reaplicar. Não foram testadas duas operações ao mesmo tempo.
+
+### Como desfazer
+
+Apaga todas as cópias. Os diagnósticos não mudam.
+
+```sql
+select cron.unschedule('yb-copia-diagnostico');
+drop function public.apagar_empresa_das_copias(text);
+drop function public.restaurar_diagnostico(bigint, uuid);
+drop function public.guardar_copia_diagnostico();
+drop function privado.copiar_diagnosticos_de_todos();
+drop function privado.copiar_diagnosticos(uuid, text);
+drop table public.copias_diagnostico;
+```
+
 ## Pontos para as próximas etapas
 
 - **Catálogo sem identificador (etapa 5).** Os itens de escopo são textos dentro de um JSON. Renomear um item no Orçamento quebraria a ligação com as perguntas. Também não existe item "inativo": ele só some da lista.
 - **Catálogo junto com horas e preços (etapa 5).** Os itens ficam no mesmo registro das horas e valores. Uma visão no banco deve entregar ao Diagnóstico só categoria e item.
-- **Backup (pendente).** A cópia semanal do Orçamento lista as tabelas uma a uma e não incluirá os diagnósticos.
+- **Backup.** A cópia semanal da gestão não inclui os diagnósticos; eles têm cópias próprias (item 6).

@@ -30,6 +30,9 @@ export function CompanyList() {
           </li>
         ))}
       </ul>
+      <Link to="/copias" className="mt-6 inline-flex min-h-11 items-center text-accent-ink underline">
+        Cópias de segurança
+      </Link>
     </>
   );
 }
