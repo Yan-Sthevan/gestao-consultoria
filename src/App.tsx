@@ -64,6 +64,7 @@ export default function App() {
         { k: '', label: 'Painel', icon: 'painel' },
         { k: 'consultorias', label: 'Consultorias', icon: 'consultorias', n: pendentes, alert: true },
         { k: 'caderno', label: 'Caderno', icon: 'caderno', href: './caderno/' },
+        { k: 'diagnostico', label: 'Diagnóstico', icon: 'diagnostico', href: './diagnostico/' },
       ],
     },
     {

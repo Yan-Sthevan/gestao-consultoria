@@ -1,0 +1,39 @@
+/* Tailwind só desta página: procura classes apenas em src/diagnostico. */
+@import 'tailwindcss' source('.');
+
+@theme {
+  /* Cor de destaque: definida só aqui. */
+  --color-accent: #b5643c;
+  /* Cobre mais escuro, para texto legível sobre fundo claro. */
+  --color-accent-ink: color-mix(in oklab, var(--color-accent) 80%, black);
+
+  --color-ink: #0b0b0b;
+  --color-paper: #f2f2f2;
+  --color-bg: #fafafa;
+  --color-line: #e4e4e4;
+  --color-field: #8a8a8a;
+  --color-muted: #666666;
+
+  --color-ok: #1e6b45;
+  --color-ok-bg: #e8f2ec;
+  --color-warn: #8a4b0b;
+  --color-warn-bg: #fdf3e1;
+  --color-bad: #a3301f;
+  --color-bad-bg: #fbeae7;
+
+  --font-sans: Inter, system-ui, -apple-system, sans-serif;
+  --font-serif: 'DM Serif Display', Georgia, serif;
+}
+
+@layer base {
+  body {
+    @apply bg-bg font-sans text-ink antialiased;
+  }
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+}
