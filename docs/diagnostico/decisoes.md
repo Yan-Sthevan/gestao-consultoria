@@ -17,3 +17,9 @@ Aprovadas em 27/12/2026. Onde houver diferença, valem sobre `src/diagnostico/CL
 - **Exportar e excluir dados de um cliente:** etapa 6.
 - **Observações:** texto e área obrigatórios, com uma foto opcional. Pertencem ao diagnóstico, não a uma medição, e continuam editáveis depois de concluí-la.
 - **Fotos:** reduzidas no aparelho para até 1600 px, sem a localização da original. Abrem por link de 10 minutos.
+- **Status do achado:** Aberto, Em tratamento e Resolvido, mudado só pelo consultor. Resolvidos vão para o fim da lista.
+- **Causa:** pode ficar em branco ao criar o achado, mas é exigida antes da primeira ação.
+- **Ação:** "o que fazer" e "por quê" são obrigatórios. Responsável (texto livre) e prazo podem ficar para depois.
+- **Evidências:** todo achado tem pelo menos uma. A observação que for a única evidência de um achado não pode ser excluída.
+- **Resposta alterada:** se uma resposta usada como evidência mudar para "Sim", o achado continua, com aviso para revisar.
+- **Achados e ações:** pertencem ao diagnóstico e continuam editáveis depois de concluir a medição.
