@@ -51,7 +51,7 @@ Dados necessários: diagnósticos, medições, modelo de perguntas, respostas, n
 ## Versão 1
 
 Fora do menu: login, lista de empresas e página da empresa (radar do último diagnóstico, evolução interativa e lista com nome, tipo, data, status e nota). O cliente é escolhido entre os já cadastrados no Orçamento.
-Ao abrir um diagnóstico, aparece o menu lateral. No celular, ele vira uma faixa que desliza no topo.
+O menu só aparece dentro de um diagnóstico: lateral no computador, barra fixa com ícones embaixo no celular. As opções menos usadas ficam no botão "⋯" do topo.
 O nome do cliente fica visível em todas as telas.
 
 1. **Visão geral**: nota geral, nota por área, itens sem resposta, principais achados e próximas ações.
@@ -120,7 +120,7 @@ O app guarda informações financeiras e relatos sobre clientes.
 - Seguir o visual do Orçamento: fundo claro, preto, cinzas neutros, títulos com serifa e cobre como destaque.
 - Cor de destaque definida em um único lugar: `#B5643C`.
 - Pouco texto por tela e botões com pelo menos 44 px de altura.
-- Nenhuma tela pode rolar para o lado em 360 px de largura, exceto a faixa do menu.
+- Nenhuma tela pode rolar para o lado em 360 px de largura.
 - Verde, amarelo e vermelho apenas para respostas e status, sempre com o texto junto.
 
 ## Forma de trabalhar
