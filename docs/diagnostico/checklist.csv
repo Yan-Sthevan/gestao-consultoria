@@ -1,0 +1,61 @@
+Área,Item,Como comprovar
+Estratégia,Possui metas anuais escritas?,"Documento com metas, prazos e responsáveis"
+Estratégia,Possui planejamento estratégico atualizado?,Plano revisado nos últimos 12 meses
+Estratégia,Os líderes conhecem as metas da sua área?,Perguntar a dois líderes
+Estratégia,Possui indicadores acompanhados todo mês?,Painel ou relatório do último mês
+Estratégia,Acompanha os principais concorrentes?,"Comparativo de preço, oferta ou posicionamento"
+Estratégia,Possui orçamento anual?,Orçamento comparado com o realizado
+Financeiro,Possui DRE mensal?,DRE dos últimos três meses
+Financeiro,Possui fluxo de caixa projetado?,Projeção dos próximos 90 dias
+Financeiro,Faz conciliação bancária com frequência?,Última conciliação feita
+Financeiro,As contas do dono são separadas das da empresa?,Extrato de um mês
+Financeiro,Possui pró-labore definido?,Valor fixo registrado
+Financeiro,Conhece a margem de cada produto ou serviço?,Planilha ou relatório de custos
+Financeiro,Conhece o ponto de equilíbrio?,Cálculo atualizado
+Financeiro,Controla a inadimplência?,Lista de vencidos e rotina de cobrança
+Financeiro,Possui controle de contas a pagar e a receber?,Relatório com vencimentos
+Pessoas,Possui organograma?,Organograma atual e conhecido
+Pessoas,Possui descrição dos cargos?,Descrições escritas
+Pessoas,Possui política salarial ou plano de cargos?,Faixas ou critérios definidos
+Pessoas,Possui regimento interno?,Documento entregue à equipe
+Pessoas,Possui processo de contratação definido?,Etapas e critérios da última vaga
+Pessoas,Possui integração para novos funcionários?,Roteiro usado na última admissão
+Pessoas,Possui plano de treinamento?,Treinamentos feitos no ano
+Pessoas,Faz avaliação ou conversa de retorno periódica?,Registro das últimas conversas
+Pessoas,Mede rotatividade e faltas?,Números dos últimos meses
+Pessoas,Mede o clima da equipe?,Última pesquisa e ações tomadas
+Comercial,Possui política comercial?,"Documento com regras de preço, prazo e desconto"
+Comercial,Possui política de comissão escrita?,Documento conhecido pelos vendedores
+Comercial,Possui metas de venda por vendedor?,Metas do mês atual
+Comercial,Registra os orçamentos em um único lugar?,CRM ou controle único
+Comercial,Mede a taxa de conversão?,Taxa dos últimos três meses
+Comercial,Possui rotina de retorno dos orçamentos?,Histórico de cinco orçamentos
+Comercial,Registra o motivo das vendas perdidas?,Registro dos últimos casos
+Comercial,Possui processo de venda definido?,"Etapas escritas, do contato ao fechamento"
+Comercial,Possui ação para clientes inativos?,Lista de inativos e contatos feitos
+Marketing,Possui público-alvo definido?,Descrição do cliente ideal
+Marketing,Mede a satisfação dos clientes?,Pesquisa ou registro de avaliações
+Operações,Possui processos principais documentados?,Procedimentos ou fluxos escritos
+Operações,Possui programação semanal do trabalho?,Programação da semana atual
+Operações,Conhece a capacidade de produção ou atendimento?,Capacidade por equipe ou etapa
+Operações,Mede as entregas no prazo?,Percentual do último mês
+Operações,Registra erros e retrabalho?,Registro com causa e custo
+Operações,Possui conferência de qualidade antes da entrega?,Lista de conferência em uso
+Operações,Possui manutenção preventiva?,Calendário e registros
+Operações,O local é organizado e sinalizado?,Visita ao setor
+Compras e estoque,Possui controle de estoque confiável?,Conferir cinco itens na prateleira
+Compras e estoque,Possui regra para compras e cotações?,Últimas três compras
+Tecnologia,Possui sistema de gestão?,Sistema em uso no dia a dia
+Tecnologia,O sistema é usado por todas as áreas?,Ver o uso em dois setores
+Tecnologia,Os sistemas trocam informações entre si?,Seguir um pedido do início ao fim
+Tecnologia,Os dados do sistema são confiáveis?,Comparar um relatório com a realidade
+Tecnologia,Possui cópia de segurança automática?,Data do último backup testado
+Tecnologia,Cada pessoa tem seu próprio acesso?,Lista de usuários
+Tecnologia,Possui regras de proteção de dados?,Práticas alinhadas à LGPD
+Tecnologia,Possui painel com os números principais?,Painel atualizado
+Tecnologia,Possui tarefas repetitivas automatizadas?,Exemplo em funcionamento
+Tecnologia,Possui suporte técnico definido?,Contrato ou responsável interno
+Governança,Possui reunião fixa de resultados?,Agenda e ata das últimas reuniões
+Governança,A empresa funciona sem o dono por 15 dias?,Como foi a última ausência
+Governança,Possui acordo formal entre sócios ou plano de sucessão?,Acordo de sócios ou plano escrito
+Governança,Possui regra de aprovação de despesas?,Limites e responsáveis definidos

@@ -1,0 +1,47 @@
+import type { ReactNode } from 'react';
+import { STATUSES, type DiagnosticStatus } from '../lib/diagnostics';
+import { level, LEVELS } from '../lib/radar';
+
+export const primaryButton =
+  'inline-flex min-h-11 items-center justify-center rounded-xl bg-ink px-5 font-medium text-white hover:bg-black/80 disabled:opacity-60';
+export const secondaryButton =
+  'inline-flex min-h-11 items-center justify-center rounded-xl border border-line bg-white px-5 font-medium hover:border-field';
+export const field = 'min-h-11 w-full min-w-0 rounded-xl border border-field bg-white px-3 text-base';
+
+export const Loading = () => (
+  <p role="status" className="py-12 text-center text-muted">
+    Carregando…
+  </p>
+);
+
+export const LoadError = ({ message, retry }: { message: string; retry: () => void }) => (
+  <div role="alert" className="rounded-2xl border border-line bg-white p-6 text-center">
+    <p className="mb-4">{message}</p>
+    <button type="button" className={secondaryButton} onClick={retry}>
+      Tentar de novo
+    </button>
+  </div>
+);
+
+export const ErrorText = ({ children }: { children: ReactNode }) => (
+  <p role="alert" className="rounded-xl bg-bad-bg px-4 py-3 text-bad">
+    {children}
+  </p>
+);
+
+type Tone = 'ok' | 'warn' | 'bad';
+const TONES: Record<Tone, string> = { ok: 'bg-ok-bg text-ok', warn: 'bg-warn-bg text-warn', bad: 'bg-bad-bg text-bad' };
+
+export const Badge = ({ tone, children }: { tone: Tone; children: ReactNode }) => (
+  <span className={`rounded-full px-3 py-1 text-sm font-medium whitespace-nowrap ${TONES[tone]}`}>{children}</span>
+);
+
+export const StatusBadge = ({ status }: { status: DiagnosticStatus }) => (
+  <Badge tone={status === 'concluido' ? 'ok' : 'warn'}>{STATUSES[status]}</Badge>
+);
+
+const LEVEL_TONES = { critico: 'bad', desenvolvimento: 'warn', estruturado: 'ok' } as const;
+
+/** Nível da nota. Sem nota, não mostra nada. */
+export const LevelBadge = ({ grade }: { grade: number | null }) =>
+  grade === null ? null : <Badge tone={LEVEL_TONES[level(grade)]}>{LEVELS[level(grade)]}</Badge>;
