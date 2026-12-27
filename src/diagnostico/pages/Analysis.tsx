@@ -4,9 +4,10 @@ import { flushSync } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { AnalysisPdf, type PdfPage } from '../components/AnalysisPdf';
 import { CostChart, MatrixChart, NumberDot, ProgressChart } from '../components/analysisCharts';
+import { CauseList, Fishbone } from '../components/Fishbone';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { RadarChart } from '../components/RadarChart';
-import { ErrorText, LevelBadge, LoadError, Loading, PageTitle, Panel, primaryButton } from '../components/ui';
+import { ErrorText, LevelBadge, LoadError, Loading, PageTitle, Panel, primaryButton, field, textAction } from '../components/ui';
 import { costItems, matrixItems, paginate, planProgress, type Numbered } from '../lib/analysis';
 import { today } from '../lib/dates';
 import { plural, type Action, type Finding } from '../lib/findings';
@@ -60,6 +61,14 @@ function Charts({ result, findings, actions }: { result?: RadarResult; findings:
   if (actions.length)
     charts.push({ id: 'plano', title: 'Andamento do plano', pages: () => [{ key: 'plano', title: 'Andamento do plano', body: <div className="text-lg"><ProgressChart progress={progress} /></div> }] });
 
+  const explained = findings.filter((f) => f.causas_possiveis.length);
+  for (const f of explained)
+    charts.push({
+      id: `ishikawa ${f.id}`,
+      title: `Ishikawa: ${f.titulo}`,
+      pages: () => [{ key: `ishikawa ${f.id}`, title: `Causas de “${f.titulo}”`, body: <Fishbone title={f.titulo} causes={f.causas_possiveis} className="min-h-0" /> }],
+    });
+
   return (
     <div className="flex flex-col gap-4">
       <PageTitle title="Análises">{charts.length > 0 && <ExportPdf charts={charts} />}</PageTitle>
@@ -81,7 +90,7 @@ function Charts({ result, findings, actions }: { result?: RadarResult; findings:
                     <p className="mt-4 text-sm text-muted">{cumulativeNote(costs.total)}</p>
                   </>
                 ) : (
-                  <Empty>Nenhum achado em aberto tem custo mensal preenchido.</Empty>
+                  <Empty>Nenhum problema em aberto tem custo mensal preenchido.</Empty>
                 )}
               </div>
             </Panel>
@@ -112,7 +121,7 @@ function Charts({ result, findings, actions }: { result?: RadarResult; findings:
                 </>
               ) : (
                 <div className="px-4 pb-4">
-                  <Empty>{findings.length ? 'Todos os achados estão resolvidos.' : 'Nenhum achado ainda.'}</Empty>
+                  <Empty>{findings.length ? 'Todos os problemas estão resolvidos.' : 'Nenhum problema ainda.'}</Empty>
                 </div>
               )}
             </Panel>
@@ -124,6 +133,7 @@ function Charts({ result, findings, actions }: { result?: RadarResult; findings:
           </div>
         </div>
       </div>
+      <IshikawaPanel findings={explained} base={base} />
     </div>
   );
 }
@@ -131,6 +141,49 @@ function Charts({ result, findings, actions }: { result?: RadarResult; findings:
 const Empty = ({ children }: { children: string }) => <p className="text-muted">{children}</p>;
 const ratings = (item: Numbered) => `Impacto ${item.impacto}, esforço ${item.esforco}`;
 const continued = (title: string, page: number) => (page ? `${title} (continuação)` : title);
+
+function IshikawaPanel({ findings, base }: { findings: Finding[]; base: string }) {
+  const [id, setId] = useState('');
+  const finding = findings.find((f) => f.id === id) ?? findings[0];
+  return (
+    <Panel
+      title="Ishikawa"
+      action={
+        finding && (
+          <Link to={`${base}/achados/${finding.id}`} className={textAction}>
+            Editar causas
+          </Link>
+        )
+      }
+    >
+      <div className="px-4 pb-4">
+        {finding ? (
+          <>
+            {findings.length > 1 ? (
+              <select aria-label="Problema" className={`${field} max-w-xl`} value={finding.id} onChange={(e) => setId(e.target.value)}>
+                {findings.map((f) => (
+                  <option key={f.id} value={f.id}>
+                    {f.titulo}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <p className="font-medium wrap-anywhere lg:hidden">{finding.titulo}</p>
+            )}
+            <div className="mt-2 lg:sr-only">
+              <CauseList causes={finding.causas_possiveis} />
+            </div>
+            <div className="mt-5 hidden lg:block">
+              <Fishbone title={finding.titulo} causes={finding.causas_possiveis} className="mx-auto max-w-5xl" />
+            </div>
+          </>
+        ) : (
+          <Empty>Nenhum problema tem causas possíveis.</Empty>
+        )}
+      </div>
+    </Panel>
+  );
+}
 
 function RadarPage({ result }: { result: RadarResult }) {
   return (
@@ -223,7 +276,7 @@ function ExportPdf({ charts }: { charts: { id: string; title: string; pages: () 
                   checked={!skipped.includes(c.id)}
                   onChange={(e) => setSkipped((list) => (e.target.checked ? list.filter((id) => id !== c.id) : [...list, c.id]))}
                 />
-                {c.title}
+                <span className="line-clamp-2 min-w-0 wrap-anywhere">{c.title}</span>
               </label>
             </li>
           ))}

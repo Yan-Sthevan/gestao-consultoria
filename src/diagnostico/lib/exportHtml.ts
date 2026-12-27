@@ -1,3 +1,4 @@
+import { CATEGORY_IDS, CAUSE_CATEGORIES, causesOf } from './causes';
 import type { ClientData, DiagnosticData } from './clientData';
 import { formatDate, formatDateTime } from './dates';
 import { diagnosticName, STATUSES, statusOf, TYPES } from './diagnostics';
@@ -46,9 +47,10 @@ function diagnosticHtml({ diagnostic, measurements, observations, findings, acti
   const findingHtml = findings.map((f) => {
     const evidence = f.evidencias.map((x) => describeEvidence(x, measurements)).map((x) => `<li><span class="t">${e(x.text)}</span> <span class="m">${e(x.origin)}</span></li>`);
     const actions = f.acoes.map((a) => actionHtml(a));
+    const causes = CATEGORY_IDS.flatMap((id) => causesOf(f.causas_possiveis, id).map((c) => `<li>${CAUSE_CATEGORIES[id]}: <span class="t">${e(c.texto)}</span></li>`));
     return `<article><p><strong class="t">${e(f.titulo)}</strong></p><p class="m">${AREAS[f.area]} · Impacto ${f.impacto} · Esforço ${f.esforco} · ${FINDING_STATUSES[f.situacao]}</p>
-<p class="t">Causa: ${e(f.causa ?? 'Ainda não definida')}</p>${f.custo_mensal === null ? '' : `<p>Custo mensal do problema: ${formatMoney(f.custo_mensal)}</p>`}
-<p>Evidências</p><ul>${evidence.join('')}</ul>${actions.length ? `<p>Ações</p><ul>${actions.join('')}</ul>` : '<p>Sem ações</p>'}</article>`;
+<p class="t">Causa principal: ${e(f.causa ?? 'Ainda não definida')}</p>${f.custo_mensal === null ? '' : `<p>Custo mensal do problema: ${formatMoney(f.custo_mensal)}</p>`}
+<p>Evidências</p><ul>${evidence.join('')}</ul>${causes.length ? `<p>Causas possíveis</p><ul>${causes.join('')}</ul>` : ''}${actions.length ? `<p>Ações</p><ul>${actions.join('')}</ul>` : '<p>Sem ações</p>'}</article>`;
   });
   const direct = all
     .filter((a) => !a.achado_id)
@@ -60,7 +62,7 @@ function diagnosticHtml({ diagnostic, measurements, observations, findings, acti
     `<h2>${e(diagnosticName(diagnostic, measurements[0]))}</h2><p>${TYPES[diagnostic.tipo].label} · ${formatDate(diagnostic.data)} · ${STATUSES[statusOf(measurements[0])]}</p>`,
     ...measurements.map((m) => measurementHtml(m, diagnostic.peso_consultor)),
     `<h3>Observações</h3>${observationHtml.join('') || '<p>Nenhuma.</p>'}`,
-    `<h3>Achados e ações</h3>${findingHtml.join('') || '<p>Nenhum.</p>'}`,
+    `<h3>Problemas e ações</h3>${findingHtml.join('') || '<p>Nenhum.</p>'}`,
     direct.length ? `<h3>Ações de respostas e observações</h3><ul>${direct.join('')}</ul>` : '',
   ].join('\n');
 }

@@ -15,7 +15,7 @@ interface Props {
   canCreate: boolean;
 }
 
-/** Ações e achados ligados a uma resposta ou observação, e os botões para criar. */
+/** Ações e problemas ligados a uma resposta ou observação, e os botões para criar. */
 export function SourceLinks({ source, reason, canCreate }: Props) {
   const { diagnostic, findings, actions, saving, reloadFindings } = useDiagnostic();
   const [adding, setAdding] = useState(false);
@@ -48,7 +48,7 @@ export function SourceLinks({ source, reason, canCreate }: Props) {
       ))}
       {linked.map((f) => (
         <Link key={f.id} to={`${base}/achados/${f.id}`} className={`w-full ${link}`}>
-          Achado: {f.titulo}
+          Problema: {f.titulo}
         </Link>
       ))}
       {canCreate && (
@@ -60,7 +60,7 @@ export function SourceLinks({ source, reason, canCreate }: Props) {
       {canCreate && !linked.length && (
         <Link to={`${base}/achados/novo?${source.type}=${source.id}`} className={textAction}>
           <Search size={17} aria-hidden="true" />
-          Criar achado
+          Registrar problema
         </Link>
       )}
     </>

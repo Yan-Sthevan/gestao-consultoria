@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { ActionRow } from '../components/ActionRow';
 import { ActionForm } from '../components/ActionForm';
+import { CauseSection } from '../components/CauseSection';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { EvidencePicker, useEvidenceOptions } from '../components/EvidencePicker';
 import { FindingForm } from '../components/FindingForm';
@@ -45,10 +46,10 @@ export function FindingPage() {
     <div className="flex flex-col gap-4">
       {/* No celular, a seta do topo já volta para a lista. */}
       <div className="hidden md:block">
-        <BackLink to={list}>Todos os achados</BackLink>
+        <BackLink to={list}>Todos os problemas</BackLink>
       </div>
       {finding && findingsError && <ErrorText>Os dados podem estar desatualizados. {findingsError}</ErrorText>}
-      {finding ? <Content key={finding.id} finding={finding} list={list} /> : <h2 className="font-serif text-2xl">Achado não encontrado</h2>}
+      {finding ? <Content key={finding.id} finding={finding} list={list} /> : <h2 className="font-serif text-2xl">Problema não encontrado</h2>}
     </div>
   );
 }
@@ -72,6 +73,7 @@ function Content({ finding, list }: { finding: Finding; list: string }) {
       ) : (
         <Summary finding={finding} list={list} onEdit={() => setEditing(true)} />
       )}
+      <CauseSection finding={finding} />
       <div className="grid items-start gap-4 lg:grid-cols-2">
         <EvidenceSection finding={finding} />
         <ActionSection finding={finding} onDefineCause={() => setEditing(true)} />
@@ -96,16 +98,16 @@ function Summary({ finding, list, onEdit }: { finding: Finding; list: string; on
         </div>
         <MoreMenu>
           <button type="button" className={menuItem} onClick={onEdit}>
-            Editar achado
+            Editar problema
           </button>
           <button type="button" className={`${menuItem} text-bad`} onClick={() => removal.current?.showModal()}>
-            Excluir achado
+            Excluir problema
           </button>
         </MoreMenu>
       </div>
       <dl className="flex flex-col gap-3">
         <div>
-          <dt className="font-medium">Causa</dt>
+          <dt className="font-medium">Causa principal</dt>
           <dd className="whitespace-pre-wrap wrap-anywhere">{finding.causa ?? <span className="text-muted">Ainda não definida</span>}</dd>
         </div>
         {finding.custo_mensal !== null && (
@@ -127,7 +129,7 @@ function Summary({ finding, list, onEdit }: { finding: Finding; list: string; on
       />
       <ConfirmDialog
         ref={removal}
-        title="Excluir achado?"
+        title="Excluir problema?"
         action="Excluir"
         busyLabel="Excluindo…"
         onConfirm={async () => {
@@ -184,7 +186,7 @@ function EvidenceSection({ finding }: { finding: Finding }) {
                 {area && `${AREAS[area]} · `}
                 {origin}
               </p>
-              {review && <p className="mt-2 text-sm font-medium text-warn">A resposta mudou. Revise se este achado ainda vale.</p>}
+              {review && <p className="mt-2 text-sm font-medium text-warn">A resposta mudou. Revise se este problema ainda vale.</p>}
               {!only && (
                 <button type="button" className={`${dangerLink} -ml-3`} disabled={!!removing} onClick={() => remove(e.id)}>
                   {removing === e.id ? 'Retirando…' : 'Retirar'}

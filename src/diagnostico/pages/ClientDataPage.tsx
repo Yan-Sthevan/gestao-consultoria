@@ -31,7 +31,7 @@ function Content({ data }: { data: ClientData }) {
     plural(count.diagnostics, 'diagnóstico', 'diagnósticos'),
     plural(count.observations, 'observação', 'observações'),
     plural(count.photos, 'foto', 'fotos'),
-    plural(count.findings, 'achado', 'achados'),
+    plural(count.findings, 'problema', 'problemas'),
     plural(count.actions, 'ação', 'ações'),
   ];
   return (

@@ -18,7 +18,7 @@ O diagnóstico não é etapa obrigatória para orçar. Todo diagnóstico tem um 
 | Responsabilidade | Diagnóstico | Orçamento |
 |---|---|---|
 | Clientes, usuários e catálogo de escopo | Só lê | Lê e altera |
-| Radar, observações, achados e plano de ação | Lê e altera | Não acessa |
+| Radar, observações, problemas e plano de ação | Lê e altera | Não acessa |
 | Lista de necessidades | Cria e altera | Só lê |
 | Horas, preços, contratos e aditivos | Não acessa | Lê e altera |
 
@@ -26,11 +26,13 @@ Esta página nunca calcula, mostra nem baixa horas ou preços. Por isso, não im
 
 ## Ideia central
 
-Todo problema encontrado pode virar ação: resposta ou observação → ação. O **achado** é opcional, para reunir problemas com a mesma causa: evidência → achado → causa → ação.
+Observação é o que foi visto, **problema** é o que o consultor concluiu e ação é o que será feito. Registrar o problema é opcional: uma resposta ou observação pode virar ação direto. O caminho completo é evidência → problema → causa → ação.
+
+Na tela, usar sempre "problema". No banco e nos endereços, o nome continua `achado`.
 
 - Evidência é uma resposta do Radar ou uma observação.
-- Um achado reúne uma ou mais evidências.
-- Toda ação vem de uma resposta "Não" ou "Parcial", de uma observação ou de um achado. Não existe ação sem origem. Ela pode ser criada na própria origem ou no Plano de ação, escolhendo a origem ali.
+- Um problema reúne uma ou mais evidências.
+- Toda ação vem de uma resposta "Não" ou "Parcial", de uma observação ou de um problema. Não existe ação sem origem. Ela pode ser criada na própria origem ou no Plano de ação, escolhendo a origem ali.
 
 ## Stack
 
@@ -46,7 +48,7 @@ Todo problema encontrado pode virar ação: resposta ou observação → ação.
 - Antes de programar, conferir os nomes reais das tabelas de clientes, usuários e escopo. Não supor.
 - Todo registro do diagnóstico tem vínculo obrigatório com o cliente.
 
-Dados necessários: diagnósticos, medições, modelo de perguntas, respostas, notas do consultor, observações, achados, evidências, ações, ligação entre perguntas e itens de escopo, e lista de necessidades.
+Dados necessários: diagnósticos, medições, modelo de perguntas, respostas, notas do consultor, observações, problemas, causas possíveis, evidências, ações, ligação entre perguntas e itens de escopo, e lista de necessidades.
 
 ## Versão 1
 
@@ -54,12 +56,12 @@ Fora do menu: login, lista de empresas e página da empresa (radar do último di
 O menu só aparece dentro de um diagnóstico: lateral no computador, barra fixa com ícones embaixo no celular. As opções menos usadas ficam no botão "⋯" do topo, que fora do diagnóstico traz também as cópias de segurança.
 O nome do cliente fica visível em todas as telas.
 
-1. **Visão geral**: nota geral, nota por área, itens sem resposta, principais achados e próximas ações.
+1. **Visão geral**: nota geral, nota por área, itens sem resposta, principais problemas e próximas ações.
 2. **Radar de Maturidade**: perguntas por área, gráfico de radar e notas.
 3. **Observações**: registro rápido com texto, área e foto opcional.
-4. **Achados**: lista ordenada por prioridade, com as evidências de cada um.
+4. **Problemas**: lista ordenada por prioridade, com as evidências de cada um.
 5. **Plano de ação**: ações com responsável, prazo e status.
-6. **Análises**: radar, matriz de esforço e impacto, custo dos problemas e andamento do plano, com exportação em PDF.
+6. **Análises**: radar, matriz de esforço e impacto, custo dos problemas, andamento do plano e Ishikawa, com exportação em PDF.
 7. **Necessidades**: suspensa (etapa 5).
 
 Não construir sem pedido nem mostrar como "em breve": Entrevistas, Documentos, Apresentação, acesso do cliente, inteligência artificial, áudio e uso sem internet.
@@ -80,15 +82,15 @@ Não construir sem pedido nem mostrar como "em breve": Entrevistas, Documentos, 
 - Cada avaliação é um novo diagnóstico, com seu próprio plano de ação. Não há várias medições no mesmo diagnóstico.
 - Concluir trava as respostas e a nota, sem volta.
 - Cada diagnóstico guarda uma cópia do texto das perguntas. Mudar o modelo não altera os antigos.
-- Em respostas "Não" ou "Parcial", oferecer "Criar ação" e "Criar achado". Nunca criar automaticamente.
+- Em respostas "Não" ou "Parcial", oferecer "Criar ação" e "Registrar problema". Nunca criar automaticamente.
 
-## Achados e ações
+## Problemas e ações
 
-- Achado: título, área, causa, custo mensal do problema (opcional), impacto de 1 a 5, esforço de 1 a 5 e status.
+- Problema: título, área, causa principal, causas possíveis (Ishikawa), custo mensal do problema (opcional), impacto de 1 a 5, esforço de 1 a 5 e status.
 - Ordenar por maior impacto e, no empate, por menor esforço.
 - Ação: o que fazer, por quê, responsável, prazo e status (A fazer, Em andamento, Concluída).
-- Ao criar achado ou ação, abrir um formulário para completar os campos.
-- Excluir um achado que tem ações exige confirmação e informa quantas ações serão apagadas.
+- Ao criar problema ou ação, abrir um formulário para completar os campos.
+- Excluir um problema que tem ações exige confirmação e informa quantas ações serão apagadas.
 
 ## Lista de necessidades
 
@@ -97,7 +99,7 @@ Não construir sem pedido nem mostrar como "em breve": Entrevistas, Documentos, 
 - Cada pergunta pode apontar para um ou mais itens do catálogo de escopo, e cada item pode vir de várias perguntas. O consultor edita essa ligação.
 - Respostas "Não" e "Parcial" sugerem os itens ligados a elas.
 - Um item aparece uma única vez, com todos os motivos que o geraram. Exemplo: "Radar: não possui planejamento estratégico atualizado".
-- O consultor também pode incluir itens a partir de um achado.
+- O consultor também pode incluir itens a partir de um problema.
 - O consultor classifica cada item em **Agora**, **Depois** ou **Não incluir**. Toda sugestão começa sem classificação.
 - Não sugerir o item "Diagnóstico da empresa".
 - Itens inativos do catálogo não são sugeridos.
@@ -137,9 +139,9 @@ O app guarda informações financeiras e relatos sobre clientes.
 1. Base do projeto, login compartilhado e lista de diagnósticos. **Pronta.**
 2. Radar: perguntas nas 9 áreas, respostas, notas, gráfico e testes. **Pronta.**
 3. Observações com foto. **Pronta.**
-4. Achados e plano de ação. **Pronta.**
+4. Problemas e plano de ação. **Pronta.**
 5. Ligação com o escopo e lista de necessidades. **Suspensa: não construir sem pedido.**
 6. Visão geral, página da empresa com evolução, conclusão, exportação e exclusão de dados. **Pronta.**
-7. Futuro, não construir ainda: sugestão de ações por IA via Edge Function. Chave em segredo do Supabase, dados sem nomes de pessoas ou empresas, textos tratados como dados e nunca como instruções, no máximo 7 sugestões, cada uma ligada a um achado. Nada entra no plano sem aprovação.
+7. Futuro, não construir ainda: sugestão de ações por IA via Edge Function. Chave em segredo do Supabase, dados sem nomes de pessoas ou empresas, textos tratados como dados e nunca como instruções, no máximo 7 sugestões, cada uma ligada a um problema. Nada entra no plano sem aprovação.
 
-A versão 1 está pronta quando for possível, pelo celular, escolher um cliente, responder ao Radar, registrar uma observação, criar um achado e uma ação, e ver o resumo na Visão geral. A lista de necessidades está suspensa.
+A versão 1 está pronta quando for possível, pelo celular, escolher um cliente, responder ao Radar, registrar uma observação, criar um problema e uma ação, e ver o resumo na Visão geral. A lista de necessidades está suspensa.

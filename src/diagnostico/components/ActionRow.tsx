@@ -116,7 +116,7 @@ function Origin({ action }: { action: Action }) {
   const base = `/diagnosticos/${diagnostic.id}`;
   if (action.achado_id) {
     const finding = findings?.find((f) => f.id === action.achado_id);
-    return finding ? <OriginLink to={`${base}/achados/${finding.id}`} text={`Achado: ${finding.titulo}`} /> : null;
+    return finding ? <OriginLink to={`${base}/achados/${finding.id}`} text={`Problema: ${finding.titulo}`} /> : null;
   }
   const { origin, text, area } = describeEvidence(action, measurements);
   // O motivo sugerido já traz o texto da origem: não repete.

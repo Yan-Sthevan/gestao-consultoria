@@ -10,7 +10,7 @@ export const quadrantOf = ({ impacto, esforco }: Pick<Finding, 'impacto' | 'esfo
 type Rated = Pick<Finding, 'id' | 'titulo' | 'impacto' | 'esforco' | 'situacao' | 'criado_em' | 'custo_mensal'>;
 export type Numbered = Pick<Finding, 'id' | 'titulo' | 'impacto' | 'esforco'> & { number: number };
 
-/** Achados não resolvidos, numerados por prioridade. O número liga o ponto da matriz ao nome. */
+/** Problemas não resolvidos, numerados por prioridade. O número liga o ponto da matriz ao nome. */
 export const matrixItems = (findings: Rated[]): Numbered[] =>
   sortFindings(findings.filter((f) => f.situacao !== 'resolvido')).map(({ id, titulo, impacto, esforco }, i) => ({ id, titulo, impacto, esforco, number: i + 1 }));
 
@@ -18,11 +18,11 @@ export interface Cost {
   id: string;
   titulo: string;
   value: number;
-  /** Parte do total somada até este achado, de 0 a 1. */
+  /** Parte do total somada até este problema, de 0 a 1. */
   cumulative: number;
 }
 
-/** Achados não resolvidos com custo, do maior para o menor. */
+/** Problemas não resolvidos com custo, do maior para o menor. */
 export function costItems(findings: Rated[]): { items: Cost[]; total: number } {
   const priced = findings.filter((f) => f.situacao !== 'resolvido' && (f.custo_mensal ?? 0) > 0).sort((a, b) => b.custo_mensal! - a.custo_mensal!);
   // Em centavos, para a soma de valores quebrados fechar no total.

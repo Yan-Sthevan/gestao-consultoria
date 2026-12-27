@@ -98,7 +98,7 @@ export async function getDiagnosticsOf(clientId: string, clients: Client[]): Pro
   return withClientNames(data, clients);
 }
 
-/** Trava as respostas e a nota, sem volta. Observações, achados e ações continuam editáveis. */
+/** Trava as respostas e a nota, sem volta. Observações, problemas e ações continuam editáveis. */
 export async function finishDiagnostic(id: string, measurementId: string) {
   await finishMeasurement(measurementId);
   // Só mantém o campo do diagnóstico em dia. Se falhar, a conclusão já vale: ver `statusOf`.

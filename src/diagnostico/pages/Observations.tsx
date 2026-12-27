@@ -136,7 +136,7 @@ function Card({ observation, url, onEdit, onDeleted }: { observation: Observatio
           if (linked) void reloadFindings();
         }}
       >
-        {linked > 0 && <p className="font-medium">Ela também deixará de ser evidência {linked === 1 ? 'de 1 achado' : `de ${linked} achados`}.</p>}
+        {linked > 0 && <p className="font-medium">Ela também deixará de ser evidência {linked === 1 ? 'de 1 problema' : `de ${linked} problemas`}.</p>}
         <p>{observation.foto_caminho ? 'O texto e a foto serão apagados.' : 'O texto será apagado.'} Não é possível desfazer.</p>
       </ConfirmDialog>
     </article>

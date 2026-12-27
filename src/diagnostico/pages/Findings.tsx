@@ -13,16 +13,16 @@ export function Findings() {
 
   return (
     <div className="flex flex-col gap-4">
-      <PageTitle title="Achados">
+      <PageTitle title="Problemas">
         <Link to={`${base}/novo`} className={`${primaryButton} gap-1.5 pl-4`}>
           <Plus size={18} aria-hidden="true" />
-          Criar achado
+          Registrar problema
         </Link>
       </PageTitle>
       {!findings && !findingsError && <Loading />}
       {!findings && findingsError && <LoadError message={findingsError} retry={reloadFindings} />}
       {findings && findingsError && <ErrorText>A lista pode estar desatualizada. {findingsError}</ErrorText>}
-      {findings?.length === 0 && <p className="py-8 text-center text-muted">Nenhum achado ainda.</p>}
+      {findings?.length === 0 && <p className="py-8 text-center text-muted">Nenhum problema ainda.</p>}
       {!!findings?.length && (
         <ul className={`divide-y divide-line overflow-hidden ${panel}`}>
           {findings.map((f) => (
@@ -61,7 +61,7 @@ function FindingSummary({ finding }: { finding: Finding }) {
         ))}
         {evidence.length > SHOWN && <span className="text-muted">Mais {plural(evidence.length - SHOWN, 'evidência', 'evidências')}</span>}
       </span>
-      {evidence.some((e) => e.review) && <span className="mt-2 block text-sm font-medium text-warn">Uma resposta mudou. Revise o achado.</span>}
+      {evidence.some((e) => e.review) && <span className="mt-2 block text-sm font-medium text-warn">Uma resposta mudou. Revise o problema.</span>}
     </>
   );
 }

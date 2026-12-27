@@ -14,7 +14,7 @@ export function NewFinding() {
   const { state, retry } = useLoad(useCallback(() => listObservations(diagnostic.id), [diagnostic.id]));
   return (
     <div className="flex max-w-2xl flex-col gap-4">
-      <PageTitle title="Novo achado" />
+      <PageTitle title="Novo problema" />
       {state.status === 'loading' && <Loading />}
       {state.status === 'error' && <LoadError message={state.message} retry={retry} />}
       {state.status === 'ready' && <Form observations={state.data} />}
@@ -42,7 +42,7 @@ function Form({ observations }: { observations: Observation[] }) {
   return (
     <FindingForm
       initialArea={first?.area}
-      saveLabel="Criar achado"
+      saveLabel="Registrar problema"
       blocked={saving ? 'Aguarde: ainda há respostas do Radar sendo salvas.' : selected.length ? undefined : 'Marque pelo menos uma evidência.'}
       onCancel={() => navigate(-1)}
       onSave={async (fields) => {

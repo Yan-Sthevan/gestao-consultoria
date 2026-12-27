@@ -34,8 +34,8 @@ export function FindingForm({ finding, initialArea, blocked, saveLabel, onSave, 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (busy || !area) return;
-    if (!title.trim()) return setError('Escreva o título do achado.');
-    if (causeRequired && !cause.trim()) return setError('Este achado tem ações. A causa não pode ficar em branco.');
+    if (!title.trim()) return setError('Escreva o título do problema.');
+    if (causeRequired && !cause.trim()) return setError('Este problema tem ações. A causa não pode ficar em branco.');
     const custo_mensal = parseMoney(cost);
     if (custo_mensal === undefined) return setError('Confira o custo mensal. Exemplo: 1.500,00.');
     if (blocked) return setError(blocked);
@@ -69,7 +69,7 @@ export function FindingForm({ finding, initialArea, blocked, saveLabel, onSave, 
       <Scale name="impacto" label="Impacto" hint="1 é baixo, 5 é alto" value={impact} onChange={setImpact} />
       <Scale name="esforco" label="Esforço para resolver" hint="1 é baixo, 5 é alto" value={effort} onChange={setEffort} />
       <label className="flex flex-col gap-1.5 font-medium">
-        <span>Causa {!causeRequired && <span className="text-sm font-normal text-muted">Pode ficar para depois</span>}</span>
+        <span>Causa principal {!causeRequired && <span className="text-sm font-normal text-muted">Pode ficar para depois</span>}</span>
         <textarea className={`${field} py-2.5 font-normal`} rows={2} maxLength={2000} required={causeRequired} value={cause} onChange={(e) => setCause(e.target.value)} />
       </label>
       <label className="flex flex-col gap-1.5 font-medium">

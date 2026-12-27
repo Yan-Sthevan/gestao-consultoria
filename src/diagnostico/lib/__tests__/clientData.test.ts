@@ -63,10 +63,10 @@ describe('excluir dados de um cliente', () => {
 });
 
 const action = (id: string, prazo: string | null, situacao = 'a_fazer') => ({ id, achado_id: 'f' as string | null, resposta_id: null as string | null, observacao_id: null, observacoes: null, o_que: `Ação ${id}`, por_que: 'x', responsavel: null, prazo, situacao, criado_em: id });
-const finding = (id: string, impacto: number, situacao = 'aberto', acoes: unknown[] = []) => ({ id, titulo: `Achado ${id}`, area: 'compras', causa: null, custo_mensal: 1500, impacto, esforco: 1, situacao, criado_em: id, evidencias: [], acoes });
+const finding = (id: string, impacto: number, situacao = 'aberto', acoes: unknown[] = []) => ({ id, titulo: `Problema ${id}`, area: 'compras', causa: null, custo_mensal: 1500, impacto, esforco: 1, situacao, criado_em: id, evidencias: [], causas_possiveis: [{ id: 'k', categoria: 'metodo', texto: 'Sem <i>contagem</i>' }], acoes });
 
 describe('visão geral', () => {
-  it('mostra os 3 achados de maior impacto, sem os resolvidos', () => {
+  it('mostra os 3 problemas de maior impacto, sem os resolvidos', () => {
     const list = [finding('a', 2), finding('b', 5, 'resolvido'), finding('c', 4), finding('d', 1), finding('e', 3)] as never;
     expect(topFindings(list).map((f) => f.id)).toEqual(['c', 'e', 'a']);
   });
@@ -105,13 +105,14 @@ describe('exportação', () => {
     expect(html).toContain('&lt;script&gt;alert(1)&lt;/script&gt;');
     expect(html).toContain('Padaria &lt;b&gt;&amp;&quot;Pão&quot;');
   });
-  it('traz notas, respostas, fotos, achados e ações, e acusa a foto que faltou', () => {
-    for (const text of ['5,5 (Em desenvolvimento)', 'Conta o estoque?', 'Parcial', 'src="data:image/jpeg;base64,AAAA"', 'Foto não incluída', 'Achado a', 'Ação 1', '01/05/2026']) expect(html).toContain(text);
+  it('traz notas, respostas, fotos, problemas e ações, e acusa a foto que faltou', () => {
+    for (const text of ['5,5 (Em desenvolvimento)', 'Conta o estoque?', 'Parcial', 'src="data:image/jpeg;base64,AAAA"', 'Foto não incluída', 'Problema a', 'Ação 1', '01/05/2026']) expect(html).toContain(text);
   });
-  it('traz as ações sem achado, com a origem, uma única vez', () => {
+  it('traz as ações sem problema, com a origem, uma única vez', () => {
     expect(html).toContain('Origem: Radar: Parcial. Conta o estoque?');
     expect(html.split('Ação 1').length).toBe(2);
   });
+  it('traz as causas possíveis com a categoria', () => expect(html).toContain('Método: <span class="t">Sem &lt;i&gt;contagem&lt;/i&gt;</span>'));
   it('dá nome seguro ao arquivo', () => {
     expect(exportFileName('Padaria São João / Matriz', '2026-12-27')).toBe('diagnostico-padaria-sao-joao-matriz-2026-12-27.html');
     expect(exportFileName('***', '2026-12-27')).toBe('diagnostico-cliente-2026-12-27.html');

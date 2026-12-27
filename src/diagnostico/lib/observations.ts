@@ -68,7 +68,7 @@ export async function updateObservation(id: string, fields: Fields) {
   if (error) throw error;
 }
 
-/** O banco recusa excluir a única evidência de um achado. Confere antes, para a foto não ser apagada à toa. */
+/** O banco recusa excluir a única evidência de um problema. Confere antes, para a foto não ser apagada à toa. */
 async function checkOnlyEvidence(observationId: string) {
   const { data, error } = await supabase
     .from('evidencias')
@@ -78,7 +78,7 @@ async function checkOnlyEvidence(observationId: string) {
   if (error) throw error;
   const only = data.find((e) => e.achados.evidencias.length === 1);
   if (only)
-    throw { code: 'P0001', message: `Esta é a única evidência do achado “${only.achados.titulo}”. Inclua outra evidência nele ou exclua o achado antes.` };
+    throw { code: 'P0001', message: `Esta é a única evidência do problema “${only.achados.titulo}”. Inclua outra evidência nele ou exclua o problema antes.` };
 }
 
 /** O banco também recusa: nenhuma ação pode sumir junto com a observação, sem aviso. */
