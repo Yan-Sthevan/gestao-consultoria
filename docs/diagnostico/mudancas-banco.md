@@ -9,6 +9,7 @@
 | 5. Ações direto de respostas e observações | Depois da 6 | Aplicada: `20261228100000_acoes_diretas.sql` |
 | 6. Cópias de segurança | Depois da 6 | Aplicada: `20261228200000_copias_diagnostico.sql` |
 | 7. Causas do Ishikawa | Análises | Aplicada: `20261229000000_causas_ishikawa.sql` |
+| 8. Ações a partir das causas | Análises | **Proposta, não aplicada**: `20261229100000_acoes_por_causa.sql` |
 
 `diagnosticos` não tem chave estrangeira para `clientes` de propósito. O "Desfazer" e a restauração de backup do gestão apagam e recriam o cliente com o mesmo `id`: com cascata, os diagnósticos seriam perdidos; com bloqueio, a sincronização falharia. Um gatilho confere o cliente na criação e guarda uma cópia do nome.
 
@@ -139,6 +140,27 @@ Apaga todas as causas possíveis. Antes, volte o site à versão anterior.
 
 1. Recriar `privado.copiar_diagnosticos` e `public.restaurar_diagnostico` com o texto de `20261228200000_copias_diagnostico.sql`, trocando `create function` por `create or replace function`.
 2. `drop table public.causas_possiveis;`
+
+## 8. Ações a partir das causas
+
+A causa deixa de ser obrigatória, e uma ação pode apontar a causa possível de onde veio. Nenhum registro existente muda.
+
+- **Causa opcional:** sai a regra que exigia a causa antes da primeira ação e impedia de apagá-la depois.
+- **Ligação:** `acoes` ganha a coluna opcional `causa_id`. Só vale para ação de um achado, e a causa precisa ser do mesmo achado. Uma causa pode ter várias ações, e a ligação pode ser trocada depois.
+- **Exclusão:** excluir a causa mantém as ações no achado, sem a ligação. Excluir o achado continua apagando as ações e as causas dele.
+- **Cópias de segurança:** a restauração passa a repor as causas antes das ações. Cópias antigas continuam podendo ser restauradas.
+- A versão atual do site continua funcionando.
+
+Testada em banco local (Postgres 16; o Supabase usa o 17), com dados fictícios: 10 cenários novos, os 14 das cópias de segurança, desfazer e reaplicar. Não foram testadas duas alterações ao mesmo tempo.
+
+### Como desfazer
+
+Apaga só a ligação entre ações e causas; as ações ficam. Antes, volte o site à versão anterior.
+
+1. `alter table public.acoes drop column causa_id;`
+2. `alter table public.causas_possiveis drop constraint causas_possiveis_no_achado;`
+3. Recriar a função `exigir_causa` e os seus dois gatilhos com o texto de `20261228000000_achados.sql`. Achados que já tiverem ações sem causa ficam como estão; a regra só vale para mudanças novas.
+4. Recriar `public.restaurar_diagnostico` com o texto de `20261229000000_causas_ishikawa.sql`.
 
 ## Pontos para as próximas etapas
 
