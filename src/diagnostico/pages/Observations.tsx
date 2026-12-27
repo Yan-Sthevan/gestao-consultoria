@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ConfirmDialog } from '../components/ConfirmDialog';
+import { FindingLinks } from '../components/FindingLinks';
 import { ObservationForm } from '../components/ObservationForm';
-import { ErrorText, field, LoadError, Loading, secondaryButton } from '../components/ui';
+import { dangerLink, ErrorText, field, LoadError, Loading, secondaryButton } from '../components/ui';
 import { formatDateTime } from '../lib/dates';
 import { errorMessage } from '../lib/errors';
 import { deleteObservation, listObservations, photoLinks, type Observation } from '../lib/observations';
+import { findingsOf } from '../lib/findings';
 import { AREA_IDS, AREAS, type Area } from '../lib/radar';
 import { useDiagnostic } from './DiagnosticLayout';
 
@@ -91,6 +93,9 @@ export function Observations() {
 
 function Card({ observation, url, onEdit, onDeleted }: { observation: Observation; url?: string; onEdit: () => void; onDeleted: () => void }) {
   const removal = useRef<HTMLDialogElement>(null);
+  const { findings, reloadFindings } = useDiagnostic();
+  const source = { type: 'observacao', id: observation.id } as const;
+  const linked = findingsOf(findings, source).length;
   return (
     <article className="rounded-2xl border border-line bg-white p-4">
       <p className="flex flex-wrap justify-between gap-x-4 text-sm text-muted">
@@ -99,11 +104,12 @@ function Card({ observation, url, onEdit, onDeleted }: { observation: Observatio
       </p>
       <p className="mt-2 whitespace-pre-wrap wrap-anywhere">{observation.texto}</p>
       {observation.foto_caminho && <Photo path={observation.foto_caminho} url={url} />}
-      <div className="mt-3 flex gap-3">
+      <div className="mt-3 flex flex-wrap gap-3">
+        <FindingLinks source={source} canCreate />
         <button type="button" className={secondaryButton} onClick={onEdit}>
           Editar
         </button>
-        <button type="button" className="min-h-11 px-3 text-bad underline" onClick={() => removal.current?.showModal()}>
+        <button type="button" className={dangerLink} onClick={() => removal.current?.showModal()}>
           Excluir
         </button>
       </div>
@@ -115,8 +121,10 @@ function Card({ observation, url, onEdit, onDeleted }: { observation: Observatio
         onConfirm={async () => {
           await deleteObservation(observation);
           onDeleted();
+          if (linked) void reloadFindings();
         }}
       >
+        {linked > 0 && <p className="font-medium">Ela também deixará de ser evidência {linked === 1 ? 'de 1 achado' : `de ${linked} achados`}.</p>}
         <p>{observation.foto_caminho ? 'O texto e a foto serão apagados.' : 'O texto será apagado.'} Não é possível desfazer.</p>
       </ConfirmDialog>
     </article>

@@ -3,6 +3,7 @@ import { errorMessage } from '../lib/errors';
 import { createObservation, removePhoto, updateObservation, uploadPhoto, type Observation } from '../lib/observations';
 import { preparePhoto } from '../lib/photo';
 import { AREA_IDS, AREAS, type Area } from '../lib/radar';
+import { useUnsavedWarning } from '../lib/useUnsavedWarning';
 import { useDiagnostic } from '../pages/DiagnosticLayout';
 import { ErrorText, field, primaryButton, secondaryButton } from './ui';
 
@@ -39,14 +40,7 @@ export function ObservationForm({ observation, photoUrl, initialArea, onSaved, o
 
   useEffect(() => () => void (photo && URL.revokeObjectURL(photo.preview)), [photo]);
 
-  // Fechar ou recarregar a página com algo preenchido pede confirmação.
-  const dirty = busy || !!photo || text !== (observation?.texto ?? '');
-  useEffect(() => {
-    if (!dirty) return;
-    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
-    window.addEventListener('beforeunload', warn);
-    return () => window.removeEventListener('beforeunload', warn);
-  }, [dirty]);
+  useUnsavedWarning(busy || !!photo || text !== (observation?.texto ?? ''));
 
   const choosePhoto = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];

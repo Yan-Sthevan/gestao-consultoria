@@ -134,7 +134,7 @@ O app guarda informações financeiras e relatos sobre clientes.
 1. Base do projeto, login compartilhado e lista de diagnósticos. **Pronta.**
 2. Radar: perguntas nas 9 áreas, respostas, notas, gráfico e testes. **Pronta.**
 3. Observações com foto. **Pronta.**
-4. Achados e plano de ação.
+4. Achados e plano de ação. **Pronta.**
 5. Ligação com o escopo e lista de necessidades.
 6. Visão geral.
 7. Futuro, não construir ainda: sugestão de ações por IA via Edge Function. Chave em segredo do Supabase, dados sem nomes de pessoas ou empresas, textos tratados como dados e nunca como instruções, no máximo 7 sugestões, cada uma ligada a um achado. Nada entra no plano sem aprovação.

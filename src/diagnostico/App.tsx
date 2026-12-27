@@ -3,11 +3,15 @@ import { Layout } from './components/Layout';
 import { Loading } from './components/ui';
 import { useSessionStatus } from './lib/session';
 import { SignIn } from './pages/Access';
+import { ActionPlan } from './pages/ActionPlan';
 import { AreaPage } from './pages/AreaPage';
 import { DiagnosticLayout } from './pages/DiagnosticLayout';
 import { DiagnosticList } from './pages/DiagnosticList';
+import { FindingPage } from './pages/FindingPage';
+import { Findings } from './pages/Findings';
 import { Measurements } from './pages/Measurements';
 import { NewDiagnostic } from './pages/NewDiagnostic';
+import { NewFinding } from './pages/NewFinding';
 import { Observations } from './pages/Observations';
 import { Radar } from './pages/Radar';
 
@@ -24,6 +28,10 @@ export function App() {
           <Route path="diagnosticos/:id" element={<DiagnosticLayout />}>
             <Route index element={<Radar />} />
             <Route path="observacoes" element={<Observations />} />
+            <Route path="achados" element={<Findings />} />
+            <Route path="achados/novo" element={<NewFinding />} />
+            <Route path="achados/:achado" element={<FindingPage />} />
+            <Route path="plano" element={<ActionPlan />} />
             <Route path="medicoes" element={<Measurements />} />
             <Route path="areas/:area" element={<AreaPage />} />
           </Route>

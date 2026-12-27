@@ -15,6 +15,8 @@ vi.mock('../supabase', () => ({
       }),
     },
     from: () => ({
+      // evidencias: nenhuma ligação
+      select: () => ({ eq: () => ({ returns: async () => ({ data: [], error: null }) }) }),
       insert: async (row: { texto: string }) => (calls.push(`insere ${row.texto}`), { error: insertError }),
       update: (row: { texto: string }) => ({ eq: () => ({ select: () => ({ single: async () => (calls.push(`atualiza ${row.texto}`), { error: null }) }) }) }),
       delete: () => ({ eq: async () => (calls.push('apaga linha'), { error: null }) }),

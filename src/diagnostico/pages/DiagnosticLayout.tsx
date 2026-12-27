@@ -1,8 +1,10 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, Outlet, useLocation, useOutletContext, useParams, useSearchParams } from 'react-router-dom';
 import { LoadError, Loading } from '../components/ui';
 import { formatDate } from '../lib/dates';
 import { getDiagnostic, TYPES, type Diagnostic } from '../lib/diagnostics';
+import { errorMessage } from '../lib/errors';
+import { listFindings, type Finding } from '../lib/findings';
 import { listMeasurements, saveAnswer, saveConsultantGrade, type Measurement } from '../lib/measurements';
 import type { Answer, Area } from '../lib/radar';
 import { useLoad } from '../lib/useLoad';
@@ -24,6 +26,11 @@ export interface DiagnosticContext extends Loaded {
   grade: (area: Area, value: number | null) => void;
   setWeight: (weight: number) => void;
   reload: () => void;
+  /** `null` enquanto não carregou. Uma falha aqui não impede o uso do Radar. */
+  findings: Finding[] | null;
+  findingsError: string;
+  /** Nunca rejeita: a falha aparece em `findingsError`, e a lista anterior continua. */
+  reloadFindings: () => Promise<void>;
 }
 
 export const useDiagnostic = () => useOutletContext<DiagnosticContext>();
@@ -58,6 +65,8 @@ function Content({ initial, reload }: { initial: Loaded; reload: () => void }) {
   const [{ diagnostic, measurements }, setData] = useState(initial);
   const [params] = useSearchParams();
   const { save, saving, errors } = useSaveQueue(diagnostic.clientName);
+
+  const { findings, findingsError, reloadFindings } = useFindings(diagnostic.id);
 
   const chosen = params.get('medicao');
   const measurement = measurements.find((m) => m.id === chosen) ?? measurements[0];
@@ -99,6 +108,9 @@ function Content({ initial, reload }: { initial: Loaded; reload: () => void }) {
     grade,
     setWeight: (peso_consultor) => setData((d) => ({ ...d, diagnostic: { ...d.diagnostic, peso_consultor } })),
     reload,
+    findings,
+    findingsError,
+    reloadFindings,
   };
 
   return (
@@ -119,17 +131,50 @@ function Content({ initial, reload }: { initial: Loaded; reload: () => void }) {
   );
 }
 
+function useFindings(diagnosticId: string) {
+  const [findings, setFindings] = useState<Finding[] | null>(null);
+  const [findingsError, setError] = useState('');
+  const last = useRef(0);
+  const reloadFindings = useCallback(async () => {
+    const request = ++last.current;
+    try {
+      const list = await listFindings(diagnosticId);
+      // Uma resposta atrasada não substitui a mais nova.
+      if (request !== last.current) return;
+      setFindings(list);
+      setError('');
+    } catch (err) {
+      if (request === last.current) setError(errorMessage(err));
+    }
+  }, [diagnosticId]);
+  useEffect(() => void reloadFindings(), [reloadFindings]);
+  return { findings, findingsError, reloadFindings };
+}
+
 /** Lateral no computador; no celular, uma faixa que desliza. Só entram telas prontas. */
 function Menu({ base, search }: { base: string; search: string }) {
   const { pathname } = useLocation();
-  const inObservations = pathname.endsWith('/observacoes');
-  const items = [
-    { label: 'Radar', to: base, active: !inObservations },
-    { label: 'Observações', to: `${base}/observacoes`, active: inObservations },
+  const nav = useRef<HTMLElement>(null);
+  const section = pathname.slice(base.length + 1).split('/')[0];
+  const sections = [
+    { label: 'Observações', path: 'observacoes' },
+    { label: 'Achados', path: 'achados' },
+    { label: 'Plano de ação', path: 'plano' },
   ];
+  const items = [
+    { label: 'Radar', to: base, active: !sections.some((s) => s.path === section) },
+    ...sections.map((s) => ({ label: s.label, to: `${base}/${s.path}`, active: s.path === section })),
+  ];
+
+  // Na faixa do celular, traz o item atual para a vista.
+  useEffect(() => {
+    const current = nav.current?.querySelector<HTMLElement>('[aria-current]');
+    if (current) nav.current!.scrollLeft = current.offsetLeft - 16;
+  }, [section]);
+
   return (
-    <nav aria-label="Menu do diagnóstico" className="-mx-4 mb-6 overflow-x-auto px-4 md:mx-0 md:mb-0 md:px-0">
-      <ul className="flex gap-2 py-1 md:flex-col">
+    <nav ref={nav} aria-label="Menu do diagnóstico" className="relative -mx-4 mb-6 overflow-x-auto px-4 md:mx-0 md:mb-0 md:px-0">
+      <ul className="flex w-max gap-2 py-1 md:w-auto md:flex-col">
         {items.map((item) => (
           <li key={item.to} className="shrink-0">
             <Link

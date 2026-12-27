@@ -1,11 +1,13 @@
 import type { ReactNode } from 'react';
 import { STATUSES, type DiagnosticStatus } from '../lib/diagnostics';
+import { FINDING_STATUSES, type FindingStatus } from '../lib/findings';
 import { level, LEVELS } from '../lib/radar';
 
 export const primaryButton =
   'inline-flex min-h-11 items-center justify-center rounded-xl bg-ink px-5 font-medium text-white hover:bg-black/80 disabled:opacity-60';
 export const secondaryButton =
   'inline-flex min-h-11 items-center justify-center rounded-xl border border-line bg-white px-5 font-medium hover:border-field';
+export const dangerLink = 'min-h-11 px-3 whitespace-nowrap text-bad underline disabled:opacity-60';
 export const field = 'min-h-11 w-full min-w-0 rounded-xl border border-field bg-white px-3 text-base';
 
 export const Loading = () => (
@@ -29,8 +31,8 @@ export const ErrorText = ({ children }: { children: ReactNode }) => (
   </p>
 );
 
-type Tone = 'ok' | 'warn' | 'bad';
-const TONES: Record<Tone, string> = { ok: 'bg-ok-bg text-ok', warn: 'bg-warn-bg text-warn', bad: 'bg-bad-bg text-bad' };
+type Tone = 'ok' | 'warn' | 'bad' | 'neutral';
+const TONES: Record<Tone, string> = { ok: 'bg-ok-bg text-ok', warn: 'bg-warn-bg text-warn', bad: 'bg-bad-bg text-bad', neutral: 'bg-paper text-ink' };
 
 export const Badge = ({ tone, children }: { tone: Tone; children: ReactNode }) => (
   <span className={`rounded-full px-3 py-1 text-sm font-medium whitespace-nowrap ${TONES[tone]}`}>{children}</span>
@@ -39,6 +41,10 @@ export const Badge = ({ tone, children }: { tone: Tone; children: ReactNode }) =
 export const StatusBadge = ({ status }: { status: DiagnosticStatus }) => (
   <Badge tone={status === 'concluido' ? 'ok' : 'warn'}>{STATUSES[status]}</Badge>
 );
+
+const FINDING_TONES = { aberto: 'neutral', em_tratamento: 'warn', resolvido: 'ok' } as const;
+
+export const FindingBadge = ({ status }: { status: FindingStatus }) => <Badge tone={FINDING_TONES[status]}>{FINDING_STATUSES[status]}</Badge>;
 
 const LEVEL_TONES = { critico: 'bad', desenvolvimento: 'warn', estruturado: 'ok' } as const;
 
