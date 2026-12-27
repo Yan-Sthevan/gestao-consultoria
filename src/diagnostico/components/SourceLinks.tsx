@@ -1,11 +1,12 @@
+import { Plus, Search } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { actionsOf, findingsOf, type Source } from '../lib/findings';
 import { useDiagnostic } from '../pages/DiagnosticLayout';
 import { ActionForm } from './ActionForm';
-import { secondaryButton } from './ui';
 
 const link = 'flex min-h-11 items-center text-accent-ink underline wrap-anywhere';
+const create = 'flex min-h-11 items-center gap-1.5 font-medium text-accent-ink hover:underline';
 
 interface Props {
   source: Source;
@@ -51,12 +52,14 @@ export function SourceLinks({ source, reason, canCreate }: Props) {
         </Link>
       ))}
       {canCreate && (
-        <button type="button" className={secondaryButton} onClick={() => setAdding(true)}>
+        <button type="button" className={create} onClick={() => setAdding(true)}>
+          <Plus size={18} aria-hidden="true" />
           Criar ação
         </button>
       )}
       {canCreate && !linked.length && (
-        <Link to={`${base}/achados/novo?${source.type}=${source.id}`} className={`px-2 ${link}`}>
+        <Link to={`${base}/achados/novo?${source.type}=${source.id}`} className={create}>
+          <Search size={17} aria-hidden="true" />
           Criar achado
         </Link>
       )}

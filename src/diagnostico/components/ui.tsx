@@ -33,6 +33,13 @@ export const ErrorText = ({ children }: { children: ReactNode }) => (
   </p>
 );
 
+/** Barra de proporção, de 0 a 1. O número precisa estar escrito ao lado. */
+export const Bar = ({ value, square, dark }: { value: number; square?: boolean; dark?: boolean }) => (
+  <span aria-hidden="true" className={`block overflow-hidden ${square ? 'h-1' : 'h-1.5 rounded-full'} ${dark ? 'bg-white/20' : 'bg-line'}`}>
+    <span className={`block h-full bg-accent ${square ? '' : 'rounded-full'}`} style={{ width: `${value * 100}%` }} />
+  </span>
+);
+
 type Tone = 'ok' | 'warn' | 'bad' | 'neutral';
 const TONES: Record<Tone, string> = { ok: 'bg-ok-bg text-ok', warn: 'bg-warn-bg text-warn', bad: 'bg-bad-bg text-bad', neutral: 'bg-paper text-ink' };
 

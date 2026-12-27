@@ -2,19 +2,19 @@ import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { countClientData, deleteDiagnostic, type DiagnosticData } from '../lib/clientData';
 import { formatDate } from '../lib/dates';
-import { diagnosticName } from '../lib/diagnostics';
+import { diagnosticName, type Diagnostic } from '../lib/diagnostics';
 import { errorMessage } from '../lib/errors';
 import { loadPlan, plural } from '../lib/findings';
+import type { Measurement } from '../lib/measurements';
 import { listObservations } from '../lib/observations';
 import { useUnsavedWarning } from '../lib/useUnsavedWarning';
-import { useDiagnostic } from '../pages/DiagnosticLayout';
 import { ConfirmDialog } from './ConfirmDialog';
-import { dangerButton, ErrorText } from './ui';
+import { ErrorText } from './ui';
 
-export function DeleteDiagnostic() {
-  const { diagnostic, measurement, saving } = useDiagnostic();
+/** O botão fica no menu "⋯"; `dialog` precisa continuar na tela depois que o menu fecha. */
+export function useDeleteDiagnostic(diagnostic: Diagnostic, measurement: Measurement | undefined) {
   const navigate = useNavigate();
-  const dialog = useRef<HTMLDialogElement>(null);
+  const ref = useRef<HTMLDialogElement>(null);
   const [items, setItems] = useState('');
   const [loading, setLoading] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -28,21 +28,22 @@ export function DeleteDiagnostic() {
     try {
       const [observations, plan] = await Promise.all([listObservations(diagnostic.id), loadPlan(diagnostic.id)]);
       setItems(describe({ diagnostic, measurements: [], observations, ...plan }));
-      dialog.current?.showModal();
+      ref.current?.showModal();
     } catch (err) {
       setError(errorMessage(err));
     }
     setLoading(false);
   };
 
-  return (
-    <div className="flex flex-col items-start gap-3">
-      <button type="button" className={dangerButton} disabled={loading || saving} onClick={open}>
-        {loading ? 'Carregando…' : 'Excluir diagnóstico'}
-      </button>
-      {error && <ErrorText>{error}</ErrorText>}
+  const dialog = (
+    <>
+      {error && (
+        <div className="mb-4">
+          <ErrorText>{error}</ErrorText>
+        </div>
+      )}
       <ConfirmDialog
-        ref={dialog}
+        ref={ref}
         title="Excluir este diagnóstico?"
         action="Excluir"
         busyLabel="Excluindo…"
@@ -64,8 +65,9 @@ export function DeleteDiagnostic() {
         <p>Serão apagados: respostas, nota, {items}.</p>
         <p>As fotos não voltam. O restante só pode ser restaurado se estiver em uma cópia de segurança.</p>
       </ConfirmDialog>
-    </div>
+    </>
   );
+  return { open, loading, dialog };
 }
 
 function describe(data: DiagnosticData) {

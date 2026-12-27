@@ -25,19 +25,19 @@ export function App() {
   return (
     <HashRouter>
       <Routes>
+        <Route path="diagnosticos/:id" element={<DiagnosticLayout />}>
+          <Route index element={<Overview />} />
+          <Route path="radar" element={<Radar />} />
+          <Route path="observacoes" element={<Observations />} />
+          <Route path="achados" element={<Findings />} />
+          <Route path="achados/novo" element={<NewFinding />} />
+          <Route path="achados/:achado" element={<FindingPage />} />
+          <Route path="plano" element={<ActionPlan />} />
+          <Route path="areas/:area" element={<AreaPage />} />
+        </Route>
         <Route element={<Layout />}>
           <Route index element={<CompanyList />} />
           <Route path="diagnosticos/novo" element={<NewDiagnostic />} />
-          <Route path="diagnosticos/:id" element={<DiagnosticLayout />}>
-            <Route index element={<Overview />} />
-            <Route path="radar" element={<Radar />} />
-            <Route path="observacoes" element={<Observations />} />
-            <Route path="achados" element={<Findings />} />
-            <Route path="achados/novo" element={<NewFinding />} />
-            <Route path="achados/:achado" element={<FindingPage />} />
-            <Route path="plano" element={<ActionPlan />} />
-            <Route path="areas/:area" element={<AreaPage />} />
-          </Route>
           <Route path="copias" element={<Backups />} />
           <Route path="empresas/:cliente" element={<CompanyPage />} />
           <Route path="empresas/:cliente/dados" element={<ClientDataPage />} />

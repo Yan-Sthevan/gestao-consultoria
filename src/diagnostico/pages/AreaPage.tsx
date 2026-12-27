@@ -1,10 +1,11 @@
+import { RotateCcw } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import { SourceLinks } from '../components/SourceLinks';
-import { ErrorText, field, LevelBadge, primaryButton, secondaryButton } from '../components/ui';
+import { ErrorText, field, primaryButton, secondaryButton } from '../components/ui';
 import { isProblem } from '../lib/findings';
-import { measurementResult, type Question } from '../lib/measurements';
-import { ANSWERS, AREA_IDS, AREAS, formatGrade, isArea, parseGrade, type Answer, type Area } from '../lib/radar';
+import { type Question } from '../lib/measurements';
+import { ANSWERS, AREA_IDS, AREAS, isArea, parseGrade, type Answer, type Area } from '../lib/radar';
 import { useDiagnostic } from './DiagnosticLayout';
 
 const SELECTED: Record<Answer, string> = {
@@ -16,7 +17,7 @@ const SELECTED: Record<Answer, string> = {
 
 export function AreaPage() {
   const { area = '' } = useParams();
-  const { diagnostic, measurement, saving, errors } = useDiagnostic();
+  const { diagnostic, measurement, errors } = useDiagnostic();
 
   // Com chaves: scrollTo devolve uma Promise nos navegadores novos, e o React a tomaria por função de limpeza.
   useEffect(() => {
@@ -27,29 +28,12 @@ export function AreaPage() {
   if (!measurement || !isArea(area)) return <Navigate to={`${base}/radar`} replace />;
 
   const locked = measurement.situacao === 'concluida';
-  const result = measurementResult(measurement, diagnostic.peso_consultor).areas.find((a) => a.area === area)!;
   const questions = measurement.respostas.filter((q) => q.area === area);
   const next = AREA_IDS[AREA_IDS.indexOf(area) + 1];
 
   return (
     <>
-      <div className="sticky top-0 z-10 -mx-4 mb-4 border-b border-line bg-bg px-4 py-3">
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-          <h2 className="font-serif text-2xl">{AREAS[area]}</h2>
-          <span className="flex items-center gap-3">
-            <LevelBadge grade={result.grade} />
-            <span className={result.grade === null ? 'text-muted' : 'font-serif text-2xl'}>{formatGrade(result.grade)}</span>
-          </span>
-        </div>
-        <p className="flex justify-between text-sm text-muted">
-          <span>
-            {result.answered} de {result.total}
-          </span>
-          <span role="status">
-            {locked ? 'Diagnóstico concluído' : saving ? 'Salvando…' : Object.keys(errors).length ? 'Há respostas não salvas' : result.answered ? 'Salvo' : ''}
-          </span>
-        </p>
-      </div>
+      {locked && <p className="mb-4 rounded-xl bg-paper px-4 py-3">Diagnóstico concluído. As respostas não mudam mais.</p>}
 
       <ol className="flex flex-col gap-3">
         {questions.map((q) => (
@@ -78,11 +62,18 @@ function QuestionCard({ question, locked, error }: { question: Question; locked:
   const textId = `pergunta-${question.id}`;
   return (
     <li className="rounded-2xl border border-line bg-white p-4">
-      <p id={textId} className="font-medium">
-        {question.texto}
-      </p>
+      <div className="flex items-start justify-between gap-2">
+        <p id={textId} className="font-semibold">
+          {question.texto}
+        </p>
+        {question.resposta && !locked && (
+          <button type="button" aria-label="Limpar resposta" title="Limpar resposta" className="-mt-2.5 -mr-2.5 grid size-11 shrink-0 place-items-center text-muted hover:text-ink" onClick={() => answer(question.id, null)}>
+            <RotateCcw size={18} aria-hidden="true" />
+          </button>
+        )}
+      </div>
       {question.como_comprovar && <p className="mt-1 text-sm text-muted">Como comprovar: {question.como_comprovar}</p>}
-      <div role="group" aria-labelledby={textId} className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+      <div role="group" aria-labelledby={textId} className="mt-3 grid grid-cols-4 gap-1.5">
         {(Object.keys(ANSWERS) as Answer[]).map((a) => {
           const selected = question.resposta === a;
           return (
@@ -92,24 +83,20 @@ function QuestionCard({ question, locked, error }: { question: Question; locked:
               aria-pressed={selected}
               disabled={locked}
               onClick={() => answer(question.id, a)}
-              className={`min-h-11 rounded-xl border px-2 font-medium ${selected ? SELECTED[a] : 'border-line bg-white enabled:hover:border-field disabled:text-muted'}`}
+              aria-label={a === 'nao_se_aplica' ? 'N/A, não se aplica' : undefined}
+              className={`min-h-11 rounded-xl border px-1 text-[0.94rem] font-medium ${selected ? SELECTED[a] : 'border-line bg-white enabled:hover:border-field disabled:text-muted'}`}
             >
-              {ANSWERS[a]}
+              {a === 'nao_se_aplica' ? 'N/A' : ANSWERS[a]}
             </button>
           );
         })}
       </div>
-      <div className="mt-3 flex flex-wrap items-center gap-x-4 empty:hidden">
+      <div className="mt-2 -mb-1 flex flex-wrap items-center gap-x-5 empty:hidden">
         <SourceLinks
           source={{ type: 'resposta', id: question.id }}
           reason={question.resposta ? `Radar: ${question.texto} ${ANSWERS[question.resposta]}` : ''}
           canCreate={isProblem(question.resposta)}
         />
-        {question.resposta && !locked && (
-          <button type="button" className="min-h-11 text-sm text-muted underline" onClick={() => answer(question.id, null)}>
-            Limpar resposta
-          </button>
-        )}
       </div>
       {error && (
         <div className="mt-2">
