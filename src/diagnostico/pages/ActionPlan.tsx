@@ -1,62 +1,87 @@
+import { Plus } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { ActionCard } from '../components/ActionCard';
+import { useSearchParams } from 'react-router-dom';
+import { ActionRow } from '../components/ActionRow';
 import { NewAction } from '../components/NewAction';
-import { ErrorText, field, LoadError, Loading, primaryButton } from '../components/ui';
-import { ACTION_STATUSES, type ActionStatus } from '../lib/findings';
+import { ErrorText, LoadError, Loading, PageTitle, panel, primaryButton } from '../components/ui';
+import type { Action, ActionStatus } from '../lib/findings';
 import { useDiagnostic } from './DiagnosticLayout';
 
+const TABS: Record<ActionStatus, { label: string; empty: string }> = {
+  a_fazer: { label: 'A fazer', empty: 'Nenhuma ação a fazer.' },
+  em_andamento: { label: 'Em andamento', empty: 'Nenhuma ação em andamento.' },
+  concluida: { label: 'Concluídas', empty: 'Nenhuma ação concluída.' },
+};
+
+/** `?acao=` abre a aba e os detalhes de uma ação. */
 export function ActionPlan() {
   const { actions, findingsError, reloadFindings } = useDiagnostic();
-  const [filter, setFilter] = useState<ActionStatus | ''>('');
-  const [adding, setAdding] = useState(false);
+  const [params] = useSearchParams();
+  const target = params.get('acao') ?? '';
   useEffect(() => void reloadFindings(), [reloadFindings]);
 
-  const all = actions ?? [];
-  const shown = all.filter((a) => !filter || a.situacao === filter);
+  if (actions) return <Plan key={target} actions={actions} target={target} />;
+  return (
+    <>
+      <PageTitle title="Plano de ação" />
+      {findingsError ? <LoadError message={findingsError} retry={reloadFindings} /> : <Loading />}
+    </>
+  );
+}
+
+function Plan({ actions, target }: { actions: Action[]; target: string }) {
+  const { findingsError, reloadFindings } = useDiagnostic();
+  const [tab, setTab] = useState<ActionStatus>(() => actions.find((a) => a.id === target)?.situacao ?? 'a_fazer');
+  const [adding, setAdding] = useState(false);
+  const shown = actions.filter((a) => a.situacao === tab);
 
   return (
     <div className="flex flex-col gap-4">
-      <h2 className="font-serif text-2xl">Plano de ação</h2>
-      {!actions && !findingsError && <Loading />}
-      {!actions && findingsError && <LoadError message={findingsError} retry={reloadFindings} />}
-      {actions && findingsError && <ErrorText>A lista pode estar desatualizada. {findingsError}</ErrorText>}
-      {actions && !adding && (
-        <button type="button" className={`${primaryButton} self-start`} onClick={() => setAdding(true)}>
-          Nova ação
-        </button>
-      )}
+      <PageTitle title="Plano de ação">
+        {!adding && (
+          <button type="button" className={`${primaryButton} gap-1.5 pl-4`} onClick={() => setAdding(true)}>
+            <Plus size={18} aria-hidden="true" />
+            Nova ação
+          </button>
+        )}
+      </PageTitle>
+      {findingsError && <ErrorText>A lista pode estar desatualizada. {findingsError}</ErrorText>}
       {adding && (
         <NewAction
           onCancel={() => setAdding(false)}
-          onSaved={async () => {
+          onSaved={async (status) => {
             await reloadFindings();
-            setFilter('');
+            setTab(status);
             setAdding(false);
           }}
         />
       )}
-      {actions && !all.length && !adding && <p className="py-6 text-center text-muted">Nenhuma ação ainda.</p>}
-      {all.length > 0 && (
-        <label className="flex items-center gap-3">
-          <span className="shrink-0 font-medium">Mostrar</span>
-          <select className={field} value={filter} onChange={(e) => setFilter(e.target.value as ActionStatus | '')}>
-            <option value="">Todas ({all.length})</option>
-            {(Object.entries(ACTION_STATUSES) as [ActionStatus, string][]).map(([value, label]) => (
-              <option key={value} value={value}>
-                {label} ({all.filter((a) => a.situacao === value).length})
-              </option>
-            ))}
-          </select>
-        </label>
+      {actions.length > 0 && (
+        <div role="group" aria-label="Status" className="flex gap-1 rounded-xl bg-line/70 p-1 md:self-start">
+          {(Object.keys(TABS) as ActionStatus[]).map((status) => (
+            <button
+              key={status}
+              type="button"
+              aria-pressed={tab === status}
+              className={`min-h-11 flex-auto rounded-lg px-2 text-sm whitespace-nowrap md:px-5 ${tab === status ? 'bg-white font-semibold shadow-[0_1px_2px_rgb(0_0_0/0.05)]' : 'text-muted hover:text-ink'}`}
+              onClick={() => setTab(status)}
+            >
+              {TABS[status].label} <span className="font-normal text-muted">{actions.filter((a) => a.situacao === status).length}</span>
+            </button>
+          ))}
+        </div>
       )}
-      {all.length > 0 && !shown.length && <p className="py-6 text-center text-muted">Nenhuma ação com este status.</p>}
-      <ul className="flex flex-col gap-3">
-        {shown.map((a) => (
-          <li key={a.id}>
-            <ActionCard action={a} showOrigin />
-          </li>
-        ))}
-      </ul>
+      {shown.length > 0 ? (
+        <ul className={`divide-y divide-line ${panel}`}>
+          {shown.map((a) => (
+            <li key={a.id}>
+              <ActionRow action={a} inPlan initiallyOpen={a.id === target} />
+            </li>
+          ))}
+        </ul>
+      ) : (
+        !adding && <p className="py-8 text-center text-muted">{actions.length ? TABS[tab].empty : 'Nenhuma ação ainda.'}</p>
+      )}
     </div>
   );
 }

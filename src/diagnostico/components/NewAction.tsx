@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { actionsOf, plural, type Action, type ActionOrigin } from '../lib/findings';
+import { actionsOf, plural, type Action, type ActionOrigin, type ActionStatus } from '../lib/findings';
 import { listObservations, type Observation } from '../lib/observations';
 import { AREA_IDS, AREAS, type Area } from '../lib/radar';
 import { useLoad } from '../lib/useLoad';
@@ -10,7 +10,7 @@ import { useEvidenceOptions } from './EvidencePicker';
 import { ErrorText, field, LoadError, Loading, secondaryButton } from './ui';
 
 interface Props {
-  onSaved: () => void;
+  onSaved: (status: ActionStatus) => void;
   onCancel: () => void;
 }
 
@@ -138,7 +138,7 @@ function OriginPicker({ origins, actions, onPick, onCancel }: PickerProps) {
         </select>
       )}
       {origins.length > 0 && (
-        <ul className="flex max-h-96 flex-col gap-2 overflow-y-auto">
+        <ul className="max-h-96 divide-y divide-line overflow-y-auto rounded-xl border border-line">
           {origins
             .filter((o) => !filter || o.area === filter)
             .map((o) => {
@@ -148,7 +148,7 @@ function OriginPicker({ origins, actions, onPick, onCancel }: PickerProps) {
                   <button
                     type="button"
                     disabled={o.needsCause}
-                    className="min-h-11 w-full rounded-xl border border-line p-3 text-left enabled:hover:border-field disabled:bg-paper"
+                    className="min-h-11 w-full px-3 py-2.5 text-left enabled:hover:bg-bg disabled:bg-paper"
                     onClick={() => onPick(o)}
                   >
                     <span className="line-clamp-3 wrap-anywhere">{o.text}</span>

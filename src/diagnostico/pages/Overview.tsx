@@ -2,7 +2,7 @@ import { ChevronRight } from 'lucide-react';
 import { useRef, type ReactNode, type RefObject } from 'react';
 import { Link } from 'react-router-dom';
 import { ConfirmDialog } from '../components/ConfirmDialog';
-import { Badge, Bar, ErrorText, LevelBadge, LoadError, Loading, primaryButton, StatusBadge } from '../components/ui';
+import { Badge, Bar, ErrorText, LevelBadge, LinkRow, LoadError, Loading, Panel, primaryButton, StatusBadge, textAction } from '../components/ui';
 import { formatDate, today } from '../lib/dates';
 import { finishDiagnostic, statusOf } from '../lib/diagnostics';
 import { isLate, nextActions, topFindings } from '../lib/findings';
@@ -127,7 +127,7 @@ function FindingsSummary() {
       </Section>
       <Section title="Próximas ações" empty={actions.length ? 'Todas as ações estão concluídas.' : 'Nenhuma ação ainda.'} more={{ label: 'Ver todas as ações', to: `${base}/plano` }}>
         {next.map((a) => (
-          <Row key={a.id} to={a.achado_id ? `${base}/achados/${a.achado_id}` : `${base}/plano`}>
+          <Row key={a.id} to={`${base}/plano?acao=${a.id}`}>
             <span className="line-clamp-3 font-medium wrap-anywhere">{a.o_que}</span>
             <span className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
               <span className="wrap-anywhere">{a.responsavel ?? 'Sem responsável'}</span>
@@ -143,24 +143,22 @@ function FindingsSummary() {
 }
 
 const Section = ({ title, empty, more, children }: { title: string; empty: string; more: { label: string; to: string }; children: ReactNode[] }) => (
-  <section className="overflow-hidden rounded-2xl border border-line bg-white" aria-label={title}>
-    <div className="flex items-center justify-between gap-3 py-1.5 pr-3 pl-4">
-      <h3 className="font-serif text-xl">{title}</h3>
-      <Link to={more.to} aria-label={more.label} className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-accent-ink hover:underline">
+  <Panel
+    title={title}
+    action={
+      <Link to={more.to} aria-label={more.label} className={`text-sm ${textAction}`}>
         {more.label.split(' ').slice(0, 2).join(' ')}
         <ChevronRight size={17} aria-hidden="true" />
       </Link>
-    </div>
-    {children.length ? <ul>{children}</ul> : <p className="px-4 pb-4 text-muted">{empty}</p>}
-  </section>
+    }
+  >
+    {children.length ? <ul className="divide-y divide-line overflow-hidden rounded-b-2xl border-t border-line">{children}</ul> : <p className="px-4 pb-4 text-muted">{empty}</p>}
+  </Panel>
 );
 
 const Row = ({ to, children }: { to: string; children: ReactNode }) => (
-  <li className="border-t border-line">
-    <Link to={to} className="flex min-h-11 items-center gap-3 py-3 pr-3 pl-4 hover:bg-bg">
-      <span className="min-w-0 flex-1">{children}</span>
-      <ChevronRight size={18} aria-hidden="true" className="shrink-0 text-field" />
-    </Link>
+  <li>
+    <LinkRow to={to}>{children}</LinkRow>
   </li>
 );
 

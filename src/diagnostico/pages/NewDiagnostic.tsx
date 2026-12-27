@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { ErrorText, field, LoadError, Loading, primaryButton, secondaryButton } from '../components/ui';
+import { ErrorText, field, LoadError, Loading, panel, primaryButton, secondaryButton } from '../components/ui';
 import { listClients, type Client } from '../lib/clients';
 import { suggestName } from '../lib/companies';
 import { today } from '../lib/dates';
@@ -13,7 +13,7 @@ export function NewDiagnostic() {
   const { state, retry } = useLoad(listClients);
   return (
     <>
-      <h1 className="mb-6 font-serif text-4xl">Novo diagnóstico</h1>
+      <h1 className="mb-4 font-serif text-3xl md:mb-6 md:text-4xl">Novo diagnóstico</h1>
       {state.status === 'loading' && <Loading />}
       {state.status === 'error' && <LoadError message={state.message} retry={retry} />}
       {state.status === 'ready' &&
@@ -62,7 +62,7 @@ function DiagnosticForm({ clients }: { clients: Client[] }) {
   };
 
   return (
-    <form className="flex max-w-2xl flex-col gap-6" onSubmit={submit}>
+    <form className={`flex max-w-2xl flex-col gap-5 p-4 md:p-6 ${panel}`} onSubmit={submit}>
       <label className="flex flex-col gap-1.5 font-medium">
         Empresa
         <select className={`${field} font-normal`} required value={clientId} onChange={(e) => setClientId(e.target.value)}>
@@ -80,15 +80,17 @@ function DiagnosticForm({ clients }: { clients: Client[] }) {
       </label>
       <fieldset className="flex flex-col gap-2">
         <legend className="mb-1.5 font-medium">Tipo</legend>
-        {(Object.keys(TYPES) as DiagnosticType[]).map((t) => (
-          <label key={t} className="flex min-h-11 items-center gap-3 rounded-xl border border-line bg-white px-4 py-3 has-checked:border-accent">
-            <input type="radio" name="type" required className="size-5 shrink-0 accent-accent" checked={type === t} onChange={() => setType(t)} />
-            <span>
-              <span className="block font-medium">{TYPES[t].label}</span>
-              <span className="block text-sm text-muted">{TYPES[t].hint}</span>
-            </span>
-          </label>
-        ))}
+        <div className="divide-y divide-line overflow-hidden rounded-xl border border-field">
+          {(Object.keys(TYPES) as DiagnosticType[]).map((t) => (
+            <label key={t} className="flex min-h-11 items-center gap-3 px-4 py-3 has-checked:bg-accent/8">
+              <input type="radio" name="type" required className="size-5 shrink-0 accent-accent" checked={type === t} onChange={() => setType(t)} />
+              <span>
+                <span className="block font-medium">{TYPES[t].label}</span>
+                <span className="block text-sm text-muted">{TYPES[t].hint}</span>
+              </span>
+            </label>
+          ))}
+        </div>
       </fieldset>
       <label className="flex flex-col gap-1.5 font-medium">
         Data

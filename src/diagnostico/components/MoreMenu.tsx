@@ -4,8 +4,8 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 /** Um link ou botão do menu. */
 export const menuItem = 'flex min-h-11 w-full items-center rounded-lg px-3 text-left hover:bg-paper disabled:opacity-60';
 
-/** Botão "⋯" com as opções menos usadas. Escolher uma opção, tocar fora ou teclar Esc fecha. */
-export function MoreMenu({ children }: { children: ReactNode }) {
+/** Botão "⋯" com as opções menos usadas. Escolher uma opção, tocar fora ou teclar Esc fecha. `inSidebar`: no computador, abre para a direita. */
+export function MoreMenu({ inSidebar, children }: { inSidebar?: boolean; children: ReactNode }) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
@@ -39,7 +39,7 @@ export function MoreMenu({ children }: { children: ReactNode }) {
         <Ellipsis size={22} aria-hidden="true" />
       </button>
       {open && (
-        <div className="absolute top-full right-0 z-30 md:right-auto md:left-0 mt-1 w-64 rounded-xl border border-line bg-white p-1.5 shadow-[0_8px_24px_rgb(0_0_0/0.08)]" onClick={() => setOpen(false)}>
+        <div className={`absolute top-full right-0 z-30 mt-1 w-64 rounded-xl border border-line bg-white p-1.5 shadow-[0_8px_24px_rgb(0_0_0/0.08)] ${inSidebar ? 'md:right-auto md:left-0' : ''}`} onClick={() => setOpen(false)}>
           {children}
         </div>
       )}

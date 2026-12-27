@@ -1,15 +1,16 @@
+import { Plus } from 'lucide-react';
 import { useCallback, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { EvolutionChart } from '../components/EvolutionChart';
 import { RadarChart } from '../components/RadarChart';
-import { LevelBadge, LoadError, Loading, primaryButton, secondaryButton, StatusBadge } from '../components/ui';
+import { BackLink, LevelBadge, LinkRow, LoadError, Loading, panel, primaryButton, StatusBadge } from '../components/ui';
 import { evolution, gradeOf, groupByCompany, overallOf, type Company } from '../lib/companies';
 import { formatDate } from '../lib/dates';
 import { listDiagnostics, TYPES, type DiagnosticSummary } from '../lib/diagnostics';
 import { AREA_IDS, AREAS, formatGrade, type Area } from '../lib/radar';
 import { useLoad } from '../lib/useLoad';
 
-const card = 'rounded-2xl border border-line bg-white p-4';
+const card = `${panel} p-4`;
 
 export function CompanyPage() {
   const { cliente = '' } = useParams();
@@ -17,9 +18,7 @@ export function CompanyPage() {
   const company = state.status === 'ready' ? groupByCompany(state.data)[0] : undefined;
   return (
     <>
-      <Link to="/" className="inline-flex min-h-11 items-center text-accent-ink underline">
-        Todas as empresas
-      </Link>
+      <BackLink to="/">Todas as empresas</BackLink>
       {state.status === 'loading' && <Loading />}
       {state.status === 'error' && <LoadError message={state.message} retry={retry} />}
       {state.status === 'ready' && (company ? <Content key={company.id} company={company} /> : <p>Nenhum diagnóstico desta empresa.</p>)}
@@ -34,40 +33,35 @@ function Content({ company }: { company: Company }) {
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="font-serif text-4xl wrap-anywhere">{company.name}</h1>
+          <h1 className="font-serif text-3xl wrap-anywhere md:text-4xl">{company.name}</h1>
           {company.missing && <p className="text-muted">Cliente excluído na Gestão</p>}
         </div>
         {!company.missing && (
-          <Link to={`/diagnosticos/novo?empresa=${id}`} className={primaryButton}>
+          <Link to={`/diagnosticos/novo?empresa=${id}`} className={`${primaryButton} gap-1.5 pl-4`}>
+            <Plus size={18} aria-hidden="true" />
             Novo diagnóstico
           </Link>
         )}
       </div>
       {graded.length > 0 && <Charts graded={graded} />}
-      <h2 className="mt-2 font-serif text-2xl">Diagnósticos</h2>
-      <ul className="flex flex-col gap-3">
-        {company.diagnostics.map((d) => (
-          <li key={d.id}>
-            <Link to={`/diagnosticos/${d.id}`} className={`block hover:border-field ${card}`}>
-              <span className="flex items-start justify-between gap-3">
-                <span className="min-w-0">
-                  <span className="block font-medium wrap-anywhere">{d.name}</span>
-                  <span className="block text-sm text-muted">
-                    {TYPES[d.tipo].label} · {formatDate(d.data)}
-                  </span>
+      <section className={`overflow-hidden ${panel}`}>
+        <h2 className="px-4 py-3 font-serif text-xl">Diagnósticos</h2>
+        <ul className="divide-y divide-line border-t border-line">
+          {company.diagnostics.map((d) => (
+            <li key={d.id}>
+              <LinkRow to={`/diagnosticos/${d.id}`} end={<span className={`shrink-0 ${overallOf(d) === null ? 'text-sm text-muted' : 'font-serif text-2xl'}`}>{formatGrade(overallOf(d))}</span>}>
+                <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <span className="font-semibold wrap-anywhere">{d.name}</span>
+                  <StatusBadge status={d.situacao} />
                 </span>
-                <span className={overallOf(d) === null ? 'shrink-0 text-muted' : 'font-serif text-2xl'}>{formatGrade(overallOf(d))}</span>
-              </span>
-              <span className="mt-2 flex">
-                <StatusBadge status={d.situacao} />
-              </span>
-            </Link>
-          </li>
-        ))}
-      </ul>
-      <Link to={`/empresas/${id}/dados`} className={`${secondaryButton} self-start`}>
-        Exportar ou excluir dados
-      </Link>
+                <span className="mt-0.5 block text-sm text-muted">
+                  {TYPES[d.tipo].label} · {formatDate(d.data)}
+                </span>
+              </LinkRow>
+            </li>
+          ))}
+        </ul>
+      </section>
     </div>
   );
 }
@@ -122,14 +116,14 @@ function Charts({ graded }: { graded: DiagnosticSummary[] }) {
             onSelect={setChosen}
             points={graded.slice(-SHOWN).map((d) => ({ id: d.id, name: d.name, date: d.data, grade: gradeOf(d, metric), open: d.situacao === 'em_andamento' }))}
           />
-          <div className="mt-4 grid grid-cols-2 gap-2" role="group" aria-label="Nota mostrada na evolução">
+          <div className="mt-4 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line" role="group" aria-label="Nota mostrada na evolução">
             {METRICS.map((m) => (
               <button
                 key={m}
                 type="button"
                 aria-pressed={m === metric}
                 onClick={() => setMetric(m)}
-                className={`min-h-12 rounded-xl border px-3 py-1.5 text-left text-sm leading-tight ${m === metric ? 'border-ink bg-ink text-white' : 'border-line bg-white hover:border-field'}`}
+                className={`min-h-12 px-3 py-1.5 text-left text-sm leading-tight -outline-offset-2 ${m === metric ? 'bg-ink text-white' : 'bg-white hover:bg-bg'}`}
               >
                 <span className="block font-medium">{metricName(m)}</span>
                 <span className={m === metric ? '' : 'text-muted'}>

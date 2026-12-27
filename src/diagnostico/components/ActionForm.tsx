@@ -14,7 +14,7 @@ interface Props {
   blocked?: string;
   /** Sem moldura, para ficar dentro de outro cartão. */
   plain?: boolean;
-  onSaved: () => void;
+  onSaved: (status: ActionStatus) => void;
   onCancel: () => void;
 }
 
@@ -42,7 +42,7 @@ export function ActionForm({ action, origin, reason = '', blocked, plain, onSave
     const fields = { o_que: what.trim(), por_que: why.trim(), responsavel: owner.trim() || null, prazo: due || null, situacao: status };
     try {
       await (action ? updateAction(id, fields) : createAction(id, origin!, fields));
-      onSaved();
+      onSaved(status);
     } catch (err) {
       setError(`Nada foi perdido: confira e salve de novo. ${errorMessage(err)}`);
       setBusy(false);

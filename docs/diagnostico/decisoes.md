@@ -35,5 +35,6 @@ Aprovadas em 27/12/2026. Onde houver diferença, valem sobre `src/diagnostico/CL
 - **Cópias de segurança:** próprias do Diagnóstico, em `/copias`: uma automática por semana e as feitas na hora, 12 no total. Restaurar só traz de volta o que foi excluído, sem as fotos, e nunca altera o que existe. O arquivo baixado é para guardar fora do app; não há importação.
 - **Exclusão definitiva:** ao excluir os dados de uma empresa, é possível apagá-la também das cópias. O mesmo pode ser feito depois, na tela de cópias.
 - **Nova ação no plano:** pode ser criada direto no Plano de ação, sempre escolhendo a origem na própria tela. Achados resolvidos não aparecem, e os sem causa aparecem bloqueados.
+- **Plano de ação:** abas A fazer, Em andamento e Concluídas. O círculo conclui ou reabre com um toque (reabrir volta para A fazer) e a linha abre os detalhes. Links de ação vindos de outras telas abrem a ação já aberta.
 - **Botões de resposta:** Sim, Parcial, Não e N/A em uma linha, com verde, amarelo e vermelho claros e borda. Não usar cores cheias.
 - **Sugestão de ações por IA:** planejada, mas adiada a pedido. Não construir ainda.

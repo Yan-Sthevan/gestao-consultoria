@@ -118,7 +118,7 @@ function Content({ initial, reload }: { initial: Loaded; reload: () => void }) {
   const removal = useDeleteDiagnostic(diagnostic, measurement);
 
   const more = (
-    <MoreMenu>
+    <MoreMenu inSidebar>
       <Link to={`${company}/dados`} className={menuItem}>
         Exportar ou excluir dados
       </Link>
@@ -157,7 +157,7 @@ function Content({ initial, reload }: { initial: Loaded; reload: () => void }) {
           <AreaHeader area={item} back={`${base}/radar`} context={context} measurement={measurement} />
         ) : (
           <header className="sticky top-0 z-20 flex min-h-15 items-center gap-1 border-b border-line bg-white px-2 py-1.5 md:hidden">
-            <Link to={item ? `${base}/${section}` : company} aria-label={item ? 'Voltar' : 'Voltar para a empresa'} className={iconLink}>
+            <Link to={item ? `${base}/${section}` : company} aria-label={item ? 'Todos os achados' : 'Voltar para a empresa'} className={iconLink}>
               <ArrowLeft size={22} aria-hidden="true" />
             </Link>
             <div className="min-w-0 flex-1">
