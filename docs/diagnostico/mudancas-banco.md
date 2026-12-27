@@ -9,7 +9,7 @@
 | 5. Ações direto de respostas e observações | Depois da 6 | Aplicada: `20261228100000_acoes_diretas.sql` |
 | 6. Cópias de segurança | Depois da 6 | Aplicada: `20261228200000_copias_diagnostico.sql` |
 | 7. Causas do Ishikawa | Análises | Aplicada: `20261229000000_causas_ishikawa.sql` |
-| 8. Ações a partir das causas | Análises | **Proposta, não aplicada**: `20261229100000_acoes_por_causa.sql` |
+| 8. Ações a partir das causas | Análises | Aplicada: `20261229100000_acoes_por_causa.sql` |
 
 `diagnosticos` não tem chave estrangeira para `clientes` de propósito. O "Desfazer" e a restauração de backup do gestão apagam e recriam o cliente com o mesmo `id`: com cascata, os diagnósticos seriam perdidos; com bloqueio, a sincronização falharia. Um gatilho confere o cliente na criação e guarda uma cópia do nome.
 

@@ -1,19 +1,21 @@
 import { Plus } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { useRef, useState, type FormEvent } from 'react';
 import { addCause, CATEGORY_IDS, CAUSE_CATEGORIES, CAUSE_LENGTH, CAUSES_PER_CATEGORY, causesOf, deleteCause, updateCause, type Cause, type CauseCategory } from '../lib/causes';
 import { errorMessage } from '../lib/errors';
 import { updateFinding, type Finding } from '../lib/findings';
 import { useUnsavedWarning } from '../lib/useUnsavedWarning';
 import { useDiagnostic } from '../pages/DiagnosticLayout';
+import { ActionForm } from './ActionForm';
 import { ConfirmDialog } from './ConfirmDialog';
 import { Fishbone } from './Fishbone';
 import { menuItem, MoreMenu } from './MoreMenu';
 import { ErrorText, field, Panel, primaryButton, secondaryButton, textAction } from './ui';
 
-/** Causas possíveis de um problema, por categoria. Uma delas pode virar a causa principal. */
+/** Causas possíveis de um problema, por categoria. Cada uma pode gerar ações. */
 export function CauseSection({ finding }: { finding: Finding }) {
-  const { reloadFindings } = useDiagnostic();
-  /** Categoria com o formulário de nova causa aberto, ou a causa em edição. */
+  const { diagnostic, reloadFindings } = useDiagnostic();
+  /** Categoria com o formulário de nova causa aberto, a causa em edição, ou `acao:` e a causa que vai ganhar uma ação. */
   const [open, setOpen] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -32,7 +34,7 @@ export function CauseSection({ finding }: { finding: Finding }) {
     }
     setBusy(false);
   };
-  const setMain = (cause: Cause) => updateFinding(finding.id, { causa: cause.texto });
+  const setMain = (cause: Cause | null) => updateFinding(finding.id, { causa: cause?.texto ?? null });
   const choose = (cause: Cause) => {
     if (!finding.causa) return void run(() => setMain(cause));
     setChosen(cause);
@@ -75,25 +77,57 @@ export function CauseSection({ finding }: { finding: Finding }) {
                       <CauseForm finding={finding} category={id} cause={cause} onClose={() => setOpen('')} />
                     </li>
                   ) : (
-                    <li key={cause.id} className="flex items-start gap-1">
-                      <div className="min-w-0 flex-1 pt-2.5">
-                        <p className="wrap-anywhere">{cause.texto}</p>
-                        {finding.causa === cause.texto ? (
-                          <p className="flex min-h-11 items-center text-sm font-medium text-muted">Causa principal</p>
-                        ) : (
-                          <button type="button" className={`${textAction} text-left text-sm`} disabled={busy} onClick={() => choose(cause)}>
-                            Usar como causa principal
+                    <li key={cause.id}>
+                      <div className="flex items-start gap-1">
+                        <div className="min-w-0 flex-1 pt-2.5">
+                          <p className="wrap-anywhere">{cause.texto}</p>
+                          {finding.causa === cause.texto && <p className="text-sm font-medium text-muted">Causa principal</p>}
+                        </div>
+                        <MoreMenu>
+                          {finding.causa === cause.texto ? (
+                            <button type="button" className={menuItem} disabled={busy} onClick={() => run(() => setMain(null))}>
+                              Desmarcar causa principal
+                            </button>
+                          ) : (
+                            <button type="button" className={menuItem} disabled={busy} onClick={() => choose(cause)}>
+                              Usar como causa principal
+                            </button>
+                          )}
+                          <button type="button" className={menuItem} onClick={() => setOpen(cause.id)}>
+                            Editar causa
                           </button>
-                        )}
+                          <button type="button" className={`${menuItem} text-bad`} disabled={busy} onClick={() => run(() => deleteCause(cause.id))}>
+                            Excluir causa
+                          </button>
+                        </MoreMenu>
                       </div>
-                      <MoreMenu>
-                        <button type="button" className={menuItem} onClick={() => setOpen(cause.id)}>
-                          Editar causa
+                      {finding.acoes
+                        .filter((a) => a.causa_id === cause.id)
+                        .map((a) => (
+                          <Link key={a.id} to={`/diagnosticos/${diagnostic.id}/plano?acao=${a.id}`} className="flex min-h-11 items-center pr-2.5 text-accent-ink underline wrap-anywhere">
+                            <span className="line-clamp-2">Ação: {a.o_que}</span>
+                          </Link>
+                        ))}
+                      {open === `acao:${cause.id}` ? (
+                        <div className="pt-1 pr-2.5 pb-3">
+                          <ActionForm
+                            plain
+                            origin={{ type: 'achado', id: finding.id }}
+                            finding={finding}
+                            causeId={cause.id}
+                            onCancel={() => setOpen('')}
+                            onSaved={async () => {
+                              await reloadFindings();
+                              setOpen('');
+                            }}
+                          />
+                        </div>
+                      ) : (
+                        <button type="button" className={`${textAction} text-sm`} onClick={() => setOpen(`acao:${cause.id}`)}>
+                          <Plus size={16} aria-hidden="true" />
+                          Criar ação
                         </button>
-                        <button type="button" className={`${menuItem} text-bad`} disabled={busy} onClick={() => run(() => deleteCause(cause.id))}>
-                          Excluir causa
-                        </button>
-                      </MoreMenu>
+                      )}
                     </li>
                   ),
                 )}

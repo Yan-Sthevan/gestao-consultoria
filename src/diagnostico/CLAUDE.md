@@ -26,7 +26,7 @@ Esta página nunca calcula, mostra nem baixa horas ou preços. Por isso, não im
 
 ## Ideia central
 
-Observação é o que foi visto, **problema** é o que o consultor concluiu e ação é o que será feito. Registrar o problema é opcional: uma resposta ou observação pode virar ação direto. O caminho completo é evidência → problema → causa → ação.
+Observação é o que foi visto, **problema** é o que o consultor concluiu e ação é o que será feito. Registrar o problema é opcional: uma resposta ou observação pode virar ação direto. O caminho completo é evidência → problema → causa → ação, mas a causa é opcional.
 
 Na tela, usar sempre "problema". No banco e nos endereços, o nome continua `achado`.
 
@@ -86,7 +86,7 @@ Não construir sem pedido nem mostrar como "em breve": Entrevistas, Documentos, 
 
 ## Problemas e ações
 
-- Problema: título, área, causa principal, causas possíveis (Ishikawa), custo mensal do problema (opcional), impacto de 1 a 5, esforço de 1 a 5 e status.
+- Problema: título, área, causa principal (opcional), causas possíveis (Ishikawa), custo mensal do problema (opcional), impacto de 1 a 5, esforço de 1 a 5 e status.
 - Ordenar por maior impacto e, no empate, por menor esforço.
 - Ação: o que fazer, por quê, responsável, prazo e status (A fazer, Em andamento, Concluída).
 - Ao criar problema ou ação, abrir um formulário para completar os campos.

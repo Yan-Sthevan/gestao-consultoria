@@ -98,9 +98,7 @@ describe('envio repetido do problema', () => {
 
 it('mensagens do banco falam em problema, sem tocar no título digitado', () => {
   const text = (message: string) => errorMessage({ code: 'P0001', message });
-  expect(text('Defina a causa do achado antes de criar uma ação.')).toBe('Defina a causa do problema antes de criar uma ação.');
   expect(text('O achado precisa ter pelo menos uma evidência.')).toBe('O problema precisa ter pelo menos uma evidência.');
-  expect(text('Este achado tem ações. A causa não pode ficar em branco.')).toBe('Este problema tem ações. A causa não pode ficar em branco.');
   expect(text('Esta é a única evidência do problema “Lixo achado no pátio”.')).toContain('“Lixo achado no pátio”');
 });
 
@@ -157,6 +155,12 @@ describe('ações de uma origem', () => {
     // O banco simulado recusa também o segundo insert: o erro precisa aparecer.
     await expect(f.createAction('a', { type: 'observacao', id: 'o' }, { o_que: 'x' } as never)).rejects.toBeTruthy();
     expect(ops()).toEqual(['insert', 'update', 'delete', 'insert']);
+  });
+  it('acha a causa da ação só no próprio problema', () => {
+    const causas_possiveis = [{ id: 'k', categoria: 'metodo' as const, texto: 'x' }];
+    expect(f.causeOf({ causa_id: 'k' }, { causas_possiveis })?.id).toBe('k');
+    expect(f.causeOf({ causa_id: 'k' }, { causas_possiveis: [] })).toBeUndefined();
+    expect(f.causeOf({ causa_id: null }, { causas_possiveis })).toBeUndefined();
   });
   it('não mistura resposta, observação e problema', () => {
     expect(f.actionsOf(list, { type: 'resposta', id: 'q' }).map((a) => a.id)).toEqual(['1']);

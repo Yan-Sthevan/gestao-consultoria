@@ -2,7 +2,7 @@ import { Check, ChevronDown } from 'lucide-react';
 import { useId, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { formatDate, today } from '../lib/dates';
-import { ACTION_STATUSES, deleteAction, describeEvidence, isLate, updateAction, type Action, type ActionStatus } from '../lib/findings';
+import { ACTION_STATUSES, causeOf, deleteAction, describeEvidence, isLate, updateAction, type Action, type ActionStatus } from '../lib/findings';
 import { useStatusSave } from '../lib/useStatusSave';
 import { useDiagnostic } from '../pages/DiagnosticLayout';
 import { ActionForm } from './ActionForm';
@@ -19,7 +19,8 @@ interface Props {
 
 /** Uma linha: o círculo conclui, o texto abre os detalhes. */
 export function ActionRow({ action, inPlan, initiallyOpen = false }: Props) {
-  const { measurements, reloadFindings } = useDiagnostic();
+  const { measurements, findings, reloadFindings } = useDiagnostic();
+  const finding = findings?.find((f) => f.id === action.achado_id);
   const [open, setOpen] = useState(initiallyOpen);
   const [editing, setEditing] = useState(false);
   const removal = useRef<HTMLDialogElement>(null);
@@ -36,6 +37,7 @@ export function ActionRow({ action, inPlan, initiallyOpen = false }: Props) {
         <ActionForm
           plain
           action={action}
+          finding={finding}
           onCancel={() => setEditing(false)}
           onSaved={async () => {
             await reloadFindings();
@@ -46,6 +48,7 @@ export function ActionRow({ action, inPlan, initiallyOpen = false }: Props) {
     );
 
   const done = (pending ?? action.situacao) === 'concluida';
+  const cause = causeOf(action, finding)?.texto;
   const review = !action.achado_id && describeEvidence(action, measurements).review;
   return (
     <article className="px-2 py-1.5">
@@ -82,6 +85,8 @@ export function ActionRow({ action, inPlan, initiallyOpen = false }: Props) {
       {open && (
         <div id={details} className="flex flex-col gap-3 pr-2 pb-3 pl-12">
           <p className="whitespace-pre-wrap text-muted wrap-anywhere">{action.por_que}</p>
+          {/* O motivo sugerido já traz a causa: não repete. */}
+          {cause && !action.por_que.includes(cause) && <p className="text-muted wrap-anywhere">Causa: {cause}</p>}
           {inPlan && <Origin action={action} />}
           <StatusSelect label="Status" options={ACTION_STATUSES} value={action.situacao} subject={action.o_que} save={save} />
           <div className="flex gap-1">
