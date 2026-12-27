@@ -1,4 +1,4 @@
-import { ArrowLeft, LayoutDashboard, ListChecks, NotebookPen, Radar as RadarIcon, Search } from 'lucide-react';
+import { ArrowLeft, ChartColumn, LayoutDashboard, ListChecks, NotebookPen, Radar as RadarIcon, Search } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, Outlet, useLocation, useOutletContext, useParams } from 'react-router-dom';
 import { useDeleteDiagnostic } from '../components/DeleteDiagnostic';
@@ -247,6 +247,7 @@ const SECTIONS = [
   { label: 'Observações', path: 'observacoes', Icon: NotebookPen },
   { label: 'Achados', path: 'achados', Icon: Search },
   { label: 'Plano de ação', short: 'Plano', path: 'plano', Icon: ListChecks },
+  { label: 'Análises', path: 'analises', Icon: ChartColumn },
 ];
 
 /** Só dentro de um diagnóstico. Lateral no computador; barra embaixo no celular. */
@@ -258,15 +259,15 @@ function Menu({ base, section, top }: { base: string; section: string; top: Reac
     >
       <div className="hidden md:block">
         <Link to="/" className="mb-3 flex min-h-11 items-center px-3 font-serif text-xl">
-          YB&nbsp;<span className="text-accent-ink">Diagnóstico</span>
+          YB&nbsp;<span className="text-accent-ink">Consultoria</span>
         </Link>
         {top}
       </div>
-      <ul className="grid grid-cols-5 md:flex md:flex-col md:gap-1">
+      <ul className="flex md:flex-col md:gap-1">
         {SECTIONS.map(({ label, short, path, also, Icon }) => {
           const active = section === path || section === also;
           return (
-            <li key={path}>
+            <li key={path} className="flex-auto">
               <Link
                 to={path ? `${base}/${path}` : base}
                 aria-label={short && label}

@@ -3,15 +3,14 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#FAFAFA" />
-    <title>Diagnóstico · YB</title>
-    <link rel="icon" href="../favicon.svg" type="image/svg+xml" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Inter:wght@400;500;600&display=swap" />
+    <meta name="robots" content="noindex" />
+    <title>Consultoria · YB</title>
+    <!-- Endereço antigo: leva para /consultoria, na mesma tela. -->
+    <script>
+      location.replace(new URL('../consultoria/' + location.search + location.hash, location.href.split('#')[0].split('?')[0].replace(/\/?(index\.html)?$/, '/')));
+    </script>
   </head>
   <body>
-    <div id="root"></div>
-    <script type="module" src="/src/diagnostico/main.tsx"></script>
+    <p>Esta página mudou de endereço. <a href="../consultoria/">Abrir a Consultoria</a></p>
   </body>
 </html>

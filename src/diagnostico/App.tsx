@@ -4,6 +4,7 @@ import { Loading } from './components/ui';
 import { useSessionStatus } from './lib/session';
 import { SignIn } from './pages/Access';
 import { ActionPlan } from './pages/ActionPlan';
+import { Analysis } from './pages/Analysis';
 import { AreaPage } from './pages/AreaPage';
 import { ClientDataPage } from './pages/ClientDataPage';
 import { Backups } from './pages/Backups';
@@ -33,6 +34,7 @@ export function App() {
           <Route path="achados/novo" element={<NewFinding />} />
           <Route path="achados/:achado" element={<FindingPage />} />
           <Route path="plano" element={<ActionPlan />} />
+          <Route path="analises" element={<Analysis />} />
           <Route path="areas/:area" element={<AreaPage />} />
         </Route>
         <Route element={<Layout />}>

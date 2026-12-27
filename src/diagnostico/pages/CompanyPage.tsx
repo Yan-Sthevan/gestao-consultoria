@@ -43,7 +43,6 @@ function Content({ company }: { company: Company }) {
           </Link>
         )}
       </div>
-      {graded.length > 0 && <Charts graded={graded} />}
       <section className={`overflow-hidden ${panel}`}>
         <h2 className="px-4 py-3 font-serif text-xl">Diagnósticos</h2>
         <ul className="divide-y divide-line border-t border-line">
@@ -62,6 +61,7 @@ function Content({ company }: { company: Company }) {
           ))}
         </ul>
       </section>
+      {graded.length > 0 && <Charts graded={graded} />}
     </div>
   );
 }

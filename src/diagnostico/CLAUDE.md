@@ -1,13 +1,13 @@
-# Diagnóstico | Yan Begnini, Estratégia e Gestão
+# Central da consultoria | Yan Begnini, Estratégia e Gestão
 
-Estas regras valem só para a página do Diagnóstico (`src/diagnostico/` e `diagnostico/`). As decisões já aprovadas estão em `docs/diagnostico/decisoes.md` e valem sobre este arquivo.
+Estas regras valem só para a página da consultoria (`src/diagnostico/` e `consultoria/`). O diagnóstico é a primeira etapa dela; as próximas ainda não foram definidas e não devem aparecer. As decisões já aprovadas estão em `docs/diagnostico/decisoes.md` e valem sobre este arquivo.
 
 Página interna para conduzir o diagnóstico de uma empresa, da primeira resposta ao plano de ação.
 Interface, textos e mensagens de erro em português do Brasil. Nomes no código em inglês, salvo os que já existirem no banco.
 
 ## Papel desta página
 
-Fica dentro do gestão, em `/diagnostico`, como o Caderno. Tem código e visual próprios e usa a mesma sessão e o mesmo projeto Supabase.
+Fica dentro do gestão, em `/consultoria` (`/diagnostico` só leva para lá), como o Caderno. Tem código e visual próprios e usa a mesma sessão e o mesmo projeto Supabase.
 "Orçamento", neste arquivo, é o restante do gestão.
 O diagnóstico não é etapa obrigatória para orçar. Todo diagnóstico tem um tipo:
 
@@ -36,7 +36,7 @@ Todo problema encontrado pode virar ação: resposta ou observação → ação.
 
 - React, TypeScript, Vite e Tailwind. O Tailwind é usado só aqui; o restante do gestão tem CSS próprio.
 - Conexão e sessão de `src/lib/supabase.ts`, a mesma do gestão. "Sair" e "criar nova senha" ficam no gestão.
-- Rotas depois do `#` (`/diagnostico/#/...`), como no gestão. Não precisa de `.htaccess`.
+- Rotas depois do `#` (`/consultoria/#/...`), como no gestão. Não precisa de `.htaccess`.
 - Publicada junto com o gestão, a cada envio para a `main`.
 - Precisa funcionar bem no celular: Radar e Observações são usados em pé, dentro da empresa.
 
@@ -59,7 +59,8 @@ O nome do cliente fica visível em todas as telas.
 3. **Observações**: registro rápido com texto, área e foto opcional.
 4. **Achados**: lista ordenada por prioridade, com as evidências de cada um.
 5. **Plano de ação**: ações com responsável, prazo e status.
-6. **Necessidades**: suspensa (etapa 5).
+6. **Análises**: radar, matriz de esforço e impacto, custo dos problemas e andamento do plano, com exportação em PDF.
+7. **Necessidades**: suspensa (etapa 5).
 
 Não construir sem pedido nem mostrar como "em breve": Entrevistas, Documentos, Apresentação, acesso do cliente, inteligência artificial, áudio e uso sem internet.
 

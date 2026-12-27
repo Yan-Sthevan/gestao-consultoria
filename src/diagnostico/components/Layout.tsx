@@ -10,7 +10,7 @@ export function Layout() {
       <header className="sticky top-0 z-20 border-b border-line bg-white">
         <div className="mx-auto flex min-h-15 max-w-5xl items-center justify-between pr-2 pl-4">
           <Link to="/" className="flex min-h-11 items-center font-serif text-xl">
-            YB&nbsp;<span className="text-accent-ink">Diagnóstico</span>
+            YB&nbsp;<span className="text-accent-ink">Consultoria</span>
           </Link>
           <MoreMenu>
             {company && (
