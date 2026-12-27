@@ -26,11 +26,11 @@ Esta página nunca calcula, mostra nem baixa horas ou preços. Por isso, não im
 
 ## Ideia central
 
-Tudo gira em torno do **achado**: evidência → achado → causa → ação.
+Todo problema encontrado pode virar ação: resposta ou observação → ação. O **achado** é opcional, para reunir problemas com a mesma causa: evidência → achado → causa → ação.
 
 - Evidência é uma resposta do Radar ou uma observação.
 - Um achado reúne uma ou mais evidências.
-- Uma ação sempre nasce de um achado. Não existe ação solta.
+- Toda ação vem de uma resposta "Não" ou "Parcial", de uma observação ou de um achado. Não existe ação sem origem.
 
 ## Stack
 
@@ -79,7 +79,7 @@ Não construir sem pedido nem mostrar como "em breve": Entrevistas, Documentos, 
 - Cada avaliação é um novo diagnóstico, com seu próprio plano de ação. Não há várias medições no mesmo diagnóstico.
 - Concluir trava as respostas e a nota, sem volta.
 - Cada diagnóstico guarda uma cópia do texto das perguntas. Mudar o modelo não altera os antigos.
-- Em respostas "Não" ou "Parcial", oferecer o botão "Criar achado". Nunca criar automaticamente.
+- Em respostas "Não" ou "Parcial", oferecer "Criar ação" e "Criar achado". Nunca criar automaticamente.
 
 ## Achados e ações
 

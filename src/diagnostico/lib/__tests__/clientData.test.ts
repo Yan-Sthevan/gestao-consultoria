@@ -62,7 +62,7 @@ describe('excluir dados de um cliente', () => {
   });
 });
 
-const action = (id: string, prazo: string | null, situacao = 'a_fazer') => ({ id, achado_id: 'f', o_que: `Ação ${id}`, por_que: 'x', responsavel: null, prazo, situacao, criado_em: id });
+const action = (id: string, prazo: string | null, situacao = 'a_fazer') => ({ id, achado_id: 'f' as string | null, resposta_id: null as string | null, observacao_id: null, observacoes: null, o_que: `Ação ${id}`, por_que: 'x', responsavel: null, prazo, situacao, criado_em: id });
 const finding = (id: string, impacto: number, situacao = 'aberto', acoes: unknown[] = []) => ({ id, titulo: `Achado ${id}`, area: 'compras', causa: null, custo_mensal: 1500, impacto, esforco: 1, situacao, criado_em: id, evidencias: [], acoes });
 
 describe('visão geral', () => {
@@ -72,8 +72,8 @@ describe('visão geral', () => {
   });
   it('mostra 5 ações abertas, as atrasadas primeiro e as sem prazo por último', () => {
     const list = [
-      finding('a', 1, 'aberto', [action('1', null), action('2', '2026-05-01'), action('3', '2020-01-01', 'concluida')]),
-      finding('b', 1, 'resolvido', [action('4', '2020-02-01'), action('5', '2026-04-01'), action('6', '2026-06-01'), action('7', '2026-07-01')]),
+      ...[action('1', null), action('2', '2026-05-01'), action('3', '2020-01-01', 'concluida'), action('4', '2020-02-01')],
+      ...[action('5', '2026-04-01'), action('6', '2026-06-01'), action('7', '2026-07-01')],
     ] as never;
     expect(nextActions(list).map((a) => a.id)).toEqual(['4', '5', '2', '6', '7']);
   });
@@ -94,6 +94,7 @@ describe('exportação', () => {
           { area: 'compras', texto: 'Sem a foto', criado_em: '2026-12-27T12:00:00Z', foto_caminho: 'falhou.jpg' },
         ],
         findings: [finding('a', 5, 'aberto', [action('1', '2026-05-01')])],
+        actions: [action('1', '2026-05-01'), { ...action('2', null), achado_id: null, resposta_id: 'q' }],
       },
     ],
   } as never;
@@ -107,11 +108,15 @@ describe('exportação', () => {
   it('traz notas, respostas, fotos, achados e ações, e acusa a foto que faltou', () => {
     for (const text of ['5,5 (Em desenvolvimento)', 'Conta o estoque?', 'Parcial', 'src="data:image/jpeg;base64,AAAA"', 'Foto não incluída', 'Achado a', 'Ação 1', '01/05/2026']) expect(html).toContain(text);
   });
+  it('traz as ações sem achado, com a origem, uma única vez', () => {
+    expect(html).toContain('Origem: Radar: Parcial. Conta o estoque?');
+    expect(html.split('Ação 1').length).toBe(2);
+  });
   it('dá nome seguro ao arquivo', () => {
     expect(exportFileName('Padaria São João / Matriz', '2026-12-27')).toBe('diagnostico-padaria-sao-joao-matriz-2026-12-27.html');
     expect(exportFileName('***', '2026-12-27')).toBe('diagnostico-cliente-2026-12-27.html');
   });
   it('conta o que será apagado', () => {
-    expect(countClientData(data)).toEqual({ diagnostics: 1, observations: 2, photos: 2, findings: 1, actions: 1 });
+    expect(countClientData(data)).toEqual({ diagnostics: 1, observations: 2, photos: 2, findings: 1, actions: 2 });
   });
 });

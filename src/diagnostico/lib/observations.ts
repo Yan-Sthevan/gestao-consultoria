@@ -81,9 +81,17 @@ async function checkOnlyEvidence(observationId: string) {
     throw { code: 'P0001', message: `Esta é a única evidência do achado “${only.achados.titulo}”. Inclua outra evidência nele ou exclua o achado antes.` };
 }
 
+/** O banco também recusa: nenhuma ação pode sumir junto com a observação, sem aviso. */
+async function checkActions(observationId: string) {
+  const { data, error } = await supabase.from('acoes').select('id').eq('observacao_id', observationId);
+  if (error) throw error;
+  if (data.length) throw { code: 'P0001', message: 'Há ações criadas a partir desta observação. Exclua as ações antes, no Plano de ação.' };
+}
+
 /** Apaga a foto antes: se falhar no meio, a observação continua na lista e dá para tentar de novo. */
 export async function deleteObservation(observation: Observation) {
   await checkOnlyEvidence(observation.id);
+  await checkActions(observation.id);
   if (observation.foto_caminho) await removePhoto(observation.foto_caminho);
   const { error } = await supabase.from('observacoes').delete().eq('id', observation.id);
   if (error) throw error;

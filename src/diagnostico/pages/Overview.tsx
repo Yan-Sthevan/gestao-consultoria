@@ -72,13 +72,12 @@ function Grades() {
 }
 
 function FindingsSummary() {
-  const { diagnostic, findings, findingsError, reloadFindings } = useDiagnostic();
-  if (!findings) return findingsError ? <LoadError message={findingsError} retry={reloadFindings} /> : <Loading />;
+  const { diagnostic, findings, actions, findingsError, reloadFindings } = useDiagnostic();
+  if (!findings || !actions) return findingsError ? <LoadError message={findingsError} retry={reloadFindings} /> : <Loading />;
 
   const base = `/diagnosticos/${diagnostic.id}`;
   const top = topFindings(findings);
-  const next = nextActions(findings);
-  const hasActions = findings.some((f) => f.acoes.length);
+  const next = nextActions(actions);
   return (
     <>
       <Section title="Principais achados" empty={findings.length ? 'Todos os achados estão resolvidos.' : 'Nenhum achado ainda.'} more={{ label: 'Ver achados', to: `${base}/achados` }}>
@@ -91,9 +90,9 @@ function FindingsSummary() {
           </Row>
         ))}
       </Section>
-      <Section title="Próximas ações" empty={hasActions ? 'Todas as ações estão concluídas.' : 'Nenhuma ação ainda.'} more={{ label: 'Ver plano de ação', to: `${base}/plano` }}>
+      <Section title="Próximas ações" empty={actions.length ? 'Todas as ações estão concluídas.' : 'Nenhuma ação ainda.'} more={{ label: 'Ver plano de ação', to: `${base}/plano` }}>
         {next.map((a) => (
-          <Row key={a.id} to={`${base}/achados/${a.achado_id}`}>
+          <Row key={a.id} to={a.achado_id ? `${base}/achados/${a.achado_id}` : `${base}/plano`}>
             <span className="line-clamp-3 font-medium wrap-anywhere">{a.o_que}</span>
             <span className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
               <span className="wrap-anywhere">{a.responsavel ?? 'Sem responsável'}</span>
@@ -103,7 +102,7 @@ function FindingsSummary() {
           </Row>
         ))}
       </Section>
-      {findingsError && <ErrorText>Os achados podem estar desatualizados. {findingsError}</ErrorText>}
+      {findingsError && <ErrorText>Os achados e as ações podem estar desatualizados. {findingsError}</ErrorText>}
     </>
   );
 }
