@@ -37,4 +37,7 @@ Aprovadas em 27/12/2026. Onde houver diferença, valem sobre `src/diagnostico/CL
 - **Nova ação no plano:** pode ser criada direto no Plano de ação, sempre escolhendo a origem na própria tela. Achados resolvidos não aparecem, e os sem causa aparecem bloqueados.
 - **Plano de ação:** abas A fazer, Em andamento e Concluídas. O círculo conclui ou reabre com um toque (reabrir volta para A fazer) e a linha abre os detalhes. Links de ação vindos de outras telas abrem a ação já aberta.
 - **Botões de resposta:** Sim, Parcial, Não e N/A em uma linha, com verde, amarelo e vermelho claros e borda. Não usar cores cheias.
+- **Nome:** a página se chama "YB Consultoria", em `/consultoria`. No menu da gestão é "Central da consultoria", para não confundir com "Consultorias", que são os contratos. A pasta do código continua `src/diagnostico`.
+- **Análises:** gráficos de um diagnóstico. Matriz e custos usam só achados não resolvidos. Impacto é alto a partir de 3 e esforço a partir de 4. Achados sem custo ficam fora do gráfico de custos.
+- **PDF das análises:** feito pela impressão do navegador, em A4 deitado, com um gráfico por página. Listas longas continuam na página seguinte. Só entra gráfico que tem dados.
 - **Sugestão de ações por IA:** planejada, mas adiada a pedido. Não construir ainda.
