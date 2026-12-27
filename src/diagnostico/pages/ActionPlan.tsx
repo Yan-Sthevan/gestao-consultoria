@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { ActionCard } from '../components/ActionCard';
-import { ErrorText, field, LoadError, Loading, secondaryButton } from '../components/ui';
+import { NewAction } from '../components/NewAction';
+import { ErrorText, field, LoadError, Loading, primaryButton } from '../components/ui';
 import { ACTION_STATUSES, type ActionStatus } from '../lib/findings';
 import { useDiagnostic } from './DiagnosticLayout';
 
 export function ActionPlan() {
-  const { diagnostic, actions, findingsError, reloadFindings } = useDiagnostic();
+  const { actions, findingsError, reloadFindings } = useDiagnostic();
   const [filter, setFilter] = useState<ActionStatus | ''>('');
+  const [adding, setAdding] = useState(false);
   useEffect(() => void reloadFindings(), [reloadFindings]);
 
   const all = actions ?? [];
@@ -19,14 +20,22 @@ export function ActionPlan() {
       {!actions && !findingsError && <Loading />}
       {!actions && findingsError && <LoadError message={findingsError} retry={reloadFindings} />}
       {actions && findingsError && <ErrorText>A lista pode estar desatualizada. {findingsError}</ErrorText>}
-      {actions && !all.length && (
-        <div className="py-6 text-center">
-          <p className="mb-4 text-muted">Nenhuma ação ainda. Crie a partir de uma resposta “Não” ou “Parcial” do Radar, ou de uma observação.</p>
-          <Link to={`/diagnosticos/${diagnostic.id}/radar`} className={secondaryButton}>
-            Ir para o Radar
-          </Link>
-        </div>
+      {actions && !adding && (
+        <button type="button" className={`${primaryButton} self-start`} onClick={() => setAdding(true)}>
+          Nova ação
+        </button>
       )}
+      {adding && (
+        <NewAction
+          onCancel={() => setAdding(false)}
+          onSaved={async () => {
+            await reloadFindings();
+            setFilter('');
+            setAdding(false);
+          }}
+        />
+      )}
+      {actions && !all.length && !adding && <p className="py-6 text-center text-muted">Nenhuma ação ainda.</p>}
       {all.length > 0 && (
         <label className="flex items-center gap-3">
           <span className="shrink-0 font-medium">Mostrar</span>

@@ -30,7 +30,7 @@ Todo problema encontrado pode virar ação: resposta ou observação → ação.
 
 - Evidência é uma resposta do Radar ou uma observação.
 - Um achado reúne uma ou mais evidências.
-- Toda ação vem de uma resposta "Não" ou "Parcial", de uma observação ou de um achado. Não existe ação sem origem.
+- Toda ação vem de uma resposta "Não" ou "Parcial", de uma observação ou de um achado. Não existe ação sem origem. Ela pode ser criada na própria origem ou no Plano de ação, escolhendo a origem ali.
 
 ## Stack
 

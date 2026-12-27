@@ -19,17 +19,18 @@ interface Props {
 }
 
 export function ActionForm({ action, origin, reason = '', blocked, plain, onSaved, onCancel }: Props) {
-  const initialWhy = action?.por_que ?? reason;
   // Fixo durante a vida do formulário: repetir o envio não duplica.
   const [id] = useState(() => action?.id ?? crypto.randomUUID());
   const [what, setWhat] = useState(action?.o_que ?? '');
-  const [why, setWhy] = useState(initialWhy);
+  // Nulo até ser editado: a sugestão acompanha a origem, se ela for trocada.
+  const [typedWhy, setWhy] = useState<string | null>(null);
+  const why = typedWhy ?? action?.por_que ?? reason;
   const [owner, setOwner] = useState(action?.responsavel ?? '');
   const [due, setDue] = useState(action?.prazo ?? '');
   const [status, setStatus] = useState<ActionStatus>(action?.situacao ?? 'a_fazer');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  useUnsavedWarning(busy || what !== (action?.o_que ?? '') || why !== initialWhy);
+  useUnsavedWarning(busy || what !== (action?.o_que ?? '') || why !== (action?.por_que ?? reason));
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();

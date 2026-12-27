@@ -139,6 +139,17 @@ describe('ações de uma origem', () => {
     await f.createAction('a', { type: 'resposta', id: 'q' }, { o_que: 'x' } as never);
     expect(calls).toEqual([['insert', 'acoes', { id: 'a', resposta_id: 'q', o_que: 'x' }]]);
   });
+  it('repetir o envio atualiza, e só refaz a ação se a origem mudou', async () => {
+    const ops = () => calls.filter(([op]) => op !== 'in').map(([op]) => op);
+    results = { 'insert acoes': { error: { code: '23505' } }, 'update acoes': { data: [{ id: 'a' }] } };
+    await f.createAction('a', { type: 'resposta', id: 'q' }, { o_que: 'x' } as never);
+    expect(ops()).toEqual(['insert', 'update']);
+    calls.length = 0;
+    results = { 'insert acoes': { error: { code: '23505' } }, 'update acoes': { data: [] } };
+    // O banco simulado recusa também o segundo insert: o erro precisa aparecer.
+    await expect(f.createAction('a', { type: 'observacao', id: 'o' }, { o_que: 'x' } as never)).rejects.toBeTruthy();
+    expect(ops()).toEqual(['insert', 'update', 'delete', 'insert']);
+  });
   it('não mistura resposta, observação e achado', () => {
     expect(f.actionsOf(list, { type: 'resposta', id: 'q' }).map((a) => a.id)).toEqual(['1']);
     expect(f.actionsOf(list, { type: 'observacao', id: 'q' }).map((a) => a.id)).toEqual(['2']);
