@@ -68,8 +68,22 @@ export async function updateObservation(id: string, fields: Fields) {
   if (error) throw error;
 }
 
+/** O banco recusa excluir a única evidência de um achado. Confere antes, para a foto não ser apagada à toa. */
+async function checkOnlyEvidence(observationId: string) {
+  const { data, error } = await supabase
+    .from('evidencias')
+    .select('achados(titulo, evidencias(id))')
+    .eq('observacao_id', observationId)
+    .returns<{ achados: { titulo: string; evidencias: { id: string }[] } }[]>();
+  if (error) throw error;
+  const only = data.find((e) => e.achados.evidencias.length === 1);
+  if (only)
+    throw { code: 'P0001', message: `Esta é a única evidência do achado “${only.achados.titulo}”. Inclua outra evidência nele ou exclua o achado antes.` };
+}
+
 /** Apaga a foto antes: se falhar no meio, a observação continua na lista e dá para tentar de novo. */
 export async function deleteObservation(observation: Observation) {
+  await checkOnlyEvidence(observation.id);
   if (observation.foto_caminho) await removePhoto(observation.foto_caminho);
   const { error } = await supabase.from('observacoes').delete().eq('id', observation.id);
   if (error) throw error;

@@ -1,6 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
+import { FindingLinks } from '../components/FindingLinks';
 import { ErrorText, field, LevelBadge, primaryButton, secondaryButton } from '../components/ui';
+import { isProblem } from '../lib/findings';
 import { measurementResult, type Question } from '../lib/measurements';
 import { ANSWERS, AREA_IDS, AREAS, formatGrade, isArea, parseGrade, type Answer, type Area } from '../lib/radar';
 import { useDiagnostic } from './DiagnosticLayout';
@@ -97,11 +99,14 @@ function QuestionCard({ question, locked, error }: { question: Question; locked:
           );
         })}
       </div>
-      {question.resposta && !locked && (
-        <button type="button" className="mt-1 min-h-11 text-sm text-muted underline" onClick={() => answer(question.id, null)}>
-          Limpar resposta
-        </button>
-      )}
+      <div className="mt-3 flex flex-wrap items-center gap-x-4 empty:hidden">
+        <FindingLinks source={{ type: 'resposta', id: question.id }} canCreate={isProblem(question.resposta)} />
+        {question.resposta && !locked && (
+          <button type="button" className="min-h-11 text-sm text-muted underline" onClick={() => answer(question.id, null)}>
+            Limpar resposta
+          </button>
+        )}
+      </div>
       {error && (
         <div className="mt-2">
           <ErrorText>Resposta não salva. {error}</ErrorText>

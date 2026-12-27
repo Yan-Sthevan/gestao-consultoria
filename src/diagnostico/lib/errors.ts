@@ -7,6 +7,7 @@ export function errorMessage(error: unknown): string {
   if (code === 'weak_password') return 'Escolha uma senha mais forte.';
   if (code === 'same_password') return 'A nova senha precisa ser diferente da atual.';
   if (/^over_.*rate_limit$/.test(code)) return 'Muitas tentativas. Aguarde alguns minutos.';
+  if (code === '23503' && /on table "(acoes|evidencias|achados|observacoes)"/.test(message)) return 'Este registro foi excluído. Atualize a página.';
   if (code === '23503') return 'Este cliente não existe mais na Gestão. Atualize a página e escolha outro.';
   if (code === '23505') return 'Já existe uma medição aberta. Atualize a página.';
   if (code === 'PGRST116') return 'Este registro não existe mais. Atualize a página.';
