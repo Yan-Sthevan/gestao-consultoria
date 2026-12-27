@@ -1,15 +1,15 @@
 import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { formatDate, today } from '../lib/dates';
-import { ACTION_STATUSES, deleteAction, isLate, updateAction, type Action } from '../lib/findings';
+import { ACTION_STATUSES, deleteAction, describeEvidence, isLate, updateAction, type Action } from '../lib/findings';
 import { useDiagnostic } from '../pages/DiagnosticLayout';
 import { ActionForm } from './ActionForm';
 import { ConfirmDialog } from './ConfirmDialog';
 import { StatusSelect } from './StatusSelect';
 import { Badge, dangerLink, secondaryButton } from './ui';
 
-/** `origin`: o achado, quando a ação aparece fora dele. */
-export function ActionCard({ action, origin }: { action: Action; origin?: { title: string; to: string } }) {
+/** `showOrigin`: de onde a ação veio, quando ela aparece fora do achado. */
+export function ActionCard({ action, showOrigin }: { action: Action; showOrigin?: boolean }) {
   const { reloadFindings } = useDiagnostic();
   const [editing, setEditing] = useState(false);
   const removal = useRef<HTMLDialogElement>(null);
@@ -17,7 +17,6 @@ export function ActionCard({ action, origin }: { action: Action; origin?: { titl
   if (editing)
     return (
       <ActionForm
-        findingId={action.achado_id}
         action={action}
         onCancel={() => setEditing(false)}
         onSaved={async () => {
@@ -38,11 +37,7 @@ export function ActionCard({ action, origin }: { action: Action; origin?: { titl
         <span>{action.prazo ? formatDate(action.prazo) : 'Sem prazo'}</span>
         {isLate(action, today()) && <Badge tone="bad">Atrasada</Badge>}
       </p>
-      {origin && (
-        <Link to={origin.to} className="flex min-h-11 items-center text-accent-ink underline wrap-anywhere">
-          Achado: {origin.title}
-        </Link>
-      )}
+      {showOrigin && <Origin action={action} />}
       <StatusSelect
         label="Status"
         options={ACTION_STATUSES}
@@ -77,3 +72,27 @@ export function ActionCard({ action, origin }: { action: Action; origin?: { titl
     </article>
   );
 }
+
+function Origin({ action }: { action: Action }) {
+  const { diagnostic, measurements, findings } = useDiagnostic();
+  const base = `/diagnosticos/${diagnostic.id}`;
+  if (action.achado_id) {
+    const finding = findings?.find((f) => f.id === action.achado_id);
+    return finding ? <OriginLink to={`${base}/achados/${finding.id}`} text={`Achado: ${finding.titulo}`} /> : null;
+  }
+  const { origin, text, area, review } = describeEvidence(action, measurements);
+  // O motivo sugerido já traz o texto da origem: não repete.
+  const short = action.observacao_id ? 'Ver observação' : 'Ver pergunta no Radar';
+  return (
+    <div>
+      <OriginLink to={action.observacao_id ? `${base}/observacoes` : area ? `${base}/areas/${area}` : `${base}/radar`} text={action.por_que.includes(text.slice(0, 900)) ? short : `${origin}. ${text}`} />
+      {review && <p className="text-sm font-medium text-warn">A resposta mudou. Revise se esta ação ainda vale.</p>}
+    </div>
+  );
+}
+
+const OriginLink = ({ to, text }: { to: string; text: string }) => (
+  <Link to={to} className="flex min-h-11 items-center text-accent-ink underline wrap-anywhere">
+    <span className="line-clamp-3">{text}</span>
+  </Link>
+);

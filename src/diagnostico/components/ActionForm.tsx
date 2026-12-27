@@ -1,38 +1,46 @@
 import { useState, type FormEvent } from 'react';
 import { errorMessage } from '../lib/errors';
-import { ACTION_STATUSES, createAction, updateAction, type Action, type ActionStatus } from '../lib/findings';
+import { ACTION_STATUSES, createAction, updateAction, type Action, type ActionOrigin, type ActionStatus } from '../lib/findings';
 import { useUnsavedWarning } from '../lib/useUnsavedWarning';
 import { ErrorText, field, primaryButton, secondaryButton } from './ui';
 
 interface Props {
-  findingId: string;
-  /** Sem ação, o formulário cria uma nova. */
+  /** Sem ação, o formulário cria uma nova a partir desta origem. */
   action?: Action;
+  origin?: ActionOrigin;
+  /** Sugestão para o "por quê" de uma ação nova. */
+  reason?: string;
+  /** Motivo para ainda não poder salvar. */
+  blocked?: string;
+  /** Sem moldura, para ficar dentro de outro cartão. */
+  plain?: boolean;
   onSaved: () => void;
   onCancel: () => void;
 }
 
-export function ActionForm({ findingId, action, onSaved, onCancel }: Props) {
+export function ActionForm({ action, origin, reason = '', blocked, plain, onSaved, onCancel }: Props) {
+  const initialWhy = action?.por_que ?? reason;
   // Fixo durante a vida do formulário: repetir o envio não duplica.
   const [id] = useState(() => action?.id ?? crypto.randomUUID());
   const [what, setWhat] = useState(action?.o_que ?? '');
-  const [why, setWhy] = useState(action?.por_que ?? '');
+  const [why, setWhy] = useState(initialWhy);
   const [owner, setOwner] = useState(action?.responsavel ?? '');
   const [due, setDue] = useState(action?.prazo ?? '');
   const [status, setStatus] = useState<ActionStatus>(action?.situacao ?? 'a_fazer');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  useUnsavedWarning(busy || what !== (action?.o_que ?? '') || why !== (action?.por_que ?? ''));
+  useUnsavedWarning(busy || what !== (action?.o_que ?? '') || why !== initialWhy);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (busy) return;
+    if (blocked) return setError(blocked);
     if (!what.trim() || !why.trim()) return setError('Preencha o que fazer e por quê.');
     setBusy(true);
     setError('');
     const fields = { o_que: what.trim(), por_que: why.trim(), responsavel: owner.trim() || null, prazo: due || null, situacao: status };
     try {
-      await (action ? updateAction(id, fields) : createAction(id, findingId, fields));
+      await (action ? updateAction(id, fields) : createAction(id, origin!, fields));
       onSaved();
     } catch (err) {
       setError(`Nada foi perdido: confira e salve de novo. ${errorMessage(err)}`);
@@ -41,7 +49,7 @@ export function ActionForm({ findingId, action, onSaved, onCancel }: Props) {
   };
 
   return (
-    <form className="flex flex-col gap-4 rounded-2xl border border-line bg-white p-4" onSubmit={submit}>
+    <form className={`flex flex-col gap-4 ${plain ? '' : 'rounded-2xl border border-line bg-white p-4'}`} onSubmit={submit}>
       <label className="flex flex-col gap-1.5 font-medium">
         O que fazer
         <textarea className={`${field} py-2.5 font-normal`} rows={2} required maxLength={1000} value={what} onChange={(e) => setWhat(e.target.value)} />

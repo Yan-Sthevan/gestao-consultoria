@@ -4,7 +4,7 @@ import { LoadError, Loading } from '../components/ui';
 import { formatDate } from '../lib/dates';
 import { getDiagnostic, TYPES, type Diagnostic } from '../lib/diagnostics';
 import { errorMessage } from '../lib/errors';
-import { listFindings, type Finding } from '../lib/findings';
+import { loadPlan, type Action, type Finding, type Plan } from '../lib/findings';
 import { listMeasurements, saveAnswer, saveConsultantGrade, type Measurement } from '../lib/measurements';
 import type { Answer, Area } from '../lib/radar';
 import { useLoad } from '../lib/useLoad';
@@ -26,6 +26,8 @@ export interface DiagnosticContext extends Loaded {
   reload: () => void;
   /** `null` enquanto não carregou. Uma falha aqui não impede o uso do Radar. */
   findings: Finding[] | null;
+  /** Todas as ações, com ou sem achado. Carrega junto com os achados. */
+  actions: Action[] | null;
   findingsError: string;
   /** Nunca rejeita: a falha aparece em `findingsError`, e a lista anterior continua. */
   reloadFindings: () => Promise<void>;
@@ -63,7 +65,7 @@ function Content({ initial, reload }: { initial: Loaded; reload: () => void }) {
   const [{ diagnostic, measurements }, setData] = useState(initial);
   const { save, saving, errors } = useSaveQueue(diagnostic.clientName);
 
-  const { findings, findingsError, reloadFindings } = useFindings(diagnostic.id);
+  const { findings, actions, findingsError, reloadFindings } = usePlan(diagnostic.id);
 
   const [measurement] = measurements as [Measurement?];
 
@@ -104,6 +106,7 @@ function Content({ initial, reload }: { initial: Loaded; reload: () => void }) {
     setWeight: (peso_consultor) => setData((d) => ({ ...d, diagnostic: { ...d.diagnostic, peso_consultor } })),
     reload,
     findings,
+    actions,
     findingsError,
     reloadFindings,
   };
@@ -127,24 +130,24 @@ function Content({ initial, reload }: { initial: Loaded; reload: () => void }) {
   );
 }
 
-function useFindings(diagnosticId: string) {
-  const [findings, setFindings] = useState<Finding[] | null>(null);
+function usePlan(diagnosticId: string) {
+  const [plan, setPlan] = useState<Plan | null>(null);
   const [findingsError, setError] = useState('');
   const last = useRef(0);
   const reloadFindings = useCallback(async () => {
     const request = ++last.current;
     try {
-      const list = await listFindings(diagnosticId);
+      const loaded = await loadPlan(diagnosticId);
       // Uma resposta atrasada não substitui a mais nova.
       if (request !== last.current) return;
-      setFindings(list);
+      setPlan(loaded);
       setError('');
     } catch (err) {
       if (request === last.current) setError(errorMessage(err));
     }
   }, [diagnosticId]);
   useEffect(() => void reloadFindings(), [reloadFindings]);
-  return { findings, findingsError, reloadFindings };
+  return { findings: plan?.findings ?? null, actions: plan?.actions ?? null, findingsError, reloadFindings };
 }
 
 /** Lateral no computador; no celular, uma faixa que desliza. Só entram telas prontas. */

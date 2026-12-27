@@ -1,15 +1,14 @@
 import { listClients } from './clients';
 import { getDiagnosticsOf, type Diagnostic } from './diagnostics';
-import { listFindings, type Finding } from './findings';
+import { loadPlan, type Plan } from './findings';
 import { listMeasurements, type Measurement } from './measurements';
 import { listObservations, type Observation } from './observations';
 import { supabase } from './supabase';
 
-export interface DiagnosticData {
+export interface DiagnosticData extends Plan {
   diagnostic: Diagnostic;
   measurements: Measurement[];
   observations: Observation[];
-  findings: Finding[];
 }
 
 export interface ClientData {
@@ -26,12 +25,12 @@ export async function loadClientData(clientId: string): Promise<ClientData | nul
   if (!rows.length) return null;
   const diagnostics = await Promise.all(
     rows.map(async (diagnostic) => {
-      const [measurements, observations, findings] = await Promise.all([
+      const [measurements, observations, plan] = await Promise.all([
         listMeasurements(diagnostic.id),
         listObservations(diagnostic.id),
-        listFindings(diagnostic.id),
+        loadPlan(diagnostic.id),
       ]);
-      return { diagnostic, measurements, observations, findings };
+      return { diagnostic, measurements, observations, ...plan };
     }),
   );
   return { clientId, clientName: rows[0].clientName, diagnostics };
@@ -42,7 +41,7 @@ export const countClientData = ({ diagnostics }: Pick<ClientData, 'diagnostics'>
   observations: diagnostics.reduce((n, d) => n + d.observations.length, 0),
   photos: photoPaths(diagnostics).length,
   findings: diagnostics.reduce((n, d) => n + d.findings.length, 0),
-  actions: diagnostics.reduce((n, d) => n + d.findings.reduce((m, f) => m + f.acoes.length, 0), 0),
+  actions: diagnostics.reduce((n, d) => n + d.actions.length, 0),
 });
 
 export const photoPaths = (diagnostics: DiagnosticData[]) => diagnostics.flatMap((d) => d.observations.flatMap((o) => o.foto_caminho ?? []));

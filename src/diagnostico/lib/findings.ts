@@ -18,6 +18,9 @@ export interface Evidence {
   observacoes: { area: Area; texto: string } | null;
 }
 
+/** Toda ação vem de um achado, de uma resposta ou de uma observação. */
+export type ActionOrigin = Source | { type: 'achado'; id: string };
+
 export interface ActionFields {
   o_que: string;
   por_que: string;
@@ -27,7 +30,10 @@ export interface ActionFields {
 }
 export interface Action extends ActionFields {
   id: string;
-  achado_id: string;
+  achado_id: string | null;
+  resposta_id: string | null;
+  observacao_id: string | null;
+  observacoes: Evidence['observacoes'];
   criado_em: string;
 }
 
@@ -78,9 +84,9 @@ export const isLate = (action: Pick<Action, 'situacao' | 'prazo'>, today: string
 /** Abertos ou em tratamento, já na ordem de prioridade. */
 export const topFindings = (findings: Finding[], limit = 3) => sortFindings(findings.filter((f) => f.situacao !== 'resolvido')).slice(0, limit);
 
-/** Não concluídas, de todos os achados. O prazo mais antigo vem antes, então as atrasadas aparecem primeiro. */
-export const nextActions = (findings: Finding[], limit = 5) =>
-  sortActions(findings.flatMap((f) => f.acoes).filter((a) => a.situacao !== 'concluida')).slice(0, limit);
+/** Não concluídas. O prazo mais antigo vem antes, então as atrasadas aparecem primeiro. */
+export const nextActions = (actions: Action[], limit = 5) =>
+  sortActions(actions.filter((a) => a.situacao !== 'concluida')).slice(0, limit);
 
 export const sourceOf = (e: Pick<Evidence, 'resposta_id' | 'observacao_id'>): Source =>
   e.resposta_id ? { type: 'resposta', id: e.resposta_id } : { type: 'observacao', id: e.observacao_id! };
@@ -90,14 +96,18 @@ export const sameSource = (a: Source, b: Source) => a.type === b.type && a.id ==
 export const findingsOf = (findings: Finding[] | null, source: Source): Finding[] =>
   findings?.filter((f) => f.evidencias.some((e) => sameSource(sourceOf(e), source))) ?? [];
 
-/** Texto da evidência. `review`: a resposta deixou de indicar um problema. */
-export function describeEvidence(evidence: Evidence, measurements: Measurement[]): { origin: string; text: string; area?: Area; review: boolean } {
+/** Ações criadas direto da resposta ou observação. */
+export const actionsOf = (actions: Action[] | null, source: Source): Action[] =>
+  actions?.filter((a) => !a.achado_id && sameSource(sourceOf(a), source)) ?? [];
+
+/** Texto da evidência, ou da origem de uma ação sem achado. `review`: a resposta deixou de indicar um problema. */
+export function describeEvidence(evidence: Pick<Evidence, 'resposta_id' | 'observacoes'>, measurements: Measurement[]): { origin: string; text: string; area?: Area; review: boolean } {
   if (evidence.observacoes) return { origin: 'Observação', text: evidence.observacoes.texto, area: evidence.observacoes.area, review: false };
   for (const m of measurements) {
     const q = m.respostas.find((r) => r.id === evidence.resposta_id);
     if (q) return { origin: `Radar: ${q.resposta ? ANSWERS[q.resposta] : 'Sem resposta'}`, text: q.texto, area: q.area, review: !isProblem(q.resposta) };
   }
-  return { origin: 'Evidência', text: 'Atualize a página para ver esta evidência.', review: false };
+  return { origin: 'Radar', text: 'Atualize a página para ver esta resposta.', review: false };
 }
 
 export const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
@@ -106,18 +116,29 @@ export const plural = (n: number, one: string, many: string) => `${n} ${n === 1 
 
 const COLUMNS =
   'id, titulo, area, causa, custo_mensal, impacto, esforco, situacao, criado_em, ' +
-  'evidencias(id, resposta_id, observacao_id, criado_em, observacoes(area, texto)), ' +
-  'acoes(id, achado_id, o_que, por_que, responsavel, prazo, situacao, criado_em)';
+  'evidencias(id, resposta_id, observacao_id, criado_em, observacoes(area, texto))';
+const ACTION_COLUMNS = 'id, achado_id, resposta_id, observacao_id, o_que, por_que, responsavel, prazo, situacao, criado_em, observacoes(area, texto)';
 
-export async function listFindings(diagnosticId: string): Promise<Finding[]> {
-  const { data, error } = await supabase
-    .from('achados')
-    .select(COLUMNS)
-    .eq('diagnostico_id', diagnosticId)
-    .order('criado_em', { referencedTable: 'evidencias' })
-    .returns<Finding[]>();
-  if (error) throw error;
-  return sortFindings(data).map((f) => ({ ...f, acoes: sortActions(f.acoes) }));
+export interface Plan {
+  findings: Finding[];
+  /** Todas, com ou sem achado. */
+  actions: Action[];
+}
+
+export async function loadPlan(diagnosticId: string): Promise<Plan> {
+  const [findings, actions] = await Promise.all([
+    supabase
+      .from('achados')
+      .select(COLUMNS)
+      .eq('diagnostico_id', diagnosticId)
+      .order('criado_em', { referencedTable: 'evidencias' })
+      .returns<Omit<Finding, 'acoes'>[]>(),
+    supabase.from('acoes').select(ACTION_COLUMNS).eq('diagnostico_id', diagnosticId).returns<Action[]>(),
+  ]);
+  if (findings.error) throw findings.error;
+  if (actions.error) throw actions.error;
+  const sorted = sortActions(actions.data);
+  return { findings: sortFindings(findings.data).map((f) => ({ ...f, acoes: sorted.filter((a) => a.achado_id === f.id) })), actions: sorted };
 }
 
 const ids = (sources: Source[], type: Source['type']) => sources.filter((s) => s.type === type).map((s) => s.id);
@@ -185,8 +206,8 @@ export async function removeEvidence(evidenceIds: string[]) {
   if (error) throw error;
 }
 
-export async function createAction(id: string, findingId: string, fields: ActionFields) {
-  const { error } = await supabase.from('acoes').insert({ id, achado_id: findingId, ...fields });
+export async function createAction(id: string, origin: ActionOrigin, fields: ActionFields) {
+  const { error } = await supabase.from('acoes').insert({ id, [`${origin.type}_id`]: origin.id, ...fields });
   if (error?.code === '23505') return updateAction(id, fields);
   if (error) throw error;
 }

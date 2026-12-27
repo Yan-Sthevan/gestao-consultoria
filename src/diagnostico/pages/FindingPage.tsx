@@ -246,7 +246,7 @@ function ActionSection({ finding, onDefineCause }: { finding: Finding; onDefineC
       ))}
       {adding ? (
         <ActionForm
-          findingId={finding.id}
+          origin={{ type: 'achado', id: finding.id }}
           onCancel={() => setAdding(false)}
           onSaved={async () => {
             await reloadFindings();

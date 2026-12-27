@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
-import { FindingLinks } from '../components/FindingLinks';
+import { SourceLinks } from '../components/SourceLinks';
 import { ErrorText, field, LevelBadge, primaryButton, secondaryButton } from '../components/ui';
 import { isProblem } from '../lib/findings';
 import { measurementResult, type Question } from '../lib/measurements';
@@ -100,7 +100,11 @@ function QuestionCard({ question, locked, error }: { question: Question; locked:
         })}
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-x-4 empty:hidden">
-        <FindingLinks source={{ type: 'resposta', id: question.id }} canCreate={isProblem(question.resposta)} />
+        <SourceLinks
+          source={{ type: 'resposta', id: question.id }}
+          reason={question.resposta ? `Radar: ${question.texto} ${ANSWERS[question.resposta]}` : ''}
+          canCreate={isProblem(question.resposta)}
+        />
         {question.resposta && !locked && (
           <button type="button" className="min-h-11 text-sm text-muted underline" onClick={() => answer(question.id, null)}>
             Limpar resposta

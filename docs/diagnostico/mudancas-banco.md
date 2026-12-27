@@ -6,7 +6,7 @@
 | 2. Radar de Maturidade | 2 | Aplicada: `20261227100000_radar.sql` |
 | 3. Observações com foto | 3 | Aplicada: `20261227200000_observacoes.sql` |
 | 4. Achados e plano de ação | 4 | Aplicada: `20261228000000_achados.sql` |
-| 5. Ações direto de respostas e observações | Depois da 6 | **Proposta, ainda não aplicada:** `20261228100000_acoes_diretas.sql` |
+| 5. Ações direto de respostas e observações | Depois da 6 | Aplicada: `20261228100000_acoes_diretas.sql` |
 
 `diagnosticos` não tem chave estrangeira para `clientes` de propósito. O "Desfazer" e a restauração de backup do gestão apagam e recriam o cliente com o mesmo `id`: com cascata, os diagnósticos seriam perdidos; com bloqueio, a sincronização falharia. Um gatilho confere o cliente na criação e guarda uma cópia do nome.
 

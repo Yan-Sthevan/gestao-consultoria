@@ -4,7 +4,7 @@ import { countClientData, deleteDiagnostic, type DiagnosticData } from '../lib/c
 import { formatDate } from '../lib/dates';
 import { diagnosticName } from '../lib/diagnostics';
 import { errorMessage } from '../lib/errors';
-import { listFindings, plural } from '../lib/findings';
+import { loadPlan, plural } from '../lib/findings';
 import { listObservations } from '../lib/observations';
 import { useUnsavedWarning } from '../lib/useUnsavedWarning';
 import { useDiagnostic } from '../pages/DiagnosticLayout';
@@ -26,8 +26,8 @@ export function DeleteDiagnostic() {
     setLoading(true);
     setError('');
     try {
-      const [observations, findings] = await Promise.all([listObservations(diagnostic.id), listFindings(diagnostic.id)]);
-      setItems(describe({ diagnostic, measurements: [], observations, findings }));
+      const [observations, plan] = await Promise.all([listObservations(diagnostic.id), loadPlan(diagnostic.id)]);
+      setItems(describe({ diagnostic, measurements: [], observations, ...plan }));
       dialog.current?.showModal();
     } catch (err) {
       setError(errorMessage(err));

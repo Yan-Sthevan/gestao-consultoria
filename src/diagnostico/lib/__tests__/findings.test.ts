@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Action } from '../findings';
 
 /* Banco simulado: registra as chamadas e devolve o que cada teste definir. */
 const calls: unknown[][] = [];
@@ -104,7 +105,14 @@ describe('excluir observação ligada a achado', () => {
     expect(errorMessage(error)).toContain('única evidência do achado “Estoque”');
     expect(calls).toEqual([]);
   });
+  it('recusa antes de apagar a foto se houver ações', async () => {
+    results['select evidencias'] = { data: [] };
+    results['select acoes'] = { data: [{ id: 'a' }] };
+    expect(errorMessage(await deleteObservation(observation).catch((e) => e))).toContain('Exclua as ações antes');
+    expect(calls).toEqual([]);
+  });
   it('permite se houver outra', async () => {
+    results['select acoes'] = { data: [] };
     results['select evidencias'] = linked(2);
     await deleteObservation(observation);
     expect(calls.map((c) => c[0])).toEqual(['foto', 'delete']);
@@ -118,5 +126,22 @@ describe('custo mensal', () => {
   });
   it('volta para o campo sem mudar o valor', () => {
     for (const v of [0, 1500, 1500.5, 100.05]) expect(parseMoney(moneyInput(v))).toBe(v);
+  });
+});
+
+describe('ações de uma origem', () => {
+  const list = [
+    { id: '1', achado_id: null, resposta_id: 'q', observacao_id: null },
+    { id: '2', achado_id: null, resposta_id: null, observacao_id: 'q' },
+    { id: '3', achado_id: 'q', resposta_id: null, observacao_id: null },
+  ] as Action[];
+  it('grava só a coluna da origem', async () => {
+    await f.createAction('a', { type: 'resposta', id: 'q' }, { o_que: 'x' } as never);
+    expect(calls).toEqual([['insert', 'acoes', { id: 'a', resposta_id: 'q', o_que: 'x' }]]);
+  });
+  it('não mistura resposta, observação e achado', () => {
+    expect(f.actionsOf(list, { type: 'resposta', id: 'q' }).map((a) => a.id)).toEqual(['1']);
+    expect(f.actionsOf(list, { type: 'observacao', id: 'q' }).map((a) => a.id)).toEqual(['2']);
+    expect(f.actionsOf(null, { type: 'resposta', id: 'q' })).toEqual([]);
   });
 });

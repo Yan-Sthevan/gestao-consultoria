@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ConfirmDialog } from '../components/ConfirmDialog';
-import { FindingLinks } from '../components/FindingLinks';
+import { SourceLinks } from '../components/SourceLinks';
 import { ObservationForm } from '../components/ObservationForm';
 import { dangerLink, ErrorText, field, LoadError, Loading, secondaryButton } from '../components/ui';
 import { formatDateTime } from '../lib/dates';
@@ -105,7 +105,7 @@ function Card({ observation, url, onEdit, onDeleted }: { observation: Observatio
       <p className="mt-2 whitespace-pre-wrap wrap-anywhere">{observation.texto}</p>
       {observation.foto_caminho && <Photo path={observation.foto_caminho} url={url} />}
       <div className="mt-3 flex flex-wrap gap-3">
-        <FindingLinks source={source} canCreate />
+        <SourceLinks source={source} reason={`Observação: ${observation.texto}`.slice(0, 1000)} canCreate />
         <button type="button" className={secondaryButton} onClick={onEdit}>
           Editar
         </button>

@@ -17,10 +17,11 @@ Aprovadas em 27/12/2026. Onde houver diferença, valem sobre `src/diagnostico/CL
 - **Observações:** texto e área obrigatórios, com uma foto opcional. Continuam editáveis depois de concluir o diagnóstico.
 - **Fotos:** reduzidas no aparelho para até 1600 px, sem a localização da original. Abrem por link de 10 minutos.
 - **Status do achado:** Aberto, Em tratamento e Resolvido, mudado só pelo consultor. Resolvidos vão para o fim da lista.
-- **Causa:** pode ficar em branco ao criar o achado, mas é exigida antes da primeira ação.
+- **Causa:** pode ficar em branco ao criar o achado, mas é exigida antes da primeira ação do achado.
+- **Origem da ação:** uma resposta "Não" ou "Parcial", uma observação ou um achado. O achado é opcional, para reunir problemas com a mesma causa. O "por quê" já vem preenchido com a resposta ou observação.
 - **Ação:** "o que fazer" e "por quê" são obrigatórios. Responsável (texto livre) e prazo podem ficar para depois.
-- **Evidências:** todo achado tem pelo menos uma. A observação que for a única evidência de um achado não pode ser excluída.
-- **Resposta alterada:** se uma resposta usada como evidência mudar para "Sim", o achado continua, com aviso para revisar.
+- **Evidências:** todo achado tem pelo menos uma. A observação que for a única evidência de um achado, ou que tiver ações, não pode ser excluída.
+- **Resposta alterada:** se uma resposta usada em um achado ou uma ação mudar para "Sim", eles continuam, com aviso para revisar.
 - **Achados e ações:** continuam editáveis depois de concluir o diagnóstico. Ações não terminadas não são copiadas para o seguinte.
 - **Etapa 5 suspensa:** nada de catálogo, ligação com o escopo ou lista de necessidades por enquanto. As decisões acima sobre necessidades só valem se ela for retomada.
 - **Visão geral:** primeira tela do diagnóstico. Mostra os 3 achados abertos de maior prioridade e as 5 próximas ações, com as atrasadas primeiro.
