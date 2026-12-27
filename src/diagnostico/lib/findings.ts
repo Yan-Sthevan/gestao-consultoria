@@ -1,3 +1,4 @@
+import type { Cause } from './causes';
 import { ANSWERS, type Answer, type Area } from './radar';
 import type { Measurement } from './measurements';
 import { supabase } from './supabase';
@@ -18,7 +19,7 @@ export interface Evidence {
   observacoes: { area: Area; texto: string } | null;
 }
 
-/** Toda ação vem de um achado, de uma resposta ou de uma observação. */
+/** Toda ação vem de um problema, de uma resposta ou de uma observação. */
 export type ActionOrigin = Source | { type: 'achado'; id: string };
 
 export interface ActionFields {
@@ -50,6 +51,8 @@ export interface Finding extends FindingFields {
   situacao: FindingStatus;
   criado_em: string;
   evidencias: Evidence[];
+  /** Para o Ishikawa. A principal fica em `causa`. */
+  causas_possiveis: Cause[];
   acoes: Action[];
 }
 
@@ -100,7 +103,7 @@ export const findingsOf = (findings: Finding[] | null, source: Source): Finding[
 export const actionsOf = (actions: Action[] | null, source: Source): Action[] =>
   actions?.filter((a) => !a.achado_id && sameSource(sourceOf(a), source)) ?? [];
 
-/** Texto da evidência, ou da origem de uma ação sem achado. `review`: a resposta deixou de indicar um problema. */
+/** Texto da evidência, ou da origem de uma ação sem problema. `review`: a resposta deixou de indicar um problema. */
 export function describeEvidence(evidence: Pick<Evidence, 'resposta_id' | 'observacoes'>, measurements: Measurement[]): { origin: string; text: string; area?: Area; review: boolean } {
   if (evidence.observacoes) return { origin: 'Observação', text: evidence.observacoes.texto, area: evidence.observacoes.area, review: false };
   for (const m of measurements) {
@@ -116,12 +119,12 @@ export const plural = (n: number, one: string, many: string) => `${n} ${n === 1 
 
 const COLUMNS =
   'id, titulo, area, causa, custo_mensal, impacto, esforco, situacao, criado_em, ' +
-  'evidencias(id, resposta_id, observacao_id, criado_em, observacoes(area, texto))';
+  'evidencias(id, resposta_id, observacao_id, criado_em, observacoes(area, texto)), causas_possiveis(id, categoria, texto)';
 const ACTION_COLUMNS = 'id, achado_id, resposta_id, observacao_id, o_que, por_que, responsavel, prazo, situacao, criado_em, observacoes(area, texto)';
 
 export interface Plan {
   findings: Finding[];
-  /** Todas, com ou sem achado. */
+  /** Todas, com ou sem problema. */
   actions: Action[];
 }
 
@@ -132,6 +135,7 @@ export async function loadPlan(diagnosticId: string): Promise<Plan> {
       .select(COLUMNS)
       .eq('diagnostico_id', diagnosticId)
       .order('criado_em', { referencedTable: 'evidencias' })
+      .order('criado_em', { referencedTable: 'causas_possiveis' })
       .returns<Omit<Finding, 'acoes'>[]>(),
     supabase.from('acoes').select(ACTION_COLUMNS).eq('diagnostico_id', diagnosticId).returns<Action[]>(),
   ]);

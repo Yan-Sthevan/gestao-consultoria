@@ -13,7 +13,7 @@ const LOW = [1, 2, 3];
 const HIGH = [4, 5];
 const tone = (q: Quadrant) => (q === 'primeiro' ? 'bg-accent/13' : 'bg-line/50');
 
-/** Vários achados podem ter as mesmas notas: a célula cresce para caber todos. Os nomes ficam na lista ao lado. */
+/** Vários problemas podem ter as mesmas notas: a célula cresce para caber todos. Os nomes ficam na lista ao lado. */
 export function MatrixChart({ items, tall }: { items: Numbered[]; tall?: boolean }) {
   const row = (impact: number, last: boolean, left: Quadrant, right: Quadrant) => (
     <div key={impact} className="contents">

@@ -115,7 +115,7 @@ function FindingsSummary() {
   const next = nextActions(actions);
   return (
     <>
-      <Section title="Principais achados" empty={findings.length ? 'Todos os achados estão resolvidos.' : 'Nenhum achado ainda.'} more={{ label: 'Ver todos os achados', to: `${base}/achados` }}>
+      <Section title="Principais problemas" empty={findings.length ? 'Todos os problemas estão resolvidos.' : 'Nenhum problema ainda.'} more={{ label: 'Ver todos os problemas', to: `${base}/achados` }}>
         {top.map((f) => (
           <Row key={f.id} to={`${base}/achados/${f.id}`}>
             <span className="block font-medium wrap-anywhere">{f.titulo}</span>
@@ -137,7 +137,7 @@ function FindingsSummary() {
           </Row>
         ))}
       </Section>
-      {findingsError && <ErrorText>Os achados e as ações podem estar desatualizados. {findingsError}</ErrorText>}
+      {findingsError && <ErrorText>Os problemas e as ações podem estar desatualizados. {findingsError}</ErrorText>}
     </>
   );
 }
@@ -178,7 +178,7 @@ function FinishDialog({ ref, measurement }: { ref: RefObject<HTMLDialogElement |
     >
       {missing > 0 && <p className="font-medium">{missing === 1 ? 'Falta responder 1 pergunta.' : `Faltam responder ${missing} perguntas.`}</p>}
       <p>As respostas e a nota ficam travadas. Não é possível reabrir.</p>
-      <p>Observações, achados e ações continuam editáveis.</p>
+      <p>Observações, problemas e ações continuam editáveis.</p>
     </ConfirmDialog>
   );
 }

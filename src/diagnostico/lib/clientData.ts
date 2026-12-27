@@ -111,7 +111,7 @@ export async function deleteDiagnostic(diagnostic: Pick<Diagnostic, 'id' | 'clie
 export async function deleteClientData(clientId: string) {
   // Pela pasta, e não pelas observações: leva também fotos de registros que não foram concluídos.
   for (const folder of await listFolder(`${await accountId()}/${clientId}`)) await emptyFolder(folder);
-  // O banco apaga junto medições, respostas, observações, achados e ações.
+  // O banco apaga junto medições, respostas, observações, problemas e ações.
   const { error } = await supabase.from('diagnosticos').delete().eq('cliente_id', clientId);
   if (error) throw error;
 }

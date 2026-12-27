@@ -30,7 +30,7 @@ export interface DiagnosticContext extends Loaded {
   reload: () => void;
   /** `null` enquanto não carregou. Uma falha aqui não impede o uso do Radar. */
   findings: Finding[] | null;
-  /** Todas as ações, com ou sem achado. Carrega junto com os achados. */
+  /** Todas as ações, com ou sem problema. Carrega junto com os problemas. */
   actions: Action[] | null;
   findingsError: string;
   /** Nunca rejeita: a falha aparece em `findingsError`, e a lista anterior continua. */
@@ -157,7 +157,7 @@ function Content({ initial, reload }: { initial: Loaded; reload: () => void }) {
           <AreaHeader area={item} back={`${base}/radar`} context={context} measurement={measurement} />
         ) : (
           <header className="sticky top-0 z-20 flex min-h-15 items-center gap-1 border-b border-line bg-white px-2 py-1.5 md:hidden">
-            <Link to={item ? `${base}/${section}` : company} aria-label={item ? 'Todos os achados' : 'Voltar para a empresa'} className={iconLink}>
+            <Link to={item ? `${base}/${section}` : company} aria-label={item ? 'Todos os problemas' : 'Voltar para a empresa'} className={iconLink}>
               <ArrowLeft size={22} aria-hidden="true" />
             </Link>
             <div className="min-w-0 flex-1">
@@ -245,7 +245,7 @@ const SECTIONS = [
   { label: 'Visão geral', path: '', Icon: LayoutDashboard },
   { label: 'Radar', path: 'radar', also: 'areas', Icon: RadarIcon },
   { label: 'Observações', path: 'observacoes', Icon: NotebookPen },
-  { label: 'Achados', path: 'achados', Icon: Search },
+  { label: 'Problemas', path: 'achados', Icon: Search },
   { label: 'Plano de ação', short: 'Plano', path: 'plano', Icon: ListChecks },
   { label: 'Análises', path: 'analises', Icon: ChartColumn },
 ];

@@ -23,8 +23,8 @@ export function AnalysisPdf({ pages }: { pages: PdfPage[] }) {
       {pages.map((page) => (
         <section key={page.key} className="flex h-[209mm] flex-col overflow-hidden bg-white px-[14mm] pt-[12mm] pb-[9mm] not-last:break-after-page">
           <header className="flex items-end justify-between gap-8 border-b border-ink pb-4">
-            <h1 className="font-serif text-4xl">{page.title}</h1>
-            <p className="max-w-[45%] text-right">
+            <h1 className={`font-serif wrap-anywhere ${page.title.length > 60 ? 'text-2xl' : 'text-4xl'}`}>{page.title}</h1>
+            <p className="max-w-[45%] shrink-0 text-right">
               <span className="line-clamp-2 font-semibold wrap-anywhere">{diagnostic.clientName}</span>
               <span className="text-sm text-muted">
                 Diagnóstico de {formatDate(diagnostic.data)}

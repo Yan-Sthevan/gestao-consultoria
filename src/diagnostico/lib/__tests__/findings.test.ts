@@ -39,7 +39,7 @@ beforeEach(() => {
   results = {};
 });
 
-describe('prioridade dos achados', () => {
+describe('prioridade dos problemas', () => {
   const make = (id: string, impacto: number, esforco: number, situacao: 'aberto' | 'resolvido' = 'aberto', criado_em = '1') => ({ id, impacto, esforco, situacao, criado_em });
   it('maior impacto e, no empate, menor esforço', () => {
     const list = [make('c', 3, 1), make('b', 5, 4), make('a', 5, 2), make('d', 1, 1)];
@@ -80,9 +80,9 @@ describe('evidências', () => {
   });
 });
 
-describe('envio repetido do achado', () => {
+describe('envio repetido do problema', () => {
   const fields = { titulo: 'T', area: 'compras' as const, causa: null, custo_mensal: null, impacto: 1, esforco: 1 };
-  it('iguala o achado já gravado ao que está na tela', async () => {
+  it('iguala o problema já gravado ao que está na tela', async () => {
     results['rpc criar_achado'] = { error: { code: '23505' } };
     results['select evidencias'] = { data: [{ id: 'velha', resposta_id: 'x', observacao_id: null }] };
     await f.createFinding('a', 'd', fields, [{ type: 'observacao', id: 'o' }]);
@@ -96,13 +96,21 @@ describe('envio repetido do achado', () => {
   });
 });
 
-describe('excluir observação ligada a achado', () => {
+it('mensagens do banco falam em problema, sem tocar no título digitado', () => {
+  const text = (message: string) => errorMessage({ code: 'P0001', message });
+  expect(text('Defina a causa do achado antes de criar uma ação.')).toBe('Defina a causa do problema antes de criar uma ação.');
+  expect(text('O achado precisa ter pelo menos uma evidência.')).toBe('O problema precisa ter pelo menos uma evidência.');
+  expect(text('Este achado tem ações. A causa não pode ficar em branco.')).toBe('Este problema tem ações. A causa não pode ficar em branco.');
+  expect(text('Esta é a única evidência do problema “Lixo achado no pátio”.')).toContain('“Lixo achado no pátio”');
+});
+
+describe('excluir observação ligada a problema', () => {
   const observation = { id: 'o', area: 'compras' as const, texto: 'x', criado_em: '', foto_caminho: 'f.jpg' };
   const linked = (n: number) => ({ data: [{ achados: { titulo: 'Estoque', evidencias: Array.from({ length: n }, (_, id) => ({ id })) } }] });
   it('recusa antes de apagar a foto se for a única evidência', async () => {
     results['select evidencias'] = linked(1);
     const error = await deleteObservation(observation).catch((e) => e);
-    expect(errorMessage(error)).toContain('única evidência do achado “Estoque”');
+    expect(errorMessage(error)).toContain('única evidência do problema “Estoque”');
     expect(calls).toEqual([]);
   });
   it('recusa antes de apagar a foto se houver ações', async () => {
@@ -150,7 +158,7 @@ describe('ações de uma origem', () => {
     await expect(f.createAction('a', { type: 'observacao', id: 'o' }, { o_que: 'x' } as never)).rejects.toBeTruthy();
     expect(ops()).toEqual(['insert', 'update', 'delete', 'insert']);
   });
-  it('não mistura resposta, observação e achado', () => {
+  it('não mistura resposta, observação e problema', () => {
     expect(f.actionsOf(list, { type: 'resposta', id: 'q' }).map((a) => a.id)).toEqual(['1']);
     expect(f.actionsOf(list, { type: 'observacao', id: 'q' }).map((a) => a.id)).toEqual(['2']);
     expect(f.actionsOf(null, { type: 'resposta', id: 'q' })).toEqual([]);

@@ -21,7 +21,7 @@ interface Origin {
   text: string;
   /** Sugestão para o "por quê". */
   reason: string;
-  /** O banco exige a causa antes da primeira ação de um achado. */
+  /** O banco exige a causa antes da primeira ação de um problema. */
   needsCause?: boolean;
 }
 
@@ -56,7 +56,7 @@ function Steps({ observations, onSaved, onCancel }: Props & { observations: Obse
       .map((f): Origin => ({
         source: { type: 'achado', id: f.id },
         area: f.area,
-        label: 'Achado',
+        label: 'Problema',
         text: f.titulo,
         reason: f.causa ? `Causa: ${f.causa}`.slice(0, 1000) : '',
         needsCause: !f.causa,
