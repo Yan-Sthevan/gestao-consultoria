@@ -17,7 +17,7 @@ Aprovadas em 27/12/2026. Onde houver diferença, valem sobre `src/diagnostico/CL
 - **Observações:** texto e área obrigatórios, com uma foto opcional. Continuam editáveis depois de concluir o diagnóstico.
 - **Fotos:** reduzidas no aparelho para até 1600 px, sem a localização da original. Abrem por link de 10 minutos.
 - **Status do problema:** Aberto, Em tratamento e Resolvido, mudado só pelo consultor. Resolvidos vão para o fim da lista.
-- **Causa:** pode ficar em branco ao criar o problema, mas é exigida antes da primeira ação do problema.
+- **Causa:** é opcional. Um problema pode ter ações sem nenhuma causa. A causa principal é só um destaque.
 - **Origem da ação:** uma resposta "Não" ou "Parcial", uma observação ou um problema. Registrar o problema é opcional: serve para reunir evidências com a mesma causa. O "por quê" já vem preenchido com a resposta ou observação.
 - **Ação:** "o que fazer" e "por quê" são obrigatórios. Responsável (texto livre) e prazo podem ficar para depois.
 - **Evidências:** todo problema tem pelo menos uma. A observação que for a única evidência de um problema, ou que tiver ações, não pode ser excluída.
@@ -34,7 +34,7 @@ Aprovadas em 27/12/2026. Onde houver diferença, valem sobre `src/diagnostico/CL
 - **Excluir tudo da empresa:** apaga todos os diagnósticos do cliente, com as fotos primeiro, para poder repetir se parar no meio. Exige digitar o nome. Não toca no cliente nem nos orçamentos.
 - **Cópias de segurança:** próprias do Diagnóstico, em `/copias`: uma automática por semana e as feitas na hora, 12 no total. Restaurar só traz de volta o que foi excluído, sem as fotos, e nunca altera o que existe. O arquivo baixado é para guardar fora do app; não há importação.
 - **Exclusão definitiva:** ao excluir os dados de uma empresa, é possível apagá-la também das cópias. O mesmo pode ser feito depois, na tela de cópias.
-- **Nova ação no plano:** pode ser criada direto no Plano de ação, sempre escolhendo a origem na própria tela. Problemas resolvidos não aparecem, e os sem causa aparecem bloqueados.
+- **Nova ação no plano:** pode ser criada direto no Plano de ação, sempre escolhendo a origem na própria tela. Problemas resolvidos não aparecem. Em um problema, dá para indicar também a causa.
 - **Plano de ação:** abas A fazer, Em andamento e Concluídas. O círculo conclui ou reabre com um toque (reabrir volta para A fazer) e a linha abre os detalhes. Links de ação vindos de outras telas abrem a ação já aberta.
 - **Botões de resposta:** Sim, Parcial, Não e N/A em uma linha, com verde, amarelo e vermelho claros e borda. Não usar cores cheias.
 - **Nome:** a página se chama "YB Consultoria", em `/consultoria`. No menu da gestão é "Central da consultoria", para não confundir com "Consultorias", que são os contratos. A pasta do código continua `src/diagnostico`.
@@ -42,5 +42,6 @@ Aprovadas em 27/12/2026. Onde houver diferença, valem sobre `src/diagnostico/CL
 - **PDF das análises:** feito pela impressão do navegador, em A4 deitado, com um gráfico por página. Listas longas continuam na página seguinte. Só entra gráfico que tem dados.
 - **Problema:** era "achado" e mudou por ser confuso. Troca só na tela, nos avisos e no arquivo exportado; no banco e nos endereços, continua `achados`.
 - **Ishikawa:** cada problema pode ter até 5 causas possíveis, de 120 letras, em cada uma das seis categorias. "Usar como causa principal" copia o texto para o campo da causa, com confirmação se já houver outra. Editar a causa possível depois não muda a principal.
+- **Ação de uma causa:** cada causa possível pode gerar várias ações, com o "por quê" já preenchido. A ligação pode ser trocada ao editar a ação. Excluir a causa mantém as ações no problema.
 - **Diagrama:** aparece no computador e no PDF. No celular, as causas aparecem em lista, porque o desenho ficaria ilegível.
 - **Sugestão de ações por IA:** planejada, mas adiada a pedido. Não construir ainda.

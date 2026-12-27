@@ -28,10 +28,13 @@ export interface ActionFields {
   responsavel: string | null;
   prazo: string | null;
   situacao: ActionStatus;
+  /** Causa possível de onde veio. Só em ações de um problema. */
+  causa_id?: string | null;
 }
 export interface Action extends ActionFields {
   id: string;
   achado_id: string | null;
+  causa_id: string | null;
   resposta_id: string | null;
   observacao_id: string | null;
   observacoes: Evidence['observacoes'];
@@ -103,6 +106,9 @@ export const findingsOf = (findings: Finding[] | null, source: Source): Finding[
 export const actionsOf = (actions: Action[] | null, source: Source): Action[] =>
   actions?.filter((a) => !a.achado_id && sameSource(sourceOf(a), source)) ?? [];
 
+/** Causa possível de onde a ação veio, se houver. */
+export const causeOf = (action: Pick<Action, 'causa_id'>, finding?: Pick<Finding, 'causas_possiveis'>) => finding?.causas_possiveis.find((c) => c.id === action.causa_id);
+
 /** Texto da evidência, ou da origem de uma ação sem problema. `review`: a resposta deixou de indicar um problema. */
 export function describeEvidence(evidence: Pick<Evidence, 'resposta_id' | 'observacoes'>, measurements: Measurement[]): { origin: string; text: string; area?: Area; review: boolean } {
   if (evidence.observacoes) return { origin: 'Observação', text: evidence.observacoes.texto, area: evidence.observacoes.area, review: false };
@@ -120,7 +126,7 @@ export const plural = (n: number, one: string, many: string) => `${n} ${n === 1 
 const COLUMNS =
   'id, titulo, area, causa, custo_mensal, impacto, esforco, situacao, criado_em, ' +
   'evidencias(id, resposta_id, observacao_id, criado_em, observacoes(area, texto)), causas_possiveis(id, categoria, texto)';
-const ACTION_COLUMNS = 'id, achado_id, resposta_id, observacao_id, o_que, por_que, responsavel, prazo, situacao, criado_em, observacoes(area, texto)';
+const ACTION_COLUMNS = 'id, achado_id, causa_id, resposta_id, observacao_id, o_que, por_que, responsavel, prazo, situacao, criado_em, observacoes(area, texto)';
 
 export interface Plan {
   findings: Finding[];

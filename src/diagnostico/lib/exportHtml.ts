@@ -2,7 +2,7 @@ import { CATEGORY_IDS, CAUSE_CATEGORIES, causesOf } from './causes';
 import type { ClientData, DiagnosticData } from './clientData';
 import { formatDate, formatDateTime } from './dates';
 import { diagnosticName, STATUSES, statusOf, TYPES } from './diagnostics';
-import { ACTION_STATUSES, describeEvidence, FINDING_STATUSES, type Action } from './findings';
+import { ACTION_STATUSES, causeOf, describeEvidence, FINDING_STATUSES, type Action } from './findings';
 import { measurementResult, type Measurement } from './measurements';
 import { formatMoney } from './money';
 import { ANSWERS, AREAS, formatGrade, level, LEVELS } from './radar';
@@ -32,8 +32,8 @@ function measurementHtml(m: Measurement, weight: number) {
 <p>Nota geral: <strong>${gradeText(result.overall)}</strong></p>${areas.join('')}`;
 }
 
-const actionHtml = (a: Action, origin = '') =>
-  `<li><span class="t">${e(a.o_que)}</span><p class="t m">Por quê: ${e(a.por_que)}</p>${origin && `<p class="t m">Origem: ${e(origin)}</p>`}<p class="m">${e(a.responsavel ?? 'Sem responsável')} · ${a.prazo ? formatDate(a.prazo) : 'Sem prazo'} · ${ACTION_STATUSES[a.situacao]}</p></li>`;
+const actionHtml = (a: Action, source = '') =>
+  `<li><span class="t">${e(a.o_que)}</span><p class="t m">Por quê: ${e(a.por_que)}</p>${source && `<p class="t m">${e(source)}</p>`}<p class="m">${e(a.responsavel ?? 'Sem responsável')} · ${a.prazo ? formatDate(a.prazo) : 'Sem prazo'} · ${ACTION_STATUSES[a.situacao]}</p></li>`;
 
 function diagnosticHtml({ diagnostic, measurements, observations, findings, actions: all }: DiagnosticData, photos: Record<string, string>) {
   const observationHtml = observations.map((o) => {
@@ -46,17 +46,20 @@ function diagnosticHtml({ diagnostic, measurements, observations, findings, acti
   });
   const findingHtml = findings.map((f) => {
     const evidence = f.evidencias.map((x) => describeEvidence(x, measurements)).map((x) => `<li><span class="t">${e(x.text)}</span> <span class="m">${e(x.origin)}</span></li>`);
-    const actions = f.acoes.map((a) => actionHtml(a));
+    const actions = f.acoes.map((a) => {
+      const cause = causeOf(a, f);
+      return actionHtml(a, cause && `Causa: ${cause.texto}`);
+    });
     const causes = CATEGORY_IDS.flatMap((id) => causesOf(f.causas_possiveis, id).map((c) => `<li>${CAUSE_CATEGORIES[id]}: <span class="t">${e(c.texto)}</span></li>`));
     return `<article><p><strong class="t">${e(f.titulo)}</strong></p><p class="m">${AREAS[f.area]} · Impacto ${f.impacto} · Esforço ${f.esforco} · ${FINDING_STATUSES[f.situacao]}</p>
-<p class="t">Causa principal: ${e(f.causa ?? 'Ainda não definida')}</p>${f.custo_mensal === null ? '' : `<p>Custo mensal do problema: ${formatMoney(f.custo_mensal)}</p>`}
+${f.causa ? `<p class="t">Causa principal: ${e(f.causa)}</p>` : ''}${f.custo_mensal === null ? '' : `<p>Custo mensal do problema: ${formatMoney(f.custo_mensal)}</p>`}
 <p>Evidências</p><ul>${evidence.join('')}</ul>${causes.length ? `<p>Causas possíveis</p><ul>${causes.join('')}</ul>` : ''}${actions.length ? `<p>Ações</p><ul>${actions.join('')}</ul>` : '<p>Sem ações</p>'}</article>`;
   });
   const direct = all
     .filter((a) => !a.achado_id)
     .map((a) => {
       const { origin, text } = describeEvidence(a, measurements);
-      return actionHtml(a, `${origin}. ${text}`);
+      return actionHtml(a, `Origem: ${origin}. ${text}`);
     });
   return [
     `<h2>${e(diagnosticName(diagnostic, measurements[0]))}</h2><p>${TYPES[diagnostic.tipo].label} · ${formatDate(diagnostic.data)} · ${STATUSES[statusOf(measurements[0])]}</p>`,

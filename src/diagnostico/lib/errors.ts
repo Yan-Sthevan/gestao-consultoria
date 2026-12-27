@@ -17,6 +17,6 @@ export function errorMessage(error: unknown): string {
   if (code === 'P0001')
     return message
       .replace('Esta medição já foi concluída e não pode ser alterada.', 'Este diagnóstico já foi concluído, e as respostas não podem mudar.')
-      .replace(/^(O|Este) achado |(causa do|ou de um) achado/, (text) => text.replace('achado', 'problema'));
+      .replace(/^O achado |ou de um achado/, (text) => text.replace('achado', 'problema'));
   return 'Não foi possível concluir. Tente de novo.';
 }

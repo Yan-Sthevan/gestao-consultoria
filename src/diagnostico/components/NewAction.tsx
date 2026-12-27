@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { actionsOf, plural, type Action, type ActionOrigin, type ActionStatus } from '../lib/findings';
+import { actionsOf, plural, type Action, type ActionOrigin, type ActionStatus, type Finding } from '../lib/findings';
 import { listObservations, type Observation } from '../lib/observations';
 import { AREA_IDS, AREAS, type Area } from '../lib/radar';
 import { useLoad } from '../lib/useLoad';
@@ -19,10 +19,9 @@ interface Origin {
   area: Area;
   label: string;
   text: string;
-  /** Sugestão para o "por quê". */
-  reason: string;
-  /** O banco exige a causa antes da primeira ação de um problema. */
-  needsCause?: boolean;
+  /** Sugestão para o "por quê". Em um problema, ela vem da causa. */
+  reason?: string;
+  finding?: Finding;
 }
 
 /** Cria uma ação sem sair do plano: primeiro a origem, depois o formulário. */
@@ -58,8 +57,7 @@ function Steps({ observations, onSaved, onCancel }: Props & { observations: Obse
         area: f.area,
         label: 'Problema',
         text: f.titulo,
-        reason: f.causa ? `Causa: ${f.causa}`.slice(0, 1000) : '',
-        needsCause: !f.causa,
+        finding: f,
       })),
     ...useEvidenceOptions(observations).map((o): Origin => ({
       source: o.source,
@@ -98,6 +96,7 @@ function Steps({ observations, onSaved, onCancel }: Props & { observations: Obse
           <ActionForm
             plain
             origin={chosen.source}
+            finding={chosen.finding}
             reason={chosen.reason}
             blocked={saving ? 'Aguarde: a resposta ainda está sendo salva.' : undefined}
             onSaved={onSaved}
@@ -147,15 +146,13 @@ function OriginPicker({ origins, actions, onPick, onCancel }: PickerProps) {
                 <li key={o.source.type + o.source.id}>
                   <button
                     type="button"
-                    disabled={o.needsCause}
-                    className="min-h-11 w-full px-3 py-2.5 text-left enabled:hover:bg-bg disabled:bg-paper"
+                    className="min-h-11 w-full px-3 py-2.5 text-left hover:bg-bg"
                     onClick={() => onPick(o)}
                   >
                     <span className="line-clamp-3 wrap-anywhere">{o.text}</span>
                     <span className="text-sm text-muted">
                       {AREAS[o.area]} · {o.label}
                       {existing > 0 && ` · já tem ${plural(existing, 'ação', 'ações')}`}
-                      {o.needsCause && ' · defina a causa antes'}
                     </span>
                   </button>
                 </li>

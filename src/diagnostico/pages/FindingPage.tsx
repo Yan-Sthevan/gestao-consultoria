@@ -76,7 +76,7 @@ function Content({ finding, list }: { finding: Finding; list: string }) {
       <CauseSection finding={finding} />
       <div className="grid items-start gap-4 lg:grid-cols-2">
         <EvidenceSection finding={finding} />
-        <ActionSection finding={finding} onDefineCause={() => setEditing(true)} />
+        <ActionSection finding={finding} />
       </div>
     </>
   );
@@ -105,11 +105,13 @@ function Summary({ finding, list, onEdit }: { finding: Finding; list: string; on
           </button>
         </MoreMenu>
       </div>
-      <dl className="flex flex-col gap-3">
-        <div>
-          <dt className="font-medium">Causa principal</dt>
-          <dd className="whitespace-pre-wrap wrap-anywhere">{finding.causa ?? <span className="text-muted">Ainda não definida</span>}</dd>
-        </div>
+      <dl className="flex flex-col gap-3 empty:hidden">
+        {finding.causa && (
+          <div>
+            <dt className="font-medium">Causa principal</dt>
+            <dd className="whitespace-pre-wrap wrap-anywhere">{finding.causa}</dd>
+          </div>
+        )}
         {finding.custo_mensal !== null && (
           <div>
             <dt className="font-medium">Custo mensal do problema</dt>
@@ -247,14 +249,13 @@ function AddEvidenceForm({ finding, observations, onClose }: { finding: Finding;
   );
 }
 
-function ActionSection({ finding, onDefineCause }: { finding: Finding; onDefineCause: () => void }) {
+function ActionSection({ finding }: { finding: Finding }) {
   const { reloadFindings } = useDiagnostic();
   const [adding, setAdding] = useState(false);
   return (
     <Panel
       title={finding.acoes.length ? plural(finding.acoes.length, 'ação', 'ações') : 'Ações'}
       action={
-        finding.causa &&
         !adding && (
           <button type="button" className={textAction} onClick={() => setAdding(true)}>
             <Plus size={18} aria-hidden="true" />
@@ -268,6 +269,7 @@ function ActionSection({ finding, onDefineCause }: { finding: Finding; onDefineC
           <ActionForm
             plain
             origin={{ type: 'achado', id: finding.id }}
+            finding={finding}
             onCancel={() => setAdding(false)}
             onSaved={async () => {
               await reloadFindings();
@@ -286,21 +288,7 @@ function ActionSection({ finding, onDefineCause }: { finding: Finding; onDefineC
         </ul>
       )}
       {!finding.acoes.length && !adding && (
-        <div className="flex flex-col items-start gap-3 px-4 pb-4">
-          <p className="text-muted">{finding.causa ? 'Nenhuma ação ainda.' : 'Defina a causa antes de criar a primeira ação.'}</p>
-          {!finding.causa && (
-            <button
-              type="button"
-              className={secondaryButton}
-              onClick={() => {
-                onDefineCause();
-                window.scrollTo(0, 0);
-              }}
-            >
-              Definir causa
-            </button>
-          )}
-        </div>
+        <p className="px-4 pb-4 text-muted">Nenhuma ação ainda.</p>
       )}
     </Panel>
   );

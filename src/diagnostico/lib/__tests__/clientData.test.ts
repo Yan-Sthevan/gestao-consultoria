@@ -93,7 +93,7 @@ describe('exportação', () => {
           { area: 'compras', texto: '<script>alert(1)</script>', criado_em: '2026-12-27T12:00:00Z', foto_caminho: 'ok.jpg' },
           { area: 'compras', texto: 'Sem a foto', criado_em: '2026-12-27T12:00:00Z', foto_caminho: 'falhou.jpg' },
         ],
-        findings: [finding('a', 5, 'aberto', [action('1', '2026-05-01')])],
+        findings: [finding('a', 5, 'aberto', [{ ...action('1', '2026-05-01'), causa_id: 'k' }])],
         actions: [action('1', '2026-05-01'), { ...action('2', null), achado_id: null, resposta_id: 'q' }],
       },
     ],
@@ -113,6 +113,10 @@ describe('exportação', () => {
     expect(html.split('Ação 1').length).toBe(2);
   });
   it('traz as causas possíveis com a categoria', () => expect(html).toContain('Método: <span class="t">Sem &lt;i&gt;contagem&lt;/i&gt;</span>'));
+  it('traz a causa da ação e omite a causa principal vazia', () => {
+    expect(html).toContain('<p class="t m">Causa: Sem &lt;i&gt;contagem&lt;/i&gt;</p>');
+    expect(html).not.toContain('Causa principal');
+  });
   it('dá nome seguro ao arquivo', () => {
     expect(exportFileName('Padaria São João / Matriz', '2026-12-27')).toBe('diagnostico-padaria-sao-joao-matriz-2026-12-27.html');
     expect(exportFileName('***', '2026-12-27')).toBe('diagnostico-cliente-2026-12-27.html');
