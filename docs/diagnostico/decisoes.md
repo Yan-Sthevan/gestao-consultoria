@@ -29,4 +29,5 @@ Aprovadas em 27/12/2026. Onde houver diferença, valem sobre `src/diagnostico/CL
 - **Evolução:** um ponto por diagnóstico com nota, até os 8 mais recentes. Área sem nota não tem ponto. Os abertos entram, marcados como em andamento.
 - **Nome:** sugerido pelo mês, como "Dezembro de 2026", e editável só ao criar.
 - **Exportar:** um arquivo HTML por cliente, com as fotos dentro. Se alguma foto não baixar, o arquivo e a tela avisam.
-- **Excluir:** apaga todos os diagnósticos do cliente, com as fotos primeiro, para poder repetir se parar no meio. Exige digitar o nome. Não toca no cliente nem nos orçamentos.
+- **Excluir um diagnóstico:** na Visão geral, também nos concluídos. A confirmação informa o que será apagado. Os outros da empresa não são afetados.
+- **Excluir tudo da empresa:** apaga todos os diagnósticos do cliente, com as fotos primeiro, para poder repetir se parar no meio. Exige digitar o nome. Não toca no cliente nem nos orçamentos.

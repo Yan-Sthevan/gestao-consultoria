@@ -1,6 +1,7 @@
 import { useRef, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { ConfirmDialog } from '../components/ConfirmDialog';
+import { DeleteDiagnostic } from '../components/DeleteDiagnostic';
 import { Badge, ErrorText, LevelBadge, LoadError, Loading, primaryButton, StatusBadge } from '../components/ui';
 import { formatDate, today } from '../lib/dates';
 import { finishDiagnostic, statusOf } from '../lib/diagnostics';
@@ -23,6 +24,7 @@ export function Overview() {
       <Grades />
       <FindingsSummary />
       {measurement?.situacao === 'em_andamento' && <FinishButton measurement={measurement} />}
+      <DeleteDiagnostic />
     </div>
   );
 }

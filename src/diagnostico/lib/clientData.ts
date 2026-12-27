@@ -37,7 +37,7 @@ export async function loadClientData(clientId: string): Promise<ClientData | nul
   return { clientId, clientName: rows[0].clientName, diagnostics };
 }
 
-export const countClientData = ({ diagnostics }: ClientData) => ({
+export const countClientData = ({ diagnostics }: Pick<ClientData, 'diagnostics'>) => ({
   diagnostics: diagnostics.length,
   observations: diagnostics.reduce((n, d) => n + d.observations.length, 0),
   photos: photoPaths(diagnostics).length,
@@ -92,15 +92,26 @@ async function emptyFolder(path: string) {
   }
 }
 
+async function accountId() {
+  const { data } = await supabase.auth.getSession();
+  if (!data.session) throw new Error('Sessão encerrada.');
+  return data.session.user.id;
+}
+
+/** Apaga só este diagnóstico, na mesma ordem: primeiro as fotos da pasta dele. */
+export async function deleteDiagnostic(diagnostic: Pick<Diagnostic, 'id' | 'cliente_id'>) {
+  await emptyFolder(`${await accountId()}/${diagnostic.cliente_id}/${diagnostic.id}`);
+  const { error } = await supabase.from('diagnosticos').delete().eq('id', diagnostic.id);
+  if (error) throw error;
+}
+
 /**
  * Apaga todos os diagnósticos do cliente. Não toca no cliente nem nos orçamentos.
  * As fotos saem antes: se parar no meio, os diagnósticos continuam na lista e dá para repetir.
  */
 export async function deleteClientData(clientId: string) {
-  const { data } = await supabase.auth.getSession();
-  if (!data.session) throw new Error('Sessão encerrada.');
   // Pela pasta, e não pelas observações: leva também fotos de registros que não foram concluídos.
-  for (const folder of await listFolder(`${data.session.user.id}/${clientId}`)) await emptyFolder(folder);
+  for (const folder of await listFolder(`${await accountId()}/${clientId}`)) await emptyFolder(folder);
   // O banco apaga junto medições, respostas, observações, achados e ações.
   const { error } = await supabase.from('diagnosticos').delete().eq('cliente_id', clientId);
   if (error) throw error;

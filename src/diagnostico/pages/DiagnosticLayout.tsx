@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, Outlet, useLocation, useOutletContext, useParams } from 'react-router-dom';
 import { LoadError, Loading } from '../components/ui';
 import { formatDate } from '../lib/dates';
-import { diagnosticName, getDiagnostic, TYPES, type Diagnostic } from '../lib/diagnostics';
+import { getDiagnostic, TYPES, type Diagnostic } from '../lib/diagnostics';
 import { errorMessage } from '../lib/errors';
 import { listFindings, type Finding } from '../lib/findings';
 import { listMeasurements, saveAnswer, saveConsultantGrade, type Measurement } from '../lib/measurements';
@@ -113,7 +113,7 @@ function Content({ initial, reload }: { initial: Loaded; reload: () => void }) {
       <BackLink to={`/empresas/${encodeURIComponent(diagnostic.cliente_id)}`}>Voltar para a empresa</BackLink>
       <h1 className="font-serif text-3xl wrap-anywhere">{diagnostic.clientName}</h1>
       <p className="mb-5 text-muted wrap-anywhere">
-        {measurement && `${diagnosticName(diagnostic, measurement)} · `}
+        {measurement && measurement.nome !== TYPES[diagnostic.tipo].label && `${measurement.nome} · `}
         {TYPES[diagnostic.tipo].label} · {formatDate(diagnostic.data)}
         {diagnostic.clientMissing && ' · Cliente excluído na Gestão'}
       </p>
