@@ -2,7 +2,7 @@ import { useCallback, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { EvidencePicker, useEvidenceOptions } from '../components/EvidencePicker';
 import { FindingForm } from '../components/FindingForm';
-import { LoadError, Loading } from '../components/ui';
+import { LoadError, Loading, PageTitle } from '../components/ui';
 import { createFinding, sameSource, type Source } from '../lib/findings';
 import { listObservations, type Observation } from '../lib/observations';
 import { useLoad } from '../lib/useLoad';
@@ -13,8 +13,8 @@ export function NewFinding() {
   const { diagnostic } = useDiagnostic();
   const { state, retry } = useLoad(useCallback(() => listObservations(diagnostic.id), [diagnostic.id]));
   return (
-    <div className="flex flex-col gap-4">
-      <h2 className="font-serif text-2xl">Novo achado</h2>
+    <div className="flex max-w-2xl flex-col gap-4">
+      <PageTitle title="Novo achado" />
       {state.status === 'loading' && <Loading />}
       {state.status === 'error' && <LoadError message={state.message} retry={retry} />}
       {state.status === 'ready' && <Form observations={state.data} />}

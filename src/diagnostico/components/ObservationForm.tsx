@@ -1,3 +1,4 @@
+import { Camera, Image } from 'lucide-react';
 import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
 import { errorMessage } from '../lib/errors';
 import { createObservation, removePhoto, updateObservation, uploadPhoto, type Observation } from '../lib/observations';
@@ -5,7 +6,7 @@ import { preparePhoto } from '../lib/photo';
 import { AREA_IDS, AREAS, type Area } from '../lib/radar';
 import { useUnsavedWarning } from '../lib/useUnsavedWarning';
 import { useDiagnostic } from '../pages/DiagnosticLayout';
-import { ErrorText, field, primaryButton, secondaryButton } from './ui';
+import { ErrorText, field, panel, primaryButton, secondaryButton } from './ui';
 
 interface NewPhoto {
   id: string;
@@ -21,9 +22,11 @@ interface Props {
   initialArea?: Area;
   onSaved: (area: Area) => void;
   onCancel?: () => void;
+  /** Sem moldura, para ficar dentro de uma lista. */
+  plain?: boolean;
 }
 
-export function ObservationForm({ observation, photoUrl, initialArea, onSaved, onCancel }: Props) {
+export function ObservationForm({ observation, photoUrl, initialArea, onSaved, onCancel, plain }: Props) {
   const { diagnostic } = useDiagnostic();
   // Fixo durante a vida do formulário: repetir o envio não duplica.
   const [id] = useState(() => observation?.id ?? crypto.randomUUID());
@@ -80,7 +83,7 @@ export function ObservationForm({ observation, photoUrl, initialArea, onSaved, o
   };
 
   return (
-    <form className="flex flex-col gap-4 rounded-2xl border border-line bg-white p-4" onSubmit={submit}>
+    <form className={`flex flex-col gap-4 p-4 ${plain ? '' : panel}`} onSubmit={submit}>
       <label className="flex flex-col gap-1.5 font-medium">
         O que você observou?
         <textarea className={`${field} py-2.5 font-normal`} rows={3} required maxLength={4000} value={text} onChange={(e) => setText(e.target.value)} />
@@ -113,7 +116,7 @@ export function ObservationForm({ observation, photoUrl, initialArea, onSaved, o
           </button>
         </div>
       ) : (
-        <div className="flex flex-wrap gap-3">
+        <div className="grid grid-cols-2 gap-2">
           <PhotoButton label="Tirar foto" camera disabled={busy || preparing} onChange={choosePhoto} />
           <PhotoButton label="Galeria" disabled={busy || preparing} onChange={choosePhoto} />
         </div>
@@ -122,7 +125,7 @@ export function ObservationForm({ observation, photoUrl, initialArea, onSaved, o
       {error && <ErrorText>{error}</ErrorText>}
 
       <div className="flex flex-wrap gap-3">
-        <button className={primaryButton} disabled={busy || preparing}>
+        <button className={`${primaryButton} ${onCancel ? '' : 'w-full'}`} disabled={busy || preparing}>
           {busy ? 'Salvando…' : observation ? 'Salvar' : 'Registrar'}
         </button>
         {onCancel && (
@@ -137,7 +140,8 @@ export function ObservationForm({ observation, photoUrl, initialArea, onSaved, o
 
 /** Dois botões porque, em muitos celulares, um campo só abre a galeria sem oferecer a câmera. */
 const PhotoButton = ({ label, camera, disabled, onChange }: { label: string; camera?: boolean; disabled: boolean; onChange: (e: ChangeEvent<HTMLInputElement>) => void }) => (
-  <label className={`${secondaryButton} cursor-pointer has-disabled:opacity-60 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent`}>
+  <label className={`${secondaryButton} cursor-pointer gap-2 px-3 has-disabled:opacity-60 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent`}>
+    {camera ? <Camera size={18} aria-hidden="true" /> : <Image size={18} aria-hidden="true" />}
     {label}
     <input type="file" accept="image/*" capture={camera ? 'environment' : undefined} className="sr-only" disabled={disabled} onChange={onChange} />
   </label>

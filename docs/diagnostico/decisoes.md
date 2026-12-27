@@ -30,7 +30,11 @@ Aprovadas em 27/12/2026. Onde houver diferença, valem sobre `src/diagnostico/CL
 - **Evolução:** um ponto por diagnóstico com nota, até os 8 mais recentes. Área sem nota não tem ponto. Os abertos entram, marcados como em andamento.
 - **Nome:** sugerido pelo mês, como "Dezembro de 2026", e editável só ao criar.
 - **Exportar:** um arquivo HTML por cliente, com as fotos dentro. Se alguma foto não baixar, o arquivo e a tela avisam.
-- **Excluir um diagnóstico:** na Visão geral, também nos concluídos. A confirmação informa o que será apagado. Os outros da empresa não são afetados.
+- **Excluir um diagnóstico:** no menu "⋯" do diagnóstico, também nos concluídos. A confirmação informa o que será apagado. Os outros da empresa não são afetados.
 - **Excluir tudo da empresa:** apaga todos os diagnósticos do cliente, com as fotos primeiro, para poder repetir se parar no meio. Exige digitar o nome. Não toca no cliente nem nos orçamentos.
 - **Cópias de segurança:** próprias do Diagnóstico, em `/copias`: uma automática por semana e as feitas na hora, 12 no total. Restaurar só traz de volta o que foi excluído, sem as fotos, e nunca altera o que existe. O arquivo baixado é para guardar fora do app; não há importação.
 - **Exclusão definitiva:** ao excluir os dados de uma empresa, é possível apagá-la também das cópias. O mesmo pode ser feito depois, na tela de cópias.
+- **Nova ação no plano:** pode ser criada direto no Plano de ação, sempre escolhendo a origem na própria tela. Achados resolvidos não aparecem, e os sem causa aparecem bloqueados.
+- **Plano de ação:** abas A fazer, Em andamento e Concluídas. O círculo conclui ou reabre com um toque (reabrir volta para A fazer) e a linha abre os detalhes. Links de ação vindos de outras telas abrem a ação já aberta.
+- **Botões de resposta:** Sim, Parcial, Não e N/A em uma linha, com verde, amarelo e vermelho claros e borda. Não usar cores cheias.
+- **Sugestão de ações por IA:** planejada, mas adiada a pedido. Não construir ainda.

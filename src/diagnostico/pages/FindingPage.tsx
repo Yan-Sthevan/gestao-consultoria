@@ -1,12 +1,14 @@
+import { Plus } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ActionCard } from '../components/ActionCard';
+import { useNavigate, useParams } from 'react-router-dom';
+import { ActionRow } from '../components/ActionRow';
 import { ActionForm } from '../components/ActionForm';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { EvidencePicker, useEvidenceOptions } from '../components/EvidencePicker';
 import { FindingForm } from '../components/FindingForm';
+import { menuItem, MoreMenu } from '../components/MoreMenu';
 import { StatusSelect } from '../components/StatusSelect';
-import { dangerLink, ErrorText, LoadError, Loading, primaryButton, secondaryButton } from '../components/ui';
+import { BackLink, dangerLink, ErrorText, LoadError, Loading, Panel, panel, primaryButton, secondaryButton, textAction } from '../components/ui';
 import { errorMessage } from '../lib/errors';
 import {
   addEvidence,
@@ -40,10 +42,11 @@ export function FindingPage() {
   if (!finding && findingsError) return <LoadError message={findingsError} retry={reloadFindings} />;
   if (!findings) return <Loading />;
   return (
-    <div className="flex flex-col gap-6">
-      <Link to={list} className="flex min-h-11 items-center self-start text-accent-ink underline">
-        Todos os achados
-      </Link>
+    <div className="flex flex-col gap-4">
+      {/* No celular, a seta do topo já volta para a lista. */}
+      <div className="hidden md:block">
+        <BackLink to={list}>Todos os achados</BackLink>
+      </div>
       {finding && findingsError && <ErrorText>Os dados podem estar desatualizados. {findingsError}</ErrorText>}
       {finding ? <Content key={finding.id} finding={finding} list={list} /> : <h2 className="font-serif text-2xl">Achado não encontrado</h2>}
     </div>
@@ -69,8 +72,10 @@ function Content({ finding, list }: { finding: Finding; list: string }) {
       ) : (
         <Summary finding={finding} list={list} onEdit={() => setEditing(true)} />
       )}
-      <EvidenceSection finding={finding} />
-      <ActionSection finding={finding} onDefineCause={() => setEditing(true)} />
+      <div className="grid items-start gap-4 lg:grid-cols-2">
+        <EvidenceSection finding={finding} />
+        <ActionSection finding={finding} onDefineCause={() => setEditing(true)} />
+      </div>
     </>
   );
 }
@@ -81,12 +86,22 @@ function Summary({ finding, list, onEdit }: { finding: Finding; list: string; on
   const removal = useRef<HTMLDialogElement>(null);
   const actions = finding.acoes.length;
   return (
-    <section className="flex flex-col gap-4 rounded-2xl border border-line bg-white p-4">
-      <div>
-        <h2 className="font-serif text-2xl wrap-anywhere">{finding.titulo}</h2>
-        <p className="mt-1 text-muted">
-          {AREAS[finding.area]} · Impacto {finding.impacto} · Esforço {finding.esforco}
-        </p>
+    <section className={`flex flex-col gap-4 p-4 ${panel}`}>
+      <div className="flex items-start gap-2">
+        <div className="min-w-0 flex-1">
+          <h2 className="font-serif text-2xl wrap-anywhere md:text-3xl">{finding.titulo}</h2>
+          <p className="mt-1 text-muted">
+            {AREAS[finding.area]} · Impacto {finding.impacto} · Esforço {finding.esforco}
+          </p>
+        </div>
+        <MoreMenu>
+          <button type="button" className={menuItem} onClick={onEdit}>
+            Editar achado
+          </button>
+          <button type="button" className={`${menuItem} text-bad`} onClick={() => removal.current?.showModal()}>
+            Excluir achado
+          </button>
+        </MoreMenu>
       </div>
       <dl className="flex flex-col gap-3">
         <div>
@@ -110,14 +125,6 @@ function Summary({ finding, list, onEdit }: { finding: Finding; list: string; on
           await reloadFindings();
         }}
       />
-      <div className="flex flex-wrap gap-x-1">
-        <button type="button" className={secondaryButton} onClick={onEdit}>
-          Editar achado
-        </button>
-        <button type="button" className={dangerLink} onClick={() => removal.current?.showModal()}>
-          Excluir achado
-        </button>
-      </div>
       <ConfirmDialog
         ref={removal}
         title="Excluir achado?"
@@ -155,13 +162,23 @@ function EvidenceSection({ finding }: { finding: Finding }) {
   };
 
   return (
-    <section className="flex flex-col gap-3">
-      <h3 className="font-serif text-xl">Evidências</h3>
-      <ul className="flex flex-col gap-2">
+    <Panel
+      title="Evidências"
+      action={
+        !adding && (
+          <button type="button" className={textAction} onClick={() => setAdding(true)}>
+            <Plus size={18} aria-hidden="true" />
+            Incluir evidência
+          </button>
+        )
+      }
+    >
+      {adding && <AddEvidence finding={finding} onClose={() => setAdding(false)} />}
+      <ul className="divide-y divide-line border-t border-line">
         {finding.evidencias.map((e) => {
           const { origin, text, area, review } = describeEvidence(e, measurements);
           return (
-            <li key={e.id} className="rounded-2xl border border-line bg-white p-4">
+            <li key={e.id} className="px-4 py-3">
               <p className="whitespace-pre-wrap wrap-anywhere">{text}</p>
               <p className="mt-1 text-sm text-muted">
                 {area && `${AREAS[area]} · `}
@@ -178,14 +195,7 @@ function EvidenceSection({ finding }: { finding: Finding }) {
         })}
       </ul>
       {error && <ErrorText>{error}</ErrorText>}
-      {adding ? (
-        <AddEvidence finding={finding} onClose={() => setAdding(false)} />
-      ) : (
-        <button type="button" className={`${secondaryButton} self-start`} onClick={() => setAdding(true)}>
-          Incluir evidência
-        </button>
-      )}
-    </section>
+    </Panel>
   );
 }
 
@@ -218,7 +228,7 @@ function AddEvidenceForm({ finding, observations, onClose }: { finding: Finding;
   };
 
   return (
-    <div className="flex flex-col gap-4 rounded-2xl border border-line bg-white p-4">
+    <div className="flex flex-col gap-4 border-t border-line p-4">
       <EvidencePicker options={options} selected={selected} onChange={setSelected} />
       {error && <ErrorText>{error}</ErrorText>}
       <div className="flex flex-wrap gap-3">
@@ -239,39 +249,57 @@ function ActionSection({ finding, onDefineCause }: { finding: Finding; onDefineC
   const { reloadFindings } = useDiagnostic();
   const [adding, setAdding] = useState(false);
   return (
-    <section className="flex flex-col gap-3">
-      <h3 className="font-serif text-xl">{finding.acoes.length ? plural(finding.acoes.length, 'ação', 'ações') : 'Ações'}</h3>
-      {finding.acoes.map((a) => (
-        <ActionCard key={a.id} action={a} />
-      ))}
-      {adding ? (
-        <ActionForm
-          origin={{ type: 'achado', id: finding.id }}
-          onCancel={() => setAdding(false)}
-          onSaved={async () => {
-            await reloadFindings();
-            setAdding(false);
-          }}
-        />
-      ) : finding.causa ? (
-        <button type="button" className={`${primaryButton} self-start`} onClick={() => setAdding(true)}>
-          Nova ação
-        </button>
-      ) : (
-        <>
-          <p>Defina a causa antes de criar a primeira ação.</p>
-          <button
-            type="button"
-            className={`${secondaryButton} self-start`}
-            onClick={() => {
-              onDefineCause();
-              window.scrollTo(0, 0);
-            }}
-          >
-            Definir causa
+    <Panel
+      title={finding.acoes.length ? plural(finding.acoes.length, 'ação', 'ações') : 'Ações'}
+      action={
+        finding.causa &&
+        !adding && (
+          <button type="button" className={textAction} onClick={() => setAdding(true)}>
+            <Plus size={18} aria-hidden="true" />
+            Nova ação
           </button>
-        </>
+        )
+      }
+    >
+      {adding && (
+        <div className="border-t border-line p-4">
+          <ActionForm
+            plain
+            origin={{ type: 'achado', id: finding.id }}
+            onCancel={() => setAdding(false)}
+            onSaved={async () => {
+              await reloadFindings();
+              setAdding(false);
+            }}
+          />
+        </div>
       )}
-    </section>
+      {finding.acoes.length > 0 && (
+        <ul className="divide-y divide-line border-t border-line">
+          {finding.acoes.map((a) => (
+            <li key={a.id}>
+              <ActionRow action={a} />
+            </li>
+          ))}
+        </ul>
+      )}
+      {!finding.acoes.length && !adding && (
+        <div className="flex flex-col items-start gap-3 px-4 pb-4">
+          <p className="text-muted">{finding.causa ? 'Nenhuma ação ainda.' : 'Defina a causa antes de criar a primeira ação.'}</p>
+          {!finding.causa && (
+            <button
+              type="button"
+              className={secondaryButton}
+              onClick={() => {
+                onDefineCause();
+                window.scrollTo(0, 0);
+              }}
+            >
+              Definir causa
+            </button>
+          )}
+        </div>
+      )}
+    </Panel>
   );
 }

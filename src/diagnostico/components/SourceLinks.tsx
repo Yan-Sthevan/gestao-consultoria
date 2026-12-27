@@ -1,9 +1,10 @@
+import { Plus, Search } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { actionsOf, findingsOf, type Source } from '../lib/findings';
 import { useDiagnostic } from '../pages/DiagnosticLayout';
 import { ActionForm } from './ActionForm';
-import { secondaryButton } from './ui';
+import { textAction } from './ui';
 
 const link = 'flex min-h-11 items-center text-accent-ink underline wrap-anywhere';
 
@@ -41,7 +42,7 @@ export function SourceLinks({ source, reason, canCreate }: Props) {
   return (
     <>
       {actionsOf(actions, source).map((a) => (
-        <Link key={a.id} to={`${base}/plano`} className={`w-full ${link}`}>
+        <Link key={a.id} to={`${base}/plano?acao=${a.id}`} className={`w-full ${link}`}>
           <span className="line-clamp-2">Ação: {a.o_que}</span>
         </Link>
       ))}
@@ -51,12 +52,14 @@ export function SourceLinks({ source, reason, canCreate }: Props) {
         </Link>
       ))}
       {canCreate && (
-        <button type="button" className={secondaryButton} onClick={() => setAdding(true)}>
+        <button type="button" className={textAction} onClick={() => setAdding(true)}>
+          <Plus size={18} aria-hidden="true" />
           Criar ação
         </button>
       )}
       {canCreate && !linked.length && (
-        <Link to={`${base}/achados/novo?${source.type}=${source.id}`} className={`px-2 ${link}`}>
+        <Link to={`${base}/achados/novo?${source.type}=${source.id}`} className={textAction}>
+          <Search size={17} aria-hidden="true" />
           Criar achado
         </Link>
       )}

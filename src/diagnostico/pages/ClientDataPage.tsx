@@ -1,7 +1,7 @@
 import { useCallback, useRef, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { ConfirmDialog } from '../components/ConfirmDialog';
-import { dangerButton, ErrorText, field, LoadError, Loading, primaryButton } from '../components/ui';
+import { BackLink, dangerButton, ErrorText, field, LoadError, Loading, primaryButton } from '../components/ui';
 import { countClientData, deleteClientData, downloadPhotos, loadClientData, photoPaths, type ClientData } from '../lib/clientData';
 import { removeCompanyFromBackups } from '../lib/backups';
 import { today } from '../lib/dates';
@@ -17,9 +17,7 @@ export function ClientDataPage() {
   const { state, retry } = useLoad(useCallback(() => loadClientData(cliente), [cliente]));
   return (
     <div className="flex max-w-2xl flex-col gap-4">
-      <Link to={`/empresas/${encodeURIComponent(cliente)}`} className="flex min-h-11 items-center self-start text-accent-ink underline">
-        Voltar para a empresa
-      </Link>
+      <BackLink to={`/empresas/${encodeURIComponent(cliente)}`}>Voltar para a empresa</BackLink>
       {state.status === 'loading' && <Loading />}
       {state.status === 'error' && <LoadError message={state.message} retry={retry} />}
       {state.status === 'ready' && (state.data ? <Content data={state.data} /> : <p>Não há diagnósticos desta empresa.</p>)}
@@ -40,7 +38,7 @@ function Content({ data }: { data: ClientData }) {
     <>
       <h1 className="font-serif text-3xl wrap-anywhere">{data.clientName}</h1>
       <section className="rounded-2xl border border-line bg-white p-4">
-        <h2 className="mb-2 font-serif text-2xl">Dados do Diagnóstico</h2>
+        <h2 className="mb-2 font-serif text-xl">Dados do Diagnóstico</h2>
         <ul>
           {items.map((text) => (
             <li key={text}>{text}</li>
@@ -101,7 +99,7 @@ function Removal({ data, items }: { data: ClientData; items: string[] }) {
 
   return (
     <section className="rounded-2xl border border-line bg-white p-4">
-      <h2 className="mb-2 font-serif text-2xl">Excluir</h2>
+      <h2 className="mb-2 font-serif text-xl">Excluir</h2>
       <p className="mb-4">O cliente e os orçamentos dele não são afetados.</p>
       <button type="button" className={dangerButton} onClick={() => dialog.current?.showModal()}>
         Excluir dados do Diagnóstico

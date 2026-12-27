@@ -1,7 +1,8 @@
+import { ChevronDown, Download } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ConfirmDialog } from '../components/ConfirmDialog';
-import { dangerButton, ErrorText, field, LoadError, Loading, primaryButton, secondaryButton } from '../components/ui';
+import { BackLink, dangerButton, ErrorText, field, LoadError, Loading, panel, primaryButton, secondaryButton, textAction } from '../components/ui';
 import {
   companiesIn,
   createBackup,
@@ -67,10 +68,8 @@ export function Backups() {
 
   return (
     <div className="flex max-w-2xl flex-col gap-4">
-      <Link to="/" className="flex min-h-11 items-center self-start text-accent-ink underline">
-        Todas as empresas
-      </Link>
-      <h1 className="font-serif text-3xl">Cópias de segurança</h1>
+      <BackLink to="/">Todas as empresas</BackLink>
+      <h1 className="font-serif text-3xl md:text-4xl">Cópias de segurança</h1>
       <p className="text-muted">Uma cópia automática toda segunda-feira. Ficam as 12 mais recentes. As fotos não entram.</p>
       <button type="button" className={`${primaryButton} self-start`} disabled={!!busy || !list} onClick={() => run('guardar', createBackup)}>
         {busy === 'guardar' ? 'Guardando…' : 'Guardar agora'}
@@ -90,13 +89,15 @@ export function Backups() {
       {!list && error && <LoadError message={error} retry={load} />}
       {list && error && <ErrorText>{error}</ErrorText>}
       {list?.backups.length === 0 && <p className="py-6 text-center text-muted">Nenhuma cópia ainda.</p>}
-      <ul className="flex flex-col gap-3">
-        {list?.backups.map((b) => (
-          <li key={b.id}>
-            <BackupCard backup={b} existing={list.existing} busy={busy} onDownload={() => download(b)} onRestore={(item) => restore(b, item)} />
-          </li>
-        ))}
-      </ul>
+      {!!list?.backups.length && (
+        <ul className={`divide-y divide-line ${panel}`}>
+          {list.backups.map((b) => (
+            <li key={b.id}>
+              <BackupCard backup={b} existing={list.existing} busy={busy} onDownload={() => download(b)} onRestore={(item) => restore(b, item)} />
+            </li>
+          ))}
+        </ul>
+      )}
       {!!list?.backups.length && <Removal backups={list.backups} onDone={load} />}
     </div>
   );
@@ -116,22 +117,24 @@ function BackupCard({ backup, existing, busy, onDownload, onRestore }: CardProps
   const [open, setOpen] = useState(false);
   const missing = missingIn(backup, existing);
   return (
-    <article className="rounded-2xl border border-line bg-white p-4">
-      <h2 className="font-medium">{formatDateTime(backup.criado_em)}</h2>
+    <article className="px-4 pt-3 pb-1">
+      <h2 className="font-semibold">{formatDateTime(backup.criado_em)}</h2>
       <p className="text-sm text-muted">
         {backup.origem === 'semanal' ? 'Automática' : 'Feita por você'} · {plural(backup.resumo.length, 'diagnóstico', 'diagnósticos')}
       </p>
       {missing.length > 0 && <p className="mt-1 font-medium">{plural(missing.length, 'pode ser restaurado', 'podem ser restaurados')}</p>}
-      <div className="mt-3 flex flex-wrap gap-3">
-        <button type="button" className={secondaryButton} aria-expanded={open} onClick={() => setOpen(!open)}>
+      <div className="flex flex-wrap gap-x-5">
+        <button type="button" className={textAction} aria-expanded={open} onClick={() => setOpen(!open)}>
+          <ChevronDown size={18} aria-hidden="true" className={open ? 'rotate-180' : ''} />
           {open ? 'Fechar lista' : 'Ver diagnósticos'}
         </button>
-        <button type="button" className={secondaryButton} disabled={!!busy} onClick={onDownload}>
+        <button type="button" className={textAction} disabled={!!busy} onClick={onDownload}>
+          <Download size={17} aria-hidden="true" />
           {busy === `baixar ${backup.id}` ? 'Baixando…' : 'Baixar'}
         </button>
       </div>
       {open && (
-        <ul className="mt-3">
+        <ul className="mt-1">
           {[...missing, ...backup.resumo.filter((d) => existing.has(d.id))].map((d) => (
             <li key={d.id} className="flex items-center justify-between gap-3 border-t border-line py-3">
               <span className="min-w-0">

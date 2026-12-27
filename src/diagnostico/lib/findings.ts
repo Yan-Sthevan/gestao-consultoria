@@ -207,9 +207,21 @@ export async function removeEvidence(evidenceIds: string[]) {
 }
 
 export async function createAction(id: string, origin: ActionOrigin, fields: ActionFields) {
-  const { error } = await supabase.from('acoes').insert({ id, [`${origin.type}_id`]: origin.id, ...fields });
-  if (error?.code === '23505') return updateAction(id, fields);
-  if (error) throw error;
+  const column = `${origin.type}_id`;
+  const row = { id, [column]: origin.id, ...fields };
+  const { error } = await supabase.from('acoes').insert(row);
+  if (error?.code !== '23505') {
+    if (error) throw error;
+    return;
+  }
+  // A tentativa anterior foi gravada: iguala ao que está na tela agora. A origem não muda no banco,
+  // então, se foi trocada, a ação é refeita.
+  const { data, error: failed } = await supabase.from('acoes').update(fields).eq('id', id).eq(column, origin.id).select('id').returns<{ id: string }[]>();
+  if (failed) throw failed;
+  if (data.length) return;
+  await deleteAction(id);
+  const { error: again } = await supabase.from('acoes').insert(row);
+  if (again) throw again;
 }
 
 export async function updateAction(id: string, fields: Partial<ActionFields>) {
