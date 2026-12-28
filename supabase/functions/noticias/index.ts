@@ -5,7 +5,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 import { juntar, lerFeed } from './rss.ts';
 
 // Para acrescentar um jornal, basta incluir o RSS dele aqui.
-const JORNAIS = [
+const JORNAIS: { id: string; nome: string; feeds: string[]; ignorar?: RegExp }[] = [
   {
     id: 'infomoney',
     nome: 'InfoMoney',
@@ -15,7 +15,8 @@ const JORNAIS = [
     // O site bloqueia leitura automática: aqui vêm só as manchetes, pelo RSS do Google Notícias.
     id: 'meio-e-mensagem',
     nome: 'Meio & Mensagem',
-    feeds: ['https://news.google.com/rss/search?q=site:meioemensagem.com.br+when:14d+-intitle:jurado&hl=pt-BR&gl=BR&ceid=BR:pt-419'],
+    feeds: ['https://news.google.com/rss/search?q=site:meioemensagem.com.br+when:14d&hl=pt-BR&gl=BR&ceid=BR:pt-419'],
+    ignorar: /^jurado /, // páginas de perfil de jurados de prêmios, não são notícia
   },
   {
     id: 'financial-times',
@@ -45,10 +46,10 @@ async function buscar(url: string) {
 
 async function montar() {
   return await Promise.all(
-    JORNAIS.map(async ({ id, nome, feeds }) => {
+    JORNAIS.map(async ({ id, nome, feeds, ignorar }) => {
       const lidos = await Promise.allSettled(feeds.map(buscar));
       for (const l of lidos) if (l.status === 'rejected') console.error(id, l.reason);
-      const listas = lidos.flatMap((l) => (l.status === 'fulfilled' ? [l.value] : []));
+      const listas = lidos.flatMap((l) => (l.status === 'fulfilled' ? [l.value.filter((n) => !ignorar?.test(n.titulo))] : []));
       return { id, nome, falhou: listas.length === 0, noticias: juntar(listas, POR_JORNAL) };
     }),
   );
