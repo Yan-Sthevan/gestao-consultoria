@@ -6,7 +6,7 @@ import { juntar, lerFeed, lerPagina, type Pagina, podeAbrir } from './rss.ts';
 
 // Para acrescentar um jornal, basta incluir o RSS dele aqui. A página agrupa por tema, nesta ordem.
 // pagina: para os que mandam só o resumo no RSS e têm o texto aberto no site; é lido quando a notícia é aberta.
-const JORNAIS: { id: string; nome: string; tema: string; feeds: string[]; ignorar?: RegExp; pagina?: Pagina }[] = [
+const JORNAIS: { id: string; nome: string; tema: string; feeds: string[]; pagina?: Pagina }[] = [
   {
     id: 'bbc-brasil',
     nome: 'BBC News Brasil',
@@ -27,10 +27,10 @@ const JORNAIS: { id: string; nome: string; tema: string; feeds: string[]; ignora
     feeds: ['https://pox.globo.com/rss/pegn/'],
   },
   {
-    id: 'financial-times',
-    nome: 'Financial Times',
+    id: 'startups',
+    nome: 'Startups',
     tema: 'Negócios',
-    feeds: ['https://www.ft.com/rss/home', 'https://www.ft.com/companies?format=rss'],
+    feeds: ['https://startups.com.br/feed/'],
   },
   {
     id: 'infomoney',
@@ -45,12 +45,12 @@ const JORNAIS: { id: string; nome: string; tema: string; feeds: string[]; ignora
     feeds: ['https://investnews.com.br/feed/'],
   },
   {
-    // O site bloqueia leitura automática: aqui vêm só as manchetes, pelo RSS do Google Notícias.
-    id: 'meio-e-mensagem',
-    nome: 'Meio & Mensagem',
+    id: 'adnews',
+    nome: 'Adnews',
     tema: 'Marketing',
-    feeds: ['https://news.google.com/rss/search?q=site:meioemensagem.com.br+when:14d&hl=pt-BR&gl=BR&ceid=BR:pt-419'],
-    ignorar: /^jurado /, // páginas de perfil de jurados de prêmios, não são notícia
+    feeds: ['https://adnews.com.br/feed/'],
+    // na página, o texto é a parte sem classes dentro dos blocos "prose"
+    pagina: { endereco: 'https://adnews.com.br/post/', inicio: '"prose prose-lg', blocos: /^\s*$/ },
   },
   {
     id: 'gkpb',
@@ -95,10 +95,12 @@ async function texto(link: string) {
 
 async function montar() {
   return await Promise.all(
-    JORNAIS.map(async ({ id, nome, tema, feeds, ignorar, pagina }) => {
+    JORNAIS.map(async ({ id, nome, tema, feeds, pagina }) => {
       const lidos = await Promise.allSettled(feeds.map(buscar));
       for (const l of lidos) if (l.status === 'rejected') console.error(id, l.reason);
-      const listas = lidos.flatMap((l) => (l.status === 'fulfilled' ? [l.value.filter((n) => !ignorar?.test(n.titulo))] : []));
+      const listas = lidos.flatMap((l) => (l.status === 'fulfilled' ? [l.value] : []));
+      // o texto vem da página: o do feed é só o resumo
+      if (pagina) for (const n of listas.flat()) n.html = '';
       return { id, nome, tema, falhou: listas.length === 0, abre: !!pagina, noticias: juntar(listas, POR_JORNAL) };
     }),
   );

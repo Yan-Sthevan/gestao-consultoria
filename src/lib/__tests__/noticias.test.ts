@@ -13,11 +13,6 @@ describe('leitura dos feeds', () => {
     expect(n).toMatchObject({ titulo: 'Dólar “sobe”', resumo: 'Resumo da notícia', html: '<p>Um</p><p>Dois</p>', data: '2026-12-28T14:31:28.000Z' });
   });
 
-  it('Google Notícias: tira o nome do jornal do título e o resumo repetido', () => {
-    const [n] = lerFeed(feed('<item><title>Corona no Rock in Rio - Meio e Mensagem</title><link>https://g.com/a?x=1&amp;y=2</link><description>&lt;a href="z"&gt;Corona&lt;/a&gt;</description><source url="https://m.com">Meio e Mensagem</source></item>'));
-    expect(n).toMatchObject({ titulo: 'Corona no Rock in Rio', resumo: '', link: 'https://g.com/a?x=1&y=2', data: '' });
-  });
-
   it('PEGN: resumo do subtítulo e matéria da descrição, em parágrafos', () => {
     const [n] = lerFeed(feed(`<item><title>T</title><atom:subtitle><![CDATA[Sub]]></atom:subtitle><link>https://x.com/p</link><description><![CDATA[ <img src="f.png" /><br /> ]]>
 <![CDATA[ Um
@@ -25,6 +20,12 @@ Leia também
 Dois
 Quer ter acesso a conteúdos exclusivos da PEGN? É só clicar aqui e assinar! ]]></description></item>`));
     expect(n).toMatchObject({ resumo: 'Sub', html: '<p>Um</p>\n<p>Dois</p>' });
+  });
+
+  it('Startups: tira a legenda da foto do resumo e a assinatura do texto', () => {
+    const foto = '<div><figure><img src="f"/><figcaption>Fulano (Imagem: Divulgação)</figcaption></figure></div>';
+    const [n] = lerFeed(feed(`<item><title>T</title><link>https://x.com/s</link><description><![CDATA[${foto}<p>Resumo</p>]]></description><content:encoded><![CDATA[${foto}<p>Um</p><p></p><p>O post <a href="t">T</a> apareceu primeiro em <a href="s">Startups</a>.</p>]]></content:encoded></item>`));
+    expect(n).toMatchObject({ resumo: 'Resumo', html: '<p>Um</p>' });
   });
 
   it('GKPB: tira a assinatura', () => {
@@ -69,5 +70,11 @@ describe('texto da página do jornal', () => {
     const html = '<p class="Paragraph_x">Menu</p><main><p class="Copyright">Getty</p><p class="Paragraph_x" dir="ltr">Um <a class="k" href="/portuguese/b"><span>link</span></a></p><section><p class="fim">Mais lidas</p></section><h2 class="subheading">Sub</h2><p class="Paragraph_x">Dois</p></main>';
     expect(lerPagina(html, pagina, 'https://www.bbc.com/portuguese/a')).toBe('<p>Um <a href="https://www.bbc.com/portuguese/b">link</a></p>\n<h2>Sub</h2>\n<p>Dois</p>');
     expect(lerPagina('<div>mudou</div>', pagina, 'https://www.bbc.com/portuguese/a')).toBe('');
+  });
+
+  it('Adnews: só o que não tem classe, dentro do texto', () => {
+    const adnews = { endereco: 'https://adnews.com.br/post/', inicio: '"prose prose-lg', blocos: /^\s*$/ };
+    const html = '<p>Menu</p><div class="prose prose-lg"><p>Um</p><p></p><ul><li>a</li></ul></div><ul class="tags"><li>t</li></ul><p class="k">Rodapé</p>';
+    expect(lerPagina(html, adnews, 'https://adnews.com.br/post/a')).toBe('<p>Um</p>\n<ul><li>a</li></ul>');
   });
 });
