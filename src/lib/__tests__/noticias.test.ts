@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { decodificar, juntar, lerFeed, semMarcas } from '../../../supabase/functions/noticias/rss';
+import { decodificar, enxugar, juntar, lerFeed, semMarcas } from '../../../supabase/functions/noticias/rss';
 
 const feed = (itens: string) => `<?xml version="1.0"?><rss><channel><title>Jornal</title>${itens}</channel></rss>`;
 
@@ -16,6 +16,29 @@ describe('leitura dos feeds', () => {
   it('Google Notícias: tira o nome do jornal do título e o resumo repetido', () => {
     const [n] = lerFeed(feed('<item><title>Corona no Rock in Rio - Meio e Mensagem</title><link>https://g.com/a?x=1&amp;y=2</link><description>&lt;a href="z"&gt;Corona&lt;/a&gt;</description><source url="https://m.com">Meio e Mensagem</source></item>'));
     expect(n).toMatchObject({ titulo: 'Corona no Rock in Rio', resumo: '', link: 'https://g.com/a?x=1&y=2', data: '' });
+  });
+
+  it('PEGN: resumo do subtítulo e matéria da descrição, em parágrafos', () => {
+    const [n] = lerFeed(feed(`<item><title>T</title><atom:subtitle><![CDATA[Sub]]></atom:subtitle><link>https://x.com/p</link><description><![CDATA[ <img src="f.png" /><br /> ]]>
+<![CDATA[ Um
+Leia também
+Dois
+Quer ter acesso a conteúdos exclusivos da PEGN? É só clicar aqui e assinar! ]]></description></item>`));
+    expect(n).toMatchObject({ resumo: 'Sub', html: '<p>Um</p>\n<p>Dois</p>' });
+  });
+
+  it('GKPB: tira a assinatura', () => {
+    const [n] = lerFeed(feed('<item><title>T</title><link>https://x.com/g</link><description><![CDATA[<p>Resumo</p>\n<p>Publicado por <a href="g">GKPB</a> em <a href="h">T</a></p>]]></description></item>'));
+    expect(n).toMatchObject({ resumo: 'Resumo', html: '' });
+  });
+
+  it('enxuga: sem fotos nem atributos, só o endereço dos links', () => {
+    expect(enxugar('<p class="a">Oi <a class="b" href="https://x.com" rel="c">link</a><img alt="a > b" src="f"/></p><figure><img/></figure>')).toBe('<p>Oi <a href="https://x.com">link</a></p>');
+  });
+
+  it('enxuga: texto solto, com só a foto em <p>, vira parágrafos', () => {
+    const a = 'a'.repeat(150);
+    expect(enxugar(`${a}\n<p><img src="f"/></p>\n${a}`)).toBe(`<p>${a}</p>\n<p>${a}</p>`);
   });
 
   it('ignora item sem título ou com link que não é http', () => {
