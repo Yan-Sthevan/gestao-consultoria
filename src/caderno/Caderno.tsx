@@ -192,6 +192,7 @@ function Tela() {
             <i />
             {meta.sinc === 'erro' ? <>Não sincronizou · <button type="button" onClick={tentarDeNovo}>tentar de novo</button></> : status}
           </p>
+          <a href="noticias/" className="cad-kindle">Notícias</a>
           <a href="kindle/" className="cad-kindle">Versão leve (Kindle)</a>
         </div>
       </aside>

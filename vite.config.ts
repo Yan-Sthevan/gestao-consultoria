@@ -12,12 +12,13 @@ export default defineConfig({
   resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
   build: {
     rolldownOptions: {
-      // Páginas: o app (/), o caderno (/caderno/), a consultoria (/consultoria/), o endereço antigo dela (/diagnostico/) e a versão leve do caderno para o Kindle (/caderno/kindle/)
+      // Páginas: o app (/), o caderno (/caderno/), a consultoria (/consultoria/), o endereço antigo dela (/diagnostico/) a versão leve do caderno para o Kindle (/caderno/kindle/) e o endereço curto das notícias (/caderno/noticias/)
       input: {
         main: fileURLToPath(new URL('./index.html', import.meta.url)),
         caderno: fileURLToPath(new URL('./caderno/index.html', import.meta.url)),
         consultoria: fileURLToPath(new URL('./consultoria/index.html', import.meta.url)),
         diagnostico: fileURLToPath(new URL('./diagnostico/index.html', import.meta.url)),
+        noticias: fileURLToPath(new URL('./caderno/noticias/index.html', import.meta.url)),
         kindle: fileURLToPath(new URL('./caderno/kindle/index.html', import.meta.url)),
       },
       output: {

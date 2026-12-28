@@ -4,3 +4,7 @@ project_id = "frahhzsmklwunlxformm"
 [functions.agenda-ics]
 # Os apps de agenda não mandam login: a função confere o token secreto do link.
 verify_jwt = false
+
+[functions.noticias]
+# A própria função confere o login (auth.getUser) e recusa quem não entrou.
+verify_jwt = false

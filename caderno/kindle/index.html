@@ -39,6 +39,14 @@
   .status { font-size: 15px; color: #333; }
   .campo { margin: 0 0 14px; }
   .campo label { display: block; font-size: 16px; margin-bottom: 4px; }
+  /* notícias */
+  h2 { font-size: 26px; margin: 28px 0 0; padding-bottom: 4px; border-bottom: 3px solid #000; }
+  h3 { font-size: 21px; margin: 16px 0 8px; }
+  .materia h2 { font-size: 24px; border: 0; margin: 20px 0 8px; }
+  .lista b { font-weight: bold; line-height: 1.3; }
+  .lista .resumo { display: block; font-size: 18px; margin: 4px 0; }
+  .materia { font-size: 21px; line-height: 1.6; word-wrap: break-word; }
+  .materia p, .materia ul, .materia ol { margin: 0 0 .8em; }
   /* folha */
   .barra { margin: 0 0 10px; padding-bottom: 6px; border-bottom: 1px solid #000; }
   .barra button { min-width: 48px; padding: 6px 10px; margin: 0 4px 6px 0; font-size: 17px; }
@@ -66,6 +74,7 @@ var CH_SESSAO = NUVEM ? 'sb-' + SB_URL.split('//')[1].split('.')[0] + '-auth-tok
 var CH_PENDENTES = 'yb-kindle:pendentes';
 var CH_LOCAL = 'yb-kindle:local';     /* sem Supabase: tudo neste aparelho */
 var CH_MODO = 'yb-kindle:modo-texto';
+var CH_NOTICIAS = 'yb-kindle:noticias'; /* última leitura dos jornais: abre na hora e sem internet */
 
 var app = document.getElementById('app');
 var estado = { cadernos: null, folhas: null, folha: null, sujo: false, salvando: false, msg: '' };
@@ -330,7 +339,8 @@ function sair() {
   if (s) pedir('POST', '/auth/v1/logout?scope=local', null, { Authorization: 'Bearer ' + s.access_token }, function () {});
   gravar(CH_SESSAO, null);
   gravar(CH_PENDENTES, null);
-  estado.cadernos = estado.folhas = null;
+  gravar(CH_NOTICIAS, null);
+  estado.noticias = estado.cadernos = estado.folhas = null;
   telaLogin();
 }
 
@@ -352,6 +362,7 @@ function telaCadernos() {
     h += '</ul>';
   }
   h += '<div class="acoes"><button class="cheio" onclick="criarCaderno()">+ Novo caderno</button></div>';
+  if (NUVEM) h += '<ul class="lista"><li><a href="#/noticias">Notícias<small>Atualidades, negócios, finanças e marketing</small></a></li></ul>';
   h += '<p class="rodape"><a href="../?completo">Versão completa</a></p>';
   app.innerHTML = h;
 }
@@ -553,6 +564,92 @@ function apagarFolha() {
   });
 }
 
+/* ── notícias ─────────────────────────────────────────
+   Endereços: #/noticias (jornais), #/noticias/<jornal> e #/noticias/<jornal>:<notícia>.
+   A função "noticias" do Supabase lê o RSS dos jornais; aqui só se mostra. */
+function abrirNoticias() {
+  if (!NUVEM) { app.innerHTML = topo('<a href="#/">‹ Cadernos</a>') + '<p class="aviso">As notícias precisam do login na nuvem.</p>'; return; }
+  var g = lerNoticias();
+  /* lendo uma notícia, não troca a lista por baixo */
+  if (g && (rota().f || Date.now() - g.lidoEm < 30 * 60000)) return mostrarNoticias(g);
+  atualizarNoticias();
+}
+
+/* Na memória e no aparelho. Se não couber no aparelho, guarda sem os textos completos. */
+function lerNoticias() {
+  if (!estado.noticias) estado.noticias = ler(CH_NOTICIAS, null);
+  return estado.noticias;
+}
+function guardarNoticias(d) {
+  d.lidoEm = Date.now();
+  estado.noticias = d;
+  gravar(CH_NOTICIAS, null);
+  gravar(CH_NOTICIAS, d);
+  var coube = true;
+  try { coube = !!localStorage.getItem(CH_NOTICIAS); } catch (e) {}
+  if (!coube) gravar(CH_NOTICIAS, JSON.parse(JSON.stringify(d, function (k, v) { return k === 'html' ? '' : v; })));
+}
+
+function atualizarNoticias() {
+  app.innerHTML = topo('<a href="#/">‹ Cadernos</a>') + '<p>Buscando as notícias…</p>';
+  comSessao(function () {
+    pedir('GET', '/functions/v1/noticias', null, {}, function (erro, d) {
+      if (erro && erro.status === 401) vencerSessao();
+      if (!erro && d && d.jornais) guardarNoticias(d);
+      if (rota().c !== 'noticias') return; /* já saiu desta tela */
+      if (!erro && d && d.jornais) return mostrarNoticias(d);
+      var g = lerNoticias();
+      if (g) return mostrarNoticias(g, 'Não foi possível atualizar agora. Estas são as últimas notícias guardadas.');
+      app.innerHTML = topo('<a href="#/">‹ Cadernos</a>') + '<p class="aviso">Não foi possível buscar as notícias. ' + esc(erro && erro.msg) + '</p><button onclick="atualizarNoticias()">Tentar de novo</button>';
+    });
+  });
+}
+
+function mostrarNoticias(d, aviso) {
+  var p = rota().f.split(':'), i, k, j = null, n = null;
+  for (i = 0; i < d.jornais.length; i++) if (d.jornais[i].id === p[0]) j = d.jornais[i];
+  if (j && p[1]) for (k = 0; k < j.noticias.length; k++) if (j.noticias[k].id === p[1]) n = j.noticias[k];
+  var h = '';
+  if (n) {
+    h = topo('<a href="#/noticias/' + esc(j.id) + '">‹ ' + esc(j.nome) + '</a>') + '<h1>' + esc(n.titulo) + '</h1><p class="status">' + esc(j.nome) + ' · ' + quando(n.data) + '</p>';
+    /* alguns jornais usam o começo do texto como resumo: não repete */
+    if (n.resumo && htmlParaTexto(n.html).replace(/\s+/g, ' ').indexOf(n.resumo.slice(0, 60)) !== 0) h += '<p class="materia"><i>' + esc(n.resumo) + '</i></p>';
+    if (n.html) h += '<div class="materia">' + limparHtml(n.html) + '</div>';
+    else h += '<p class="status">O texto completo não veio. O link abre a notícia no site do jornal, que pode pedir assinatura.</p>';
+    h += '<p class="rodape"><a href="' + esc(n.link) + '">Abrir no site</a></p>';
+  } else if (j) {
+    h = topo('<a href="#/noticias">‹ Notícias</a>') + '<h1>' + esc(j.nome) + '</h1>';
+    if (j.falhou) h += '<p class="aviso">Este jornal não respondeu. Tente atualizar mais tarde.</p>';
+    else if (!j.noticias.length) h += '<p>Nenhuma notícia recente.</p>';
+    h += listaNoticias(j, j.noticias.length);
+  } else {
+    h = topo('<a href="#/">‹ Cadernos</a> <button class="leve" onclick="atualizarNoticias()">Atualizar</button>') + '<h1>Notícias</h1>';
+    if (aviso) h += '<p class="aviso">' + esc(aviso) + '</p>';
+    h += '<p class="status">Atualizado em ' + quando(d.lidoEm) + '</p>';
+    for (i = 0; i < d.jornais.length; i++) {
+      j = d.jornais[i];
+      if (!i || d.jornais[i - 1].tema !== j.tema) h += '<h2>' + esc(j.tema) + '</h2>';
+      h += '<h3>' + esc(j.nome) + '</h3>';
+      if (j.falhou) h += '<p>Este jornal não respondeu.</p>';
+      else if (!j.noticias.length) h += '<p>Nenhuma notícia recente.</p>';
+      else h += listaNoticias(j, 3) + (j.noticias.length > 3 ? '<p><a href="#/noticias/' + esc(j.id) + '">Ver todas (' + j.noticias.length + ')</a></p>' : '');
+    }
+  }
+  app.innerHTML = h;
+  window.scrollTo(0, 0);
+}
+
+function listaNoticias(j, max) {
+  if (!j.noticias.length) return '';
+  var h = '<ul class="lista">';
+  for (var i = 0; i < j.noticias.length && i < max; i++) {
+    var n = j.noticias[i];
+    h += '<li><a href="#/noticias/' + esc(j.id) + ':' + esc(n.id) + '"><b>' + esc(n.titulo) + '</b>' +
+      (n.resumo ? '<span class="resumo">' + esc(n.resumo) + '</span>' : '') + '<small>' + quando(n.data) + '</small></a></li>';
+  }
+  return h + '</ul>';
+}
+
 /* ── navegação ───────────────────────────────────────── */
 function mostrar() {
   var r = rota();
@@ -565,6 +662,7 @@ function mostrar() {
 
 function abrir() {
   if (NUVEM && !sessao()) return telaLogin();
+  if (rota().c === 'noticias') return abrirNoticias();
   if (estado.cadernos) return mostrar();
   app.innerHTML = topo() + '<p>Carregando…</p>';
   carregarCadernos(function (erro) {
