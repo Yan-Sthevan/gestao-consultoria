@@ -1,0 +1,35 @@
+import { describe, expect, it } from 'vitest';
+import { decodificar, juntar, lerFeed, semMarcas } from '../../../supabase/functions/noticias/rss';
+
+const feed = (itens: string) => `<?xml version="1.0"?><rss><channel><title>Jornal</title>${itens}</channel></rss>`;
+
+describe('leitura dos feeds', () => {
+  it('InfoMoney: resumo sem foto nem assinatura, texto completo sem "Leia também"', () => {
+    const [n] = lerFeed(feed(`<item><title>Dólar &#8220;sobe&#8221;</title><link>https://x.com/a</link>
+      <pubDate>Mon, 28 Dec 2026 14:31:28 +0000</pubDate>
+      <description><![CDATA[<p><img src="f.jpg" data-image-caption="<p>Legenda</p>" />Resumo da notícia</p>
+<p>The post <a href="https://x.com/a">Dólar</a> appeared first on <a href="https://x.com">InfoMoney</a>.</p>]]></description>
+      <content:encoded><![CDATA[<p>Um</p><p class="wp-block-infomoney-blocks-infomoney-read-more"><div><div><div>Leia também</div><div><a href="b"><div><h3>Outra</h3></div></a></div></div></div></p><p>Dois</p><p>The post <a href="https://x.com/a">Dólar</a> appeared first on <a href="https://x.com">InfoMoney</a>.</p>]]></content:encoded></item>`));
+    expect(n).toMatchObject({ titulo: 'Dólar “sobe”', resumo: 'Resumo da notícia', html: '<p>Um</p><p>Dois</p>', data: '2026-12-28T14:31:28.000Z' });
+  });
+
+  it('Google Notícias: tira o nome do jornal do título e o resumo repetido', () => {
+    const [n] = lerFeed(feed('<item><title>Corona no Rock in Rio - Meio e Mensagem</title><link>https://g.com/a?x=1&amp;y=2</link><description>&lt;a href="z"&gt;Corona&lt;/a&gt;</description><source url="https://m.com">Meio e Mensagem</source></item>'));
+    expect(n).toMatchObject({ titulo: 'Corona no Rock in Rio', resumo: '', link: 'https://g.com/a?x=1&y=2', data: '' });
+  });
+
+  it('ignora item sem título ou com link que não é http', () => {
+    expect(lerFeed(feed('<item><title>A</title><link>javascript:alert(1)</link></item><item><link>https://x.com</link></item>'))).toEqual([]);
+    expect(lerFeed('<html>Acesso bloqueado</html>')).toEqual([]);
+  });
+
+  it('entidades e marcas', () => {
+    expect(decodificar('A &amp; B &#8211; &#x43; &nada;')).toBe('A & B – C &nada;');
+    expect(semMarcas('<p title="a > b">Oi</p>\n<p>você</p>')).toBe('Oi você');
+  });
+});
+
+it('junta feeds sem repetir, mais recentes primeiro, até o limite', () => {
+  const n = (titulo: string, data: string) => ({ id: titulo, titulo, data, resumo: '', html: '', link: 'https://x.com' });
+  expect(juntar([[n('a', '2026-01-01'), n('b', '2026-01-03')], [n('a', '2026-01-01'), n('c', '2026-01-02')]], 2).map((x) => x.titulo)).toEqual(['b', 'c']);
+});

@@ -51,9 +51,9 @@ jobs:
           server-dir: ${{ env.FTP_SERVER_DIR }}
           local-dir: ./dist/
 
-  # Publica a função da agenda quando ela muda. Precisa do secret SUPABASE_ACCESS_TOKEN
+  # Publica as funções (agenda e notícias) quando elas mudam. Precisa do secret SUPABASE_ACCESS_TOKEN
   # (supabase.com → Account → Access Tokens); sem ele, o passo é pulado.
-  funcao-agenda:
+  funcoes:
     needs: verificar
     runs-on: ubuntu-latest
     env:
@@ -63,15 +63,15 @@ jobs:
         with:
           fetch-depth: 2
 
-      - name: A função mudou neste push?
+      - name: Alguma função mudou neste push?
         id: mudou
         run: |
-          if git diff --quiet HEAD~1 HEAD -- supabase/functions/agenda-ics supabase/config.toml; then
+          if git diff --quiet HEAD~1 HEAD -- supabase/functions supabase/config.toml; then
             echo "sim=false" >> "$GITHUB_OUTPUT"
           else
             echo "sim=true" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Publicar agenda-ics
+      - name: Publicar funções
         if: steps.mudou.outputs.sim == 'true' && env.SUPABASE_ACCESS_TOKEN != ''
-        run: npx --yes supabase@latest functions deploy agenda-ics --project-ref frahhzsmklwunlxformm
+        run: npx --yes supabase@latest functions deploy agenda-ics noticias --project-ref frahhzsmklwunlxformm
