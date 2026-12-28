@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { decodificar, enxugar, juntar, lerFeed, semMarcas } from '../../../supabase/functions/noticias/rss';
+import { decodificar, enxugar, juntar, lerFeed, lerPagina, podeAbrir, semMarcas } from '../../../supabase/functions/noticias/rss';
 
 const feed = (itens: string) => `<?xml version="1.0"?><rss><channel><title>Jornal</title>${itens}</channel></rss>`;
 
@@ -55,4 +55,19 @@ Quer ter acesso a conteúdos exclusivos da PEGN? É só clicar aqui e assinar! ]
 it('junta feeds sem repetir, mais recentes primeiro, até o limite', () => {
   const n = (titulo: string, data: string) => ({ id: titulo, titulo, data, resumo: '', html: '', link: 'https://x.com' });
   expect(juntar([[n('a', '2026-01-01'), n('b', '2026-01-03')], [n('a', '2026-01-01'), n('c', '2026-01-02')]], 2).map((x) => x.titulo)).toEqual(['b', 'c']);
+});
+
+describe('texto da página do jornal', () => {
+  const pagina = { endereco: 'https://www.bbc.com/portuguese/', inicio: '<main', blocos: /Paragraph_|subheading/ };
+
+  it('só abre endereços do próprio jornal', () => {
+    expect(podeAbrir('https://www.bbc.com/portuguese/articles/a?x=1', pagina)).toBe(true);
+    for (const l of ['http://www.bbc.com/portuguese/a', 'https://www.bbc.com.mal.com/portuguese/', 'https://u@www.bbc.com/portuguese/', 'https://www.bbc.com/portuguese/../news', 'http://169.254.169.254/', 'nada']) expect(podeAbrir(l, pagina)).toBe(false);
+  });
+
+  it('fica com o texto e deixa menus, créditos e "mais lidas"', () => {
+    const html = '<p class="Paragraph_x">Menu</p><main><p class="Copyright">Getty</p><p class="Paragraph_x" dir="ltr">Um <a class="k" href="/portuguese/b"><span>link</span></a></p><section><p class="fim">Mais lidas</p></section><h2 class="subheading">Sub</h2><p class="Paragraph_x">Dois</p></main>';
+    expect(lerPagina(html, pagina, 'https://www.bbc.com/portuguese/a')).toBe('<p>Um <a href="https://www.bbc.com/portuguese/b">link</a></p>\n<h2>Sub</h2>\n<p>Dois</p>');
+    expect(lerPagina('<div>mudou</div>', pagina, 'https://www.bbc.com/portuguese/a')).toBe('');
+  });
 });
