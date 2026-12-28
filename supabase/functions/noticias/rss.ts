@@ -41,7 +41,8 @@ export function semMarcas(html: string): string {
 function semExtras(html: string): string {
   return html
     .replace(/<p class="wp-block-infomoney-blocks-infomoney-read-more">[\s\S]*?(?:<\/div>\s*){3}<\/p>/g, '')
-    .replace(/<p>The post <a [\s\S]*?appeared first on [\s\S]*?<\/p>/g, '')
+    .replace(/<p>(?:The|O) post <a [\s\S]*?(?:appeared first on|apareceu primeiro em) [\s\S]*?<\/p>/g, '')
+    .replace(/<(figcaption|figure)\b[\s\S]*?<\/\1>/g, '')
     .replace(/<p>Publicado por <a [\s\S]*?<\/p>/g, '')
     .replace(/^[ \t]*(?:Leia também:?|Quer ter acesso a conteúdos exclusivos d[ae] PEGN\?.*)[ \t]*$/gm, '')
     .trim();
@@ -61,6 +62,7 @@ export function enxugar(html: string): string {
       const href = m === 'a' && !fecha ? resto.match(/\shref=("[^"]*"|'[^']*')/i) : null;
       return `<${fecha}${m}${href ? ` href=${href[1]}` : ''}>`;
     })
+    .replace(/<(p|div)>\s*<\/\1>/g, '')
     .trim();
   // o Brazil Journal põe só as fotos em <p> e deixa o texto solto
   const solto = semMarcas(leve.replace(/<(p|ul|ol|blockquote|h[1-6])>[\s\S]*?<\/\1>/g, ''));
@@ -118,10 +120,7 @@ export function lerFeed(xml: string): Noticia[] {
   const saida: Noticia[] = [];
   for (const [, item] of xml.matchAll(/<item(?:\s[^>]*)?>([\s\S]*?)<\/item>/g)) {
     const link = campo(item, 'link');
-    const fonte = campo(item, 'source');
-    let titulo = semMarcas(campo(item, 'title'));
-    // Google Notícias: "Título - Jornal", e a descrição só repete o título
-    if (fonte && titulo.endsWith(` - ${fonte}`)) titulo = titulo.slice(0, -fonte.length - 3);
+    const titulo = semMarcas(campo(item, 'title'));
     if (!titulo || !/^https?:\/\//.test(link)) continue;
     const descricao = semExtras(campo(item, 'description'));
     // Revistas da Globo: o resumo vem no subtítulo, e a descrição traz a matéria inteira
@@ -130,7 +129,7 @@ export function lerFeed(xml: string): Noticia[] {
     saida.push({
       id: idDe(link),
       titulo,
-      resumo: fonte ? '' : subtitulo || semMarcas(descricao),
+      resumo: subtitulo || semMarcas(descricao),
       html: enxugar(semExtras(campo(item, 'content:encoded')) || (subtitulo ? descricao : '')),
       link,
       data: isNaN(quando.getTime()) ? '' : quando.toISOString(),
