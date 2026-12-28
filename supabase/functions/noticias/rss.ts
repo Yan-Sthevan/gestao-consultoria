@@ -73,6 +73,41 @@ export function enxugar(html: string): string {
     .join('\n');
 }
 
+/** Onde está o texto na página do jornal, para os que mandam só o resumo no feed. */
+export type Pagina = {
+  /** Começo do endereço das notícias: a função não abre nada fora dele. */
+  endereco: string;
+  /** Trecho da página onde o texto começa. */
+  inicio: string;
+  /** Classe dos parágrafos, subtítulos, citações e listas que são da notícia (o resto é menu, anúncio, "mais lidas"). */
+  blocos: RegExp;
+};
+
+export function podeAbrir(link: string, pagina: Pagina): boolean {
+  try {
+    const u = new URL(link);
+    return !u.username && !u.port && (u.origin + u.pathname).startsWith(pagina.endereco);
+  } catch {
+    return false;
+  }
+}
+
+/** Tira da página do jornal só o texto da notícia. Vazio se a página mudou de formato. */
+export function lerPagina(html: string, pagina: Pagina, link: string): string {
+  const i = html.indexOf(pagina.inicio);
+  if (i < 0) return '';
+  const corpo = html.slice(i).replace(/<(script|style|noscript|svg|figure)\b[\s\S]*?<\/\1>/gi, '');
+  const partes: string[] = [];
+  for (const [, marca, atributos, dentro] of corpo.matchAll(/<(p|h2|h3|ul|ol|blockquote)\b([^>]*)>([\s\S]*?)<\/\1>/g)) {
+    if (!pagina.blocos.test(atributos) || !semMarcas(dentro)) continue;
+    partes.push(`<${marca}>${dentro.replace(/<(\/?)(?:span|div|time)\b[^>]*>/g, '')}</${marca}>`);
+  }
+  if (!partes.some((p) => p.startsWith('<p>'))) return '';
+  // links internos viram endereços completos
+  const base = new URL(link).origin;
+  return enxugar(partes.join('\n')).replace(/ href="\/(?!\/)/g, ` href="${base}/`);
+}
+
 function idDe(link: string): string {
   let h = 5381;
   for (let i = 0; i < link.length; i++) h = ((h * 33) ^ link.charCodeAt(i)) >>> 0;

@@ -571,7 +571,7 @@ function abrirNoticias() {
   if (!NUVEM) { app.innerHTML = topo('<a href="#/">‹ Cadernos</a>') + '<p class="aviso">As notícias precisam do login na nuvem.</p>'; return; }
   var g = lerNoticias();
   /* lendo uma notícia, não troca a lista por baixo */
-  if (g && (rota().f || Date.now() - g.lidoEm < 30 * 60000)) return mostrarNoticias(g);
+  if (g && !g.semTexto && (rota().f || Date.now() - g.lidoEm < 30 * 60000)) return mostrarNoticias(g);
   atualizarNoticias();
 }
 
@@ -581,13 +581,16 @@ function lerNoticias() {
   return estado.noticias;
 }
 function guardarNoticias(d) {
-  d.lidoEm = Date.now();
   estado.noticias = d;
   gravar(CH_NOTICIAS, null);
   gravar(CH_NOTICIAS, d);
   var coube = true;
   try { coube = !!localStorage.getItem(CH_NOTICIAS); } catch (e) {}
-  if (!coube) gravar(CH_NOTICIAS, JSON.parse(JSON.stringify(d, function (k, v) { return k === 'html' ? '' : v; })));
+  if (coube) return;
+  /* semTexto: ao abrir de novo a página, busca outra vez para ter os textos */
+  var leve = JSON.parse(JSON.stringify(d, function (k, v) { return k === 'html' ? '' : v; }));
+  leve.semTexto = true;
+  gravar(CH_NOTICIAS, leve);
 }
 
 function atualizarNoticias() {
@@ -595,7 +598,7 @@ function atualizarNoticias() {
   comSessao(function () {
     pedir('GET', '/functions/v1/noticias', null, {}, function (erro, d) {
       if (erro && erro.status === 401) vencerSessao();
-      if (!erro && d && d.jornais) guardarNoticias(d);
+      if (!erro && d && d.jornais) { d.lidoEm = Date.now(); guardarNoticias(d); }
       if (rota().c !== 'noticias') return; /* já saiu desta tela */
       if (!erro && d && d.jornais) return mostrarNoticias(d);
       var g = lerNoticias();
@@ -615,6 +618,7 @@ function mostrarNoticias(d, aviso) {
     /* alguns jornais usam o começo do texto como resumo: não repete */
     if (n.resumo && htmlParaTexto(n.html).replace(/\s+/g, ' ').indexOf(n.resumo.slice(0, 60)) !== 0) h += '<p class="materia"><i>' + esc(n.resumo) + '</i></p>';
     if (n.html) h += '<div class="materia">' + limparHtml(n.html) + '</div>';
+    else if (j.abre && !n.semTexto) { h += '<p id="texto-noticia">Abrindo o texto…</p>'; buscarTexto(d, n); }
     else h += '<p class="status">O texto completo não veio. O link abre a notícia no site do jornal, que pode pedir assinatura.</p>';
     h += '<p class="rodape"><a href="' + esc(n.link) + '">Abrir no site</a></p>';
   } else if (j) {
@@ -637,6 +641,23 @@ function mostrarNoticias(d, aviso) {
   }
   app.innerHTML = h;
   window.scrollTo(0, 0);
+}
+
+/* Jornais que mandam só o resumo: o texto vem da página da notícia, quando ela é aberta, e fica guardado. */
+function buscarTexto(d, n) {
+  if (n.buscando) return;
+  n.buscando = true;
+  comSessao(function () {
+    pedir('GET', '/functions/v1/noticias?texto=' + encodeURIComponent(n.link), null, {}, function (erro, r) {
+      delete n.buscando;
+      if (erro && erro.status === 401) vencerSessao();
+      if (r && r.html) n.html = r.html;
+      else n.semTexto = true; /* não insiste nesta visita */
+      if (estado.noticias === d && n.html) guardarNoticias(d);
+      if (rota().c === 'noticias' && rota().f.split(':')[1] === n.id) mostrarNoticias(d);
+      if (!n.html) delete n.semTexto;
+    });
+  });
 }
 
 function listaNoticias(j, max) {
