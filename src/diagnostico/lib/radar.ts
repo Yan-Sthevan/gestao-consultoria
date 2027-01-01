@@ -77,6 +77,30 @@ export interface RadarResult {
   total: number;
 }
 
+/** Todas as perguntas da área foram respondidas com "Não se aplica". Diferente de área ainda por responder. */
+export const notApplicable = (a: AreaResult) => a.total > 0 && a.answered === a.total && a.checklist === null;
+
+/** Nota da área em texto, separando "Não se aplica" de "Sem nota". */
+export const formatAreaGrade = (a: AreaResult) => (notApplicable(a) ? ANSWERS.nao_se_aplica : formatGrade(a.grade));
+
+/** Pontas do gráfico: sai a área que não se aplica em nenhuma das avaliações mostradas. */
+export const radarAxes = (...lists: AreaResult[][]): Area[] =>
+  AREA_IDS.filter((area) => lists.some((list) => list.some((a) => a.area === area && !notApplicable(a))));
+
+/**
+ * Linhas do gráfico. A área que não se aplica é pulada, ligando as vizinhas; a que falta responder
+ * interrompe a linha, para não parecer zero. Com menos de três áreas não há figura, só pontos.
+ */
+export function radarOutline(list: AreaResult[]): { segments: [Area, Area][]; closed: boolean } {
+  const used = list.filter((a) => !notApplicable(a));
+  if (used.length < 3) return { segments: [], closed: false };
+  const segments = used.flatMap((a, i): [Area, Area][] => {
+    const next = used[(i + 1) % used.length];
+    return a.grade !== null && next.grade !== null ? [[a.area, next.area]] : [];
+  });
+  return { segments, closed: segments.length === used.length };
+}
+
 /** "Não se aplica" conta como respondida, mas fica fora da nota. */
 export function radarResult(
   answers: { area: Area; resposta: Answer | null }[],

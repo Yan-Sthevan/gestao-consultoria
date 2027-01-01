@@ -75,6 +75,7 @@ Não construir sem pedido nem mostrar como "em breve": Entrevistas, Documentos, 
 - O consultor pode dar uma nota livre de 0 a 10 por área. Peso padrão: 10%, editável por diagnóstico.
 - Nota final = checklist × (1 − peso) + consultor × peso. Sem nota do consultor, vale só a do checklist.
 - Sem nenhuma pergunta que conte, a área fica "Sem nota", nunca zero, mesmo que tenha nota do consultor.
+- Área com todas as perguntas em "Não se aplica" mostra "Não se aplica" nas listas e sai do gráfico, citada abaixo dele. Área por responder mantém a ponta, com a linha aberta.
 - Nota geral = média das áreas que têm nota.
 - Nível: abaixo de 4, Crítico; de 4 até menos de 7, Em desenvolvimento; 7 ou mais, Estruturado.
 - Calcular com o valor completo e arredondar só na exibição, com uma casa decimal e vírgula.

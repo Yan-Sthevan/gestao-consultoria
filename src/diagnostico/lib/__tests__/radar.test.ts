@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checklistGrade, finalGrade, formatGrade, level, parseGrade, radarResult, type Answer, type Area } from '../radar';
+import { AREA_IDS, checklistGrade, finalGrade, formatAreaGrade, formatGrade, level, parseGrade, radarAxes, radarOutline, radarResult, type Answer, type Area } from '../radar';
 
 const area = (id: Area, ...answers: (Answer | null)[]) => answers.map((resposta) => ({ area: id, resposta }));
 
@@ -81,5 +81,34 @@ describe('nota digitada', () => {
   });
   it('recusa o que está fora da escala', () => {
     expect([parseGrade('10,1'), parseGrade('11'), parseGrade('-1'), parseGrade('7,55'), parseGrade('abc')]).toEqual(Array(5).fill(undefined));
+  });
+});
+
+describe('desenho do radar', () => {
+  /** Todas as áreas com "Sim", menos as indicadas. */
+  const areas = (changes: Partial<Record<Area, (Answer | null)[]>> = {}) =>
+    radarResult(AREA_IDS.flatMap((id) => area(id, ...(changes[id] ?? ['sim' as const]))), [], 0.1).areas;
+  const skip = (...ids: Area[]) => areas(Object.fromEntries(ids.map((id) => [id, ['nao_se_aplica', 'nao_se_aplica']])));
+
+  it.each(AREA_IDS)('fecha sem a ponta de %s quando ela não se aplica', (id) => {
+    expect(radarAxes(skip(id))).toEqual(AREA_IDS.filter((a) => a !== id));
+    expect(radarOutline(skip(id)).closed).toBe(true);
+  });
+  it('fecha até restarem três áreas; com duas, só pontos', () => {
+    expect(radarOutline(skip(...AREA_IDS.slice(3)))).toMatchObject({ closed: true, segments: { length: 3 } });
+    expect(radarOutline(skip(...AREA_IDS.slice(2)))).toEqual({ closed: false, segments: [] });
+  });
+  it('área por responder mantém a ponta e a linha aberta', () => {
+    const list = areas({ compras: ['nao_se_aplica', null] });
+    expect(radarAxes(list)).toEqual(AREA_IDS);
+    expect(radarOutline(list)).toMatchObject({ closed: false, segments: { length: 7 } });
+  });
+  it('na comparação, a ponta fica se a área vale em uma das avaliações', () => {
+    expect(radarAxes(skip('compras'), areas())).toEqual(AREA_IDS);
+    expect(radarAxes(skip('compras'), skip('compras', 'pessoas'))).not.toContain('compras');
+  });
+  it('separa "Não se aplica" de "Sem nota"', () => {
+    const text = (list: ReturnType<typeof areas>) => formatAreaGrade(list.find((a) => a.area === 'compras')!);
+    expect([text(skip('compras')), text(areas({ compras: [null] })), text(areas())]).toEqual(['Não se aplica', 'Sem nota', '10,0']);
   });
 });

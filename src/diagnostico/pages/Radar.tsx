@@ -5,7 +5,7 @@ import { StartRadar } from '../components/StartRadar';
 import { LevelBadge } from '../components/ui';
 import { WeightForm } from '../components/WeightForm';
 import { measurementResult } from '../lib/measurements';
-import { AREAS, formatGrade } from '../lib/radar';
+import { AREAS, formatAreaGrade, formatGrade } from '../lib/radar';
 import { useDiagnostic } from './DiagnosticLayout';
 
 export function Radar() {
@@ -46,7 +46,7 @@ export function Radar() {
                     {a.answered} de {a.total}
                   </span>
                 </span>
-                <span className={a.grade === null ? 'text-sm text-muted' : 'font-serif text-xl'}>{formatGrade(a.grade)}</span>
+                <span className={a.grade === null ? 'text-sm text-muted' : 'font-serif text-xl'}>{formatAreaGrade(a)}</span>
                 <ChevronRight size={18} aria-hidden="true" className="shrink-0 text-field" />
               </Link>
             </li>
