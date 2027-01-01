@@ -7,7 +7,7 @@ import { formatDate, today } from '../lib/dates';
 import { finishDiagnostic, statusOf } from '../lib/diagnostics';
 import { isLate, nextActions, topFindings } from '../lib/findings';
 import { measurementResult, type Measurement } from '../lib/measurements';
-import { AREAS, formatGrade, type Area } from '../lib/radar';
+import { AREAS, formatAreaGrade, formatGrade, type Area } from '../lib/radar';
 import { useDiagnostic } from './DiagnosticLayout';
 
 const card = 'rounded-2xl border border-line bg-white p-4';
@@ -95,7 +95,7 @@ function Areas({ areas }: { areas: Result['areas'] }) {
                   {AREAS[a.area]}
                   {a.answered < a.total && <span className="ml-2 text-sm text-muted">{a.total - a.answered} sem resposta</span>}
                 </span>
-                <span className={a.grade === null ? 'text-sm text-muted' : 'font-semibold'}>{formatGrade(a.grade)}</span>
+                <span className={a.grade === null ? 'text-sm text-muted' : 'font-semibold'}>{formatAreaGrade(a)}</span>
               </span>
               <Bar value={(a.grade ?? 0) / 10} />
             </Link>

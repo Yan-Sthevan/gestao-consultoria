@@ -13,7 +13,7 @@ import { today } from '../lib/dates';
 import { plural, type Action, type Finding } from '../lib/findings';
 import { measurementResult } from '../lib/measurements';
 import { formatMoney } from '../lib/money';
-import { AREAS, formatGrade, type RadarResult } from '../lib/radar';
+import { AREAS, formatAreaGrade, formatGrade, type RadarResult } from '../lib/radar';
 import { useDiagnostic } from './DiagnosticLayout';
 
 export function Analysis() {
@@ -200,7 +200,7 @@ function RadarPage({ result }: { result: RadarResult }) {
           {result.areas.map((a) => (
             <li key={a.area} className="flex items-baseline justify-between gap-4 py-1.5">
               {AREAS[a.area]}
-              <span className={a.grade === null ? 'text-muted' : 'font-semibold'}>{formatGrade(a.grade)}</span>
+              <span className={a.grade === null ? 'text-muted' : 'font-semibold'}>{formatAreaGrade(a)}</span>
             </li>
           ))}
         </ul>
